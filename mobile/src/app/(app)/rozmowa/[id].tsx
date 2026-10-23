@@ -1,11 +1,11 @@
 import type { ChatMessageItem, ConversationDetail } from '@korki/api-types';
 import { Image } from 'expo-image';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ImageViewer, type ViewerImage } from '@/components/image-viewer';
 import { AppText, Button, Chip, ErrorBox, Loading } from '@/components/ui';
 import { Radius, Spacing, useColors } from '@/constants/theme';
 import { apiGet, apiPost, errorMessage } from '@/lib/api';
@@ -49,6 +50,7 @@ export default function ConversationScreen() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<ViewerImage | null>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const latest = useRef<string | null>(null);
 
@@ -155,7 +157,7 @@ export default function ConversationScreen() {
                 {m.attachments
                   .filter((a) => a.type.startsWith('image/') && a.url)
                   .map((a) => (
-                    <Pressable key={a.url} onPress={() => Linking.openURL(a.url)} accessibilityLabel={`Zdjęcie ${a.name}`}>
+                    <Pressable key={a.url} onPress={() => setViewing({ url: a.url, name: a.name })} accessibilityLabel={`Zdjęcie ${a.name}, otwórz`}>
                       <Image source={{ uri: a.url }} style={[styles.photo, { backgroundColor: c.muted }]} contentFit="cover" />
                     </Pressable>
                   ))}
@@ -165,7 +167,7 @@ export default function ConversationScreen() {
                     {m.attachments
                       .filter((a) => !a.type.startsWith('image/'))
                       .map((a) => (
-                        <Pressable key={a.url || a.name} onPress={() => a.url && Linking.openURL(a.url)}>
+                        <Pressable key={a.url || a.name} onPress={() => a.url && WebBrowser.openBrowserAsync(a.url)}>
                           <AppText style={{ color: m.mine ? c.primaryText : c.text, textDecorationLine: 'underline' }}>
                             Plik: {a.name} ({fileSize(a.size)})
                           </AppText>
@@ -241,6 +243,7 @@ export default function ConversationScreen() {
           <Button title="Wyślij" onPress={send} loading={sending} disabled={uploading || (!text.trim() && files.length === 0)} />
         </View>
       </KeyboardAvoidingView>
+      <ImageViewer image={viewing} onClose={() => setViewing(null)} />
     </SafeAreaView>
   );
 }

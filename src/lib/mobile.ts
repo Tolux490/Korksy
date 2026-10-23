@@ -199,7 +199,8 @@ export async function toChatItems(
       const files = Array.isArray(m.attachments) ? (m.attachments as ChatAttachment[]) : [];
       const attachments = await Promise.all(
         files.map(async (a) => {
-          const { data } = await storage.createSignedUrl(a.path, 600, { download: a.name });
+          // bez wymuszonego pobierania: zdjęcia i PDF otwierają się w podglądzie (zapis osobnym przyciskiem)
+          const { data } = await storage.createSignedUrl(a.path, 600);
           return { name: a.name, size: a.size, type: a.type, url: data?.signedUrl ?? "" };
         }),
       );

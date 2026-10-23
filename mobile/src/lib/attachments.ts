@@ -37,13 +37,13 @@ const typeOf = (name: string, mime?: string | null) => {
   return TYPES[name.split('.').pop()?.toLowerCase() ?? ''] ?? mime ?? 'application/octet-stream';
 };
 
-/** Zdjęcie z aparatu albo z galerii (JPEG, skompresowane, żeby zmieściło się w 10 MB). */
+/** Zdjęcie z aparatu albo z galerii (JPEG w wysokiej jakości, mieści się w limicie 10 MB). */
 export async function pickPhotos(source: 'camera' | 'library', limit: number): Promise<LocalFile[]> {
   if (source === 'camera') {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) throw new ApiError(0, 'permission', 'Zezwól aplikacji na dostęp do aparatu w Ustawieniach telefonu.');
   }
-  const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.8 };
+  const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.9 };
   const result =
     source === 'camera'
       ? await ImagePicker.launchCameraAsync(options)
