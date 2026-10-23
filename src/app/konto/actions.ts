@@ -1,0 +1,43 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import type { FormState } from "@/app/(auth)/actions";
+import { requireRole } from "@/lib/auth";
+import { USER_ROLES } from "@/lib/roles";
+import { createClient } from "@/lib/supabase/server";
+
+const optional = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .transform((v) => v || null);
+
+const schema = z.object({
+  fullName: z.string().trim().min(2, { error: "Podaj imię i nazwisko." }).max(120),
+  phone: optional(20).refine((v) => v === null || /^\+?[\d\s-]{7,20}$/.test(v), { error: "Numer telefonu wygląda na niepoprawny." }),
+  city: optional(80),
+  marketing: z.literal("on").optional(),
+});
+
+/** Dane konta (grant kolumnowy: full_name, phone, city, marketing_consent — nic więcej). */
+export async function updateAccount(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireRole(USER_ROLES);
+  const parsed = schema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const d = parsed.data;
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("profiles")
+    .update(
+      user.role === "student_minor"
+        ? { full_name: d.fullName }
+        : { full_name: d.fullName, phone: d.phone, city: d.city, marketing_consent: d.marketing === "on" },
+    )
+    .eq("id", user.id);
+  if (error) return { error: "Nie udało się zapisać zmian." };
+  revalidatePath("/", "layout");
+  return { message: "Zapisano." };
+}

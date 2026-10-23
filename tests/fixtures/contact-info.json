@@ -1,0 +1,20 @@
+[
+  { "text": "Uczę matematyki od 8 lat, przygotowuję do matury rozszerzonej.", "kind": null },
+  { "text": "Ukończyłam Politechnikę Warszawską (PW), 2015-2020.", "kind": null },
+  { "text": "Na lekcji robimy 20 zadań w 60 minut, cena 80 zł.", "kind": null },
+  { "text": "Instalacja programów i informatyka dla dorosłych.", "kind": null },
+  { "text": "Zadzwoń: 600 700 800", "kind": "phone" },
+  { "text": "tel. +48 600-700-800", "kind": "phone" },
+  { "text": "numer 0048600700800", "kind": "phone" },
+  { "text": "(22) 123 45 67 w godzinach pracy", "kind": "phone" },
+  { "text": "pisz na jan.kowalski@gmail.com", "kind": "email" },
+  { "text": "kontakt: jan(at)wp.pl", "kind": "email" },
+  { "text": "anna małpa onet.pl", "kind": "email" },
+  { "text": "więcej na www.mojekorki.pl", "kind": "link" },
+  { "text": "https://example.com/profil", "kind": "link" },
+  { "text": "zajrzyj na korepetycje-anna.pl", "kind": "link" },
+  { "text": "Napisz na WhatsApp", "kind": "keyword" },
+  { "text": "jestem też na insta", "kind": "keyword" },
+  { "text": "odezwij się przez Messenger", "kind": "keyword" },
+  { "text": "znajdziesz mnie na telegram", "kind": "keyword" }
+]

@@ -1,0 +1,32 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { safeNextPath } from "@/lib/roles";
+import { LoginForms } from "./login-forms";
+
+export const metadata: Metadata = { title: "Logowanie" };
+
+const ERRORS: Record<string, string> = {
+  link: "Link do logowania wygasł albo został już użyty. Spróbuj jeszcze raz.",
+  google: "Nie udało się zalogować przez Google. Spróbuj jeszcze raz.",
+};
+
+export default async function LoginPage({ searchParams }: PageProps<"/logowanie">) {
+  const params = await searchParams;
+  const next = safeNextPath(params.next) ?? "";
+  const error = typeof params.error === "string" ? ERRORS[params.error] : undefined;
+
+  return (
+    <>
+      <div className="space-y-1">
+        <h1 className="text-2xl font-semibold">Zaloguj się</h1>
+        <p className="text-muted-foreground text-sm">
+          Nie masz konta?{" "}
+          <Link href="/rejestracja" className="text-foreground underline underline-offset-4">
+            Zarejestruj się
+          </Link>
+        </p>
+      </div>
+      <LoginForms next={next} initialError={error} />
+    </>
+  );
+}
