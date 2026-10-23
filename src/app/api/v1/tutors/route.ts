@@ -1,7 +1,9 @@
 import type { NextRequest } from "next/server";
 import { apiAuth, apiJson } from "@/lib/api";
 import type { SubjectItem, TutorCard } from "@/lib/api-types";
-import { parseSearchParams } from "@/lib/search-params";
+import { CITIES } from "@/lib/geo";
+import { LEVELS } from "@/lib/levels";
+import { parseSearchParams, SORTS } from "@/lib/search-params";
 import { getSubjects, searchTutors } from "@/lib/tutors";
 
 /**
@@ -16,6 +18,10 @@ export async function GET(request: NextRequest) {
   return apiJson({
     total,
     subjects: subjects.map((s): SubjectItem => ({ id: s.id, name: s.name, slug: s.slug })),
+    // do filtrów w aplikacji (te same wartości co parametry /szukaj)
+    cities: CITIES.map((c) => ({ slug: c.slug, name: c.name })),
+    levels: LEVELS.map((l) => ({ value: l.value, label: l.label })),
+    sorts: SORTS.map((s) => ({ value: s.value, label: s.label })),
     tutors: results.map(
       (t): TutorCard => ({
         slug: t.slug,

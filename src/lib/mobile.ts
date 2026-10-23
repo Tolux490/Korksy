@@ -18,6 +18,7 @@ import { lessonStatus } from "@/lib/lesson-status";
 import { levelLabel } from "@/lib/levels";
 import { ref } from "@/lib/ref";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { walletBalance } from "@/lib/wallet";
 import { toWarsaw } from "@/lib/warsaw-time";
 
 /**
@@ -33,26 +34,32 @@ export function asCurrentUser(user: ApiUser): CurrentUser {
 }
 
 const JOIN_BEFORE_MS = 10 * 60_000;
+const DISPUTE_WINDOW_MS = 48 * 3_600_000;
 const one = <T>(value: T | T[] | null | undefined): T | null => (Array.isArray(value) ? (value[0] ?? null) : (value ?? null));
 const mapsUrl = (place: string | null) => (place ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}` : null);
 
 const LESSON_FIELDS =
-  "id, number, starts_at, ends_at, status, mode, address, meeting_url, price, tutor_id, student_id, package_purchase_id, payment:payments!lessons_payment_id_fkey(method), student:students(first_name, level, goals, notes, parent_id, user_id), booking:bookings!lessons_booking_id_fkey(notes, offering:tutor_offerings(subject:subjects(name)))";
+  "id, number, starts_at, ends_at, status, completion_reason, mode, address, meeting_url, price, tutor_id, student_id, package_purchase_id, payment:payments!lessons_payment_id_fkey(method), student:students(first_name, level, goals, notes, parent_id, user_id), booking:bookings!lessons_booking_id_fkey(notes, offering:tutor_offerings(subject:subjects(name)))";
 
 export async function getLessonDetail(supabase: Db, user: ApiUser, lessonId: string, now: number): Promise<LessonDetail | null> {
   const { data: l } = await supabase.from("lessons").select(LESSON_FIELDS).eq("id", lessonId).maybeSingle();
   if (!l) return null;
 
   const viewer: LessonDetail["viewer"] = l.tutor_id === user.id ? "tutor" : l.student?.parent_id === user.id ? "payer" : "student";
-  const [{ data: tutor }, { data: note }, { data: privateNote }, { data: tutorRow }] = await Promise.all([
+  const [{ data: tutor }, { data: note }, { data: privateNote }, { data: tutorRow }, { data: review }, { data: disputes }, { data: pending }] = await Promise.all([
     supabase.from("public_tutors").select("display_name, slug").eq("id", l.tutor_id).maybeSingle(),
     supabase.from("lesson_notes").select("topic, went_well, to_improve, homework, progress").eq("lesson_id", l.id).maybeSingle(),
     viewer === "tutor" ? supabase.from("lesson_private_notes").select("body").eq("lesson_id", l.id).maybeSingle() : Promise.resolve({ data: null }),
     viewer === "tutor" ? supabase.from("tutors").select("address").eq("id", user.id).single() : Promise.resolve({ data: null }),
+    supabase.from("reviews").select("rating, text").eq("lesson_id", l.id).maybeSingle(),
+    supabase.from("disputes").select("status").eq("lesson_id", l.id).order("created_at", { ascending: false }).limit(1),
+    supabase.from("lesson_reschedule_requests").select("id, new_starts_at, message").eq("lesson_id", l.id).eq("status", "pending").maybeSingle(),
   ]);
+  const balance = viewer === "payer" && l.status === "scheduled" ? await walletBalance(user.id) : 0;
 
   const starts = Date.parse(l.starts_at);
   const ends = Date.parse(l.ends_at);
+  const disputeUntil = ends + DISPUTE_WINDOW_MS;
   const status = lessonStatus(l.status);
   const place = l.mode === "online" ? null : (l.address ?? (l.mode === "at_tutor" ? (tutorRow?.address ?? null) : null));
   const canJoin = l.status === "confirmed" && !!l.meeting_url && now >= starts - JOIN_BEFORE_MS && now <= ends;
@@ -104,12 +111,31 @@ export async function getLessonDetail(supabase: Db, user: ApiUser, lessonId: str
       ? { topic: note.topic, wentWell: note.went_well, toImprove: note.to_improve, homework: note.homework, progress: note.progress }
       : null,
     privateNote: privateNote?.body ?? null,
+    review: review ? { rating: review.rating, text: review.text } : null,
+    dispute: disputes?.[0] ? { open: disputes[0].status === "open" } : null,
+    pendingReschedule: pending
+      ? {
+          id: pending.id,
+          newStartsAt: pending.new_starts_at,
+          date: toWarsaw(new Date(pending.new_starts_at)).date,
+          start: toWarsaw(new Date(pending.new_starts_at)).time,
+          message: pending.message,
+        }
+      : null,
     actions: {
       markOutcome: viewer === "tutor" && l.status === "confirmed" && now >= starts,
       editNote: viewer === "tutor" && ["confirmed", "completed", "paid_out", "disputed"].includes(l.status) && now >= starts,
       cancel,
       pay: viewer === "payer" && l.status === "scheduled",
+      payWithWallet: viewer === "payer" && l.status === "scheduled" && l.price > 0 && balance >= l.price,
       message: viewer !== "student",
+      // te same warunki co na stronie (/panel/lekcje/[id])
+      review:
+        viewer === "payer" && !review && ["completed", "paid_out"].includes(l.status) && !["late_cancel", "student_no_show"].includes(l.completion_reason ?? ""),
+      disputeUntil:
+        viewer === "payer" && l.status === "completed" && l.price > 0 && now <= disputeUntil && !disputes?.length ? new Date(disputeUntil).toISOString() : null,
+      reschedule: viewer === "payer" && l.status === "confirmed" && starts > now && !pending && !!cancel,
+      decideReschedule: viewer === "tutor" && l.status === "confirmed" && !!pending,
     },
   };
 }

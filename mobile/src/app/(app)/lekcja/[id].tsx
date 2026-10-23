@@ -4,10 +4,11 @@ import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Alert, Linking, StyleSheet, View } from 'react-native';
 
+import { DisputeCard, RescheduleCard, RescheduleDecision, ReviewCard } from '@/components/lesson-extras';
 import { AppText, Badge, Button, Card, Chip, ErrorBox, Loading, Screen } from '@/components/ui';
 import { Radius, Spacing, useColors } from '@/constants/theme';
 import { apiPost, errorMessage, useApi } from '@/lib/api';
-import { longDate, pln } from '@/lib/dates';
+import { longDate, pln, shortDateTime } from '@/lib/dates';
 
 /** Lekcja: gdzie, z kim, co przerobić, notatka i akcje zależne od roli (te same zasady co na stronie). */
 export default function LessonScreen() {
@@ -57,6 +58,8 @@ export default function LessonScreen() {
       if (res.checkoutUrl) await WebBrowser.openBrowserAsync(res.checkoutUrl);
       return null;
     });
+
+  const payWallet = () => act('wallet', async () => (await apiPost<ActionResponse>(`/api/v1/lessons/${l.id}/pay-wallet`)).message);
 
   const message = () =>
     act('message', async () => {
@@ -124,6 +127,29 @@ export default function LessonScreen() {
         </Card>
       )}
 
+      {l.actions.decideReschedule && <RescheduleDecision lesson={l} onDone={reload} />}
+      {l.pendingReschedule && l.viewer === 'payer' && (
+        <Card>
+          <AppText variant="small">
+            Czekasz na odpowiedź korepetytora w sprawie terminu: {shortDateTime(l.pendingReschedule.date, l.pendingReschedule.start)}.
+          </AppText>
+        </Card>
+      )}
+
+      {l.review && (
+        <Card>
+          <AppText variant="heading">Twoja opinia</AppText>
+          <AppText>{'★'.repeat(l.review.rating)}</AppText>
+          {l.review.text && <AppText variant="small">{l.review.text}</AppText>}
+        </Card>
+      )}
+      {l.actions.review && <ReviewCard lessonId={l.id} onDone={reload} />}
+      {l.dispute && (
+        <Card>
+          <AppText variant="small">{l.dispute.open ? 'Zgłoszony problem: sprawdzamy zgłoszenie.' : 'Zgłoszony problem: rozpatrzony, szczegóły wysłaliśmy e-mailem.'}</AppText>
+        </Card>
+      )}
+
       {l.actions.markOutcome && (
         <Card>
           <AppText variant="heading">Jak poszło?</AppText>
@@ -144,7 +170,10 @@ export default function LessonScreen() {
       )}
 
       <View style={{ gap: Spacing.sm }}>
-        {l.actions.pay && <Button title={`Zapłać ${pln(l.price)}`} loading={busy === 'pay'} onPress={pay} />}
+        {l.actions.payWithWallet && <Button title={`Zapłać z salda ${pln(l.price)}`} loading={busy === 'wallet'} onPress={payWallet} />}
+        {l.actions.pay && (
+          <Button variant={l.actions.payWithWallet ? 'outline' : 'primary'} title={`Zapłać ${pln(l.price)}`} loading={busy === 'pay'} onPress={pay} />
+        )}
         {l.actions.message && (
           <Button
             variant="outline"
@@ -154,6 +183,8 @@ export default function LessonScreen() {
           />
         )}
       </View>
+
+      {l.actions.reschedule && <RescheduleCard lesson={l} onDone={reload} />}
 
       {l.actions.cancel && (
         <Card>
@@ -173,6 +204,8 @@ export default function LessonScreen() {
           <Button variant="outline" title="Odwołaj lekcję" loading={busy === 'cancel'} onPress={cancel} />
         </Card>
       )}
+
+      {l.actions.disputeUntil && <DisputeCard lessonId={l.id} until={l.actions.disputeUntil} onDone={reload} />}
     </Screen>
   );
 }

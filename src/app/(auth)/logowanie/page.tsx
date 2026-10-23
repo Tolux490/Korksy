@@ -28,6 +28,11 @@ export default async function LoginPage({ searchParams }: PageProps<"/logowanie"
           </Link>
         </p>
       </div>
+      {params.potwierdzono === "1" && (
+        <p className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+          E-mail potwierdzony. Zaloguj się tutaj albo w aplikacji Korki.
+        </p>
+      )}
       <LoginForms next={next} initialError={error} google={providers.google} />
     </>
   );

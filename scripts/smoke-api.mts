@@ -82,5 +82,27 @@ check("korepetytor nie rezerwuje", tutorBooking.status === 403);
 const badToken = await call(parent, "/api/v1/push-tokens", { method: "POST", body: JSON.stringify({ token: "abc", platform: "ios" }) });
 check("zły token push odrzucony", badToken.status === 400);
 
+// odczyty dodane razem z kontem, grafikiem, zarobkami, uczniami i płatnościami w aplikacji
+const reads: [string, string, (b: Record<string, unknown>) => boolean][] = [
+  [tutor, "/api/v1/me/profile", (b) => typeof b.fullName === "string"],
+  [tutor, "/api/v1/me/calendar", (b) => typeof b.url === "string"],
+  [tutor, "/api/v1/me/deletion", (b) => Array.isArray(b.blockers)],
+  [tutor, "/api/v1/tutor/profile", (b) => Array.isArray(b.offerings) && Array.isArray(b.subjects)],
+  [tutor, "/api/v1/tutor/schedule", (b) => Array.isArray(b.rules)],
+  [tutor, "/api/v1/tutor/week/2026-10-02", (b) => Array.isArray(b.days) && (b.days as unknown[]).length === 7],
+  [tutor, "/api/v1/tutor/earnings", (b) => typeof b.paidOut === "number"],
+  [tutor, "/api/v1/tutor/students", (b) => Array.isArray(b.students)],
+  [tutor, "/api/v1/tutor/verification", (b) => typeof b.status === "string"],
+  [parent, "/api/v1/payments", (b) => typeof b.balance === "number"],
+  [parent, "/api/v1/students", (b) => Array.isArray(b)],
+  [parent, "/api/v1/tutors", (b) => Array.isArray(b.cities) && Array.isArray(b.levels)],
+];
+for (const [t, path, ok] of reads) {
+  const r = await call(t, path);
+  check(path, r.status === 200 && ok(r.body), `HTTP ${r.status}`);
+}
+const forbidden = await call(parent, "/api/v1/tutor/earnings");
+check("rodzic nie widzi zarobków korepetytora", forbidden.status === 403);
+
 console.log(failures ? `\n${failures} błędów` : "\nWszystko działa.");
 process.exit(failures ? 1 : 0);

@@ -5,14 +5,20 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { FormState } from "@/app/(auth)/actions";
 import { requireRole } from "@/lib/auth";
-import { CONTACT_KIND_MESSAGE, findContactInfo } from "@/lib/contact-info";
 import { publicEnv } from "@/lib/env";
 import { findCity, findDistrict } from "@/lib/geo";
-import { LEVEL_VALUES } from "@/lib/levels";
-import { BIO_MIN_LENGTH, overlapsExisting } from "@/lib/onboarding";
+import { overlapsExisting } from "@/lib/onboarding";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getOwnTutor } from "@/lib/tutor-self";
+import {
+  aboutSchema,
+  calendarSettingsSchema,
+  locationSchema,
+  offeringSchema,
+  publishSchema,
+  ruleSchema,
+} from "@/lib/tutor-forms";
 
 export interface StepState extends FormState {
   fieldErrors?: Record<string, string>;
@@ -22,35 +28,6 @@ function refresh() {
   revalidatePath("/onboarding/tutor", "layout");
   revalidatePath("/tutor", "layout");
 }
-
-const zlotyToGrosze = z
-  .string()
-  .trim()
-  .transform((v) => (v === "" ? null : v.replace(",", ".")))
-  .pipe(
-    z
-      .string()
-      .regex(/^\d{1,4}(\.\d{1,2})?$/, { error: "Podaj cenę w złotych, np. 80 albo 79,50." })
-      .transform((v) => Math.round(Number(v) * 100))
-      .refine((g) => g >= 1000 && g <= 100_000, { error: "Cena musi być między 10 a 1000 zł." })
-      .nullable(),
-  );
-
-/** Najdłuższy dopuszczalny ciąg bez spacji — dłuższy to zwykle przypadkowe znaki albo zaszyfrowany kontakt. */
-const MAX_WORD_LENGTH = 50;
-
-const noContact = (label: string) =>
-  z
-    .string()
-    .trim()
-    .max(4000)
-    .superRefine((text, ctx) => {
-      const kind = findContactInfo(text);
-      if (kind) ctx.addIssue({ code: "custom", message: `${label}: ${CONTACT_KIND_MESSAGE[kind]}` });
-      if (text.split(/s+/).some((word) => word.length > MAX_WORD_LENGTH)) {
-        ctx.addIssue({ code: "custom", message: `${label}: tekst zawiera bardzo długi ciąg znaków bez spacji.` });
-      }
-    });
 
 function fieldErrors(error: z.ZodError): StepState {
   const errors: Record<string, string> = {};
@@ -127,24 +104,6 @@ export async function savePhoto(photoUrl: string | null): Promise<StepState> {
 // Krok 2: przedmioty i ceny
 // ---------------------------------------------------------------------------
 
-const offeringSchema = z
-  .object({
-    subjectId: z.coerce.number().int().positive({ error: "Wybierz przedmiot." }),
-    levels: z.array(z.enum(LEVEL_VALUES)).min(1, { error: "Zaznacz co najmniej jeden poziom." }),
-    modes: z
-      .array(z.enum(["online", "at_tutor", "at_student"]))
-      .min(1, { error: "Zaznacz co najmniej jedną formę zajęć." }),
-    price45: zlotyToGrosze,
-    price60: zlotyToGrosze,
-    price90: zlotyToGrosze,
-    package4: z.coerce.number().int().min(0).max(50),
-    package8: z.coerce.number().int().min(0).max(50),
-  })
-  .refine((o) => o.price45 ?? o.price60 ?? o.price90, {
-    error: "Podaj cenę dla co najmniej jednej długości lekcji.",
-    path: ["price60"],
-  });
-
 export async function addOffering(_prev: StepState, formData: FormData): Promise<StepState> {
   const user = await requireRole(["tutor"]);
   const parsed = offeringSchema.safeParse({
@@ -185,11 +144,6 @@ export async function deleteOffering(formData: FormData) {
   refresh();
 }
 
-const locationSchema = z.object({
-  address: z.string().trim().max(200),
-  travelRadiusKm: z.coerce.number().int().min(0).max(100),
-});
-
 export async function saveLocation(_prev: StepState, formData: FormData): Promise<StepState> {
   const user = await requireRole(["tutor"]);
   const parsed = locationSchema.safeParse(Object.fromEntries(formData));
@@ -209,21 +163,6 @@ export async function saveLocation(_prev: StepState, formData: FormData): Promis
 // ---------------------------------------------------------------------------
 // Krok 3: o mnie
 // ---------------------------------------------------------------------------
-
-const aboutSchema = z.object({
-  bio: noContact("Bio").pipe(
-    z.string().min(BIO_MIN_LENGTH, { error: `Bio musi mieć co najmniej ${BIO_MIN_LENGTH} znaków.` }),
-  ),
-  education: noContact("Wykształcenie").pipe(z.string().max(1000)),
-  experience: noContact("Doświadczenie").pipe(z.string().max(2000)),
-  videoUrl: z
-    .string()
-    .trim()
-    .refine(
-      (v) => v === "" || /^https:\/\/(www\.|m\.)?(youtube\.com\/(watch\?v=|shorts\/)|youtu\.be\/)[A-Za-z0-9_-]{11}/.test(v),
-      { error: "Wklej link do filmu na YouTube (youtube.com/watch?v=… albo youtu.be/…)." },
-    ),
-});
 
 export async function saveAbout(_prev: StepState, formData: FormData): Promise<StepState> {
   const user = await requireRole(["tutor"]);
@@ -251,11 +190,6 @@ export async function saveAbout(_prev: StepState, formData: FormData): Promise<S
 // ---------------------------------------------------------------------------
 // Krok 4: dostępność
 // ---------------------------------------------------------------------------
-
-const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, { error: "Podaj godzinę." });
-const ruleSchema = z
-  .object({ weekday: z.coerce.number().int().min(1).max(7), start: time, end: time })
-  .refine((r) => r.end > r.start, { error: "Koniec musi być po początku.", path: ["end"] });
 
 export async function addRule(_prev: StepState, formData: FormData): Promise<StepState> {
   const user = await requireRole(["tutor"]);
@@ -294,12 +228,6 @@ export async function deleteRule(formData: FormData) {
   refresh();
 }
 
-const calendarSettingsSchema = z.object({
-  bufferMin: z.coerce.number().refine((v) => [0, 10, 15, 30].includes(v)),
-  minNoticeH: z.coerce.number().int().min(0).max(168),
-  slotStepMin: z.coerce.number().refine((v) => [15, 30].includes(v)),
-});
-
 export async function saveCalendarSettings(_prev: StepState, formData: FormData): Promise<StepState> {
   const user = await requireRole(["tutor"]);
   const parsed = calendarSettingsSchema.safeParse(Object.fromEntries(formData));
@@ -323,12 +251,6 @@ export async function saveCalendarSettings(_prev: StepState, formData: FormData)
 // ---------------------------------------------------------------------------
 // Krok 5: zasady i publikacja
 // ---------------------------------------------------------------------------
-
-const publishSchema = z.object({
-  cancellationWindowH: z.coerce.number().refine((v) => [12, 24, 48].includes(v)),
-  trial: z.enum(["none", "0", "50", "100"]),
-  terms: z.literal("on", { error: "Zaakceptuj regulamin, żeby opublikować profil." }),
-});
 
 export async function publishProfile(_prev: StepState, formData: FormData): Promise<StepState> {
   const user = await requireRole(["tutor"]);

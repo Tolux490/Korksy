@@ -1,10 +1,13 @@
 import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/database.types";
 import { computeOnboarding } from "@/lib/onboarding";
 import { createClient } from "@/lib/supabase/server";
 
 /** Pełne dane własnego profilu korepetytora (RLS: tylko właściciel) + postęp kreatora. */
-export async function getOwnTutor(userId: string) {
-  const supabase = await createClient();
+export async function getOwnTutor(userId: string, client?: SupabaseClient<Database>) {
+  // strona: klient z ciasteczek; aplikacja: klient z tokenem (RLS korepetytora)
+  const supabase = client ?? (await createClient());
   const [profile, tutor, offerings, rules] = await Promise.all([
     supabase.from("profiles").select("full_name, phone").eq("id", userId).single(),
     supabase.from("tutors").select("*").eq("id", userId).single(),

@@ -1,4 +1,6 @@
 import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
 
 /** Lekcje, które niosą pieniądze dla korepetytora (bez blokad, wygasłych i czekających na płatność serii). */
@@ -19,8 +21,14 @@ export interface FinanceRow {
 }
 
 /** Historia finansowa korepetytora (RLS: tylko własne lekcje), od najnowszych. */
-export async function tutorFinanceRows(tutorId: string, from?: string, to?: string): Promise<FinanceRow[]> {
-  const supabase = await createClient();
+export async function tutorFinanceRows(
+  tutorId: string,
+  from?: string,
+  to?: string,
+  client?: SupabaseClient<Database>,
+): Promise<FinanceRow[]> {
+  // strona: klient z ciasteczek; aplikacja: klient z tokenem (oba z RLS korepetytora)
+  const supabase = client ?? (await createClient());
   let query = supabase
     .from("lessons")
     .select(

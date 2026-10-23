@@ -9,17 +9,8 @@ import { syncCalendar, syncCalendars } from "@/lib/calendar-sync";
 import { requireRole } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { exceptionSchema, MAX_VACATION_DAYS } from "@/lib/tutor-forms";
 import { addDays } from "@/lib/warsaw-time";
-
-const MAX_VACATION_DAYS = 60;
-const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, { error: "Podaj godzinę." });
-const date = z.iso.date({ error: "Podaj datę." });
-
-const exceptionSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("urlop"), from: date, to: date }),
-  z.object({ kind: z.literal("blokada"), date, start: time, end: time }),
-  z.object({ kind: z.literal("dodatkowe"), date, start: time, end: time }),
-]);
 
 export async function addException(_prev: StepState, formData: FormData): Promise<StepState> {
   const user = await requireRole(["tutor"]);
