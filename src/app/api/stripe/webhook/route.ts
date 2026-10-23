@@ -10,16 +10,22 @@ import { getStripe } from "@/lib/stripe/server";
  *           (+ --forward-connect-to dla zdarzeń kont korepetytorów).
  */
 export async function POST(request: NextRequest) {
-  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  // dwa endpointy w Stripe = dwa sekrety: płatności platformy i zdarzenia kont korepetytorów (Connect)
+  const secrets = [process.env.STRIPE_WEBHOOK_SECRET, process.env.STRIPE_CONNECT_WEBHOOK_SECRET].filter((s): s is string => !!s);
   const signature = request.headers.get("stripe-signature");
-  if (!secret || !signature) return NextResponse.json({ error: "not_configured" }, { status: 400 });
+  if (!secrets.length || !signature) return NextResponse.json({ error: "not_configured" }, { status: 400 });
 
+  const body = await request.text();
   let event;
-  try {
-    event = getStripe().webhooks.constructEvent(await request.text(), signature, secret);
-  } catch {
-    return NextResponse.json({ error: "invalid_signature" }, { status: 400 });
+  for (const secret of secrets) {
+    try {
+      event = getStripe().webhooks.constructEvent(body, signature, secret);
+      break;
+    } catch {
+      // następny sekret
+    }
   }
+  if (!event) return NextResponse.json({ error: "invalid_signature" }, { status: 400 });
 
   try {
     const result = await handleStripeEvent(event, await paymentDeps());

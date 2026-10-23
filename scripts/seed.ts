@@ -121,12 +121,13 @@ async function createUser(opts: {
   email: string;
   fullName: string;
   role: "parent" | "adult_student" | "tutor" | "admin" | "student_minor";
+  password?: string;
 }): Promise<string> {
   // student_minor i admin wymagają app_metadata (trigger nie przyjmie ich z user_metadata)
   const serverOnlyRole = opts.role === "admin" || opts.role === "student_minor";
   const { data, error } = await supabase.auth.admin.createUser({
     email: opts.email,
-    password,
+    password: opts.password ?? password,
     email_confirm: true,
     user_metadata: { full_name: opts.fullName, ...(serverOnlyRole ? {} : { role: opts.role }) },
     app_metadata: serverOnlyRole ? { role: opts.role } : {},
@@ -153,7 +154,8 @@ async function main() {
   const subjectId = new Map(subjects.map((s) => [s.slug as string, s.id as number]));
   if (subjectId.size !== 11) throw new Error("Brak przedmiotów — czy migracje zostały wgrane?");
 
-  await createUser({ email: `admin@${SEED_DOMAIN}`, fullName: "Admin Korkuj", role: "admin" });
+  // admin ma osobne hasło (ADMIN_PASSWORD), żeby hasło testerów nie dawało dostępu do panelu admina
+  await createUser({ email: `admin@${SEED_DOMAIN}`, fullName: "Admin Korkuj", role: "admin", password: process.env.ADMIN_PASSWORD || password });
 
   // --- korepetytorzy ---------------------------------------------------------
   for (const [i, t] of TUTORS.entries()) {
@@ -175,7 +177,8 @@ async function main() {
     });
     const atTutor = offerings.some((o) => o.modes.includes("at_tutor"));
     const atStudent = offerings.some((o) => o.modes.includes("at_student"));
-    const plan = i % 5 === 0 ? "pro" : "free";
+    // plan Pro tylko z prawdziwą subskrypcją Stripe; seed tworzy wszystkich na Free
+    const plan = "free";
 
     await check(
       `tutor ${t.name}`,
@@ -204,7 +207,7 @@ async function main() {
           rating_avg: null,
           rating_count: 0,
           // trafność do czasu crona rankingu (M7): losowa baza + premia Pro z wag rank_weights
-          rank_score: Number((0.2 + rand() * 0.6 + (plan === "pro" ? 0.05 : 0)).toFixed(3)),
+          rank_score: Number((0.2 + rand() * 0.6).toFixed(3)),
           is_verified: rand() > 0.4,
           plan,
           terms_accepted_at: new Date().toISOString(),
@@ -254,7 +257,8 @@ async function main() {
       `  rodzic1..${PARENTS.length}@${SEED_DOMAIN}`,
       `  uczen1@${SEED_DOMAIN}, dziecko1@${SEED_DOMAIN}`,
       `  nowy-korepetytor@${SEED_DOMAIN} (szkic — do przejścia kreatora)`,
-      "Hasło: SEED_USER_PASSWORD z .env.local",
+      "Hasła: SEED_USER_PASSWORD (konta testowe), ADMIN_PASSWORD (admin) z .env.local",
+      "Konta inwestora: npx tsx scripts/demo-accounts.mts",
     ].join("\n"),
   );
 }
