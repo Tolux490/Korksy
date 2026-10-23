@@ -93,9 +93,14 @@ export default async function TutorCalendarPage({ searchParams }: PageProps<"/tu
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Kalendarz</h1>
-        <Link href="/onboarding/tutor/4" className={buttonVariants({ variant: "outline", size: "sm" })}>
-          Edytuj grafik tygodniowy
-        </Link>
+        <div className="flex gap-2">
+          <Link href={`/tutor/kalendarz/dzien/${today}`} className={buttonVariants({ size: "sm" })}>
+            Plan na dziś
+          </Link>
+          <Link href="/onboarding/tutor/4" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            Edytuj grafik tygodniowy
+          </Link>
+        </div>
       </div>
 
       <div className="flex items-center justify-between gap-2">
@@ -148,10 +153,18 @@ export default async function TutorCalendarPage({ searchParams }: PageProps<"/tu
             .filter(([s, e]) => e > s);
           return (
             <li key={date} className={cn("flex flex-col gap-2 px-4 py-3", date === today && "bg-muted/40")}>
-              <div className="flex items-center justify-between gap-2">
-                <span className={cn("text-sm capitalize", date === today && "font-semibold")}>{fmt(date)}</span>
-                {isVacation && <Badge variant="secondary">urlop</Badge>}
-              </div>
+              <Link href={`/tutor/kalendarz/dzien/${date}`} className="group flex items-center justify-between gap-2">
+                <span className={cn("text-sm capitalize group-hover:underline", date === today && "font-semibold")}>
+                  {fmt(date)}
+                  {date === today && <span className="text-primary ml-1.5 text-xs normal-case">dziś</span>}
+                </span>
+                <span className="flex items-center gap-2">
+                  {isVacation && <Badge variant="secondary">urlop</Badge>}
+                  <span className="text-muted-foreground group-hover:text-foreground inline-flex items-center text-xs">
+                    plan dnia <ChevronRight className="size-4" aria-hidden />
+                  </span>
+                </span>
+              </Link>
               <div className="flex flex-wrap gap-1.5 text-xs">
                 {ranges.length === 0 && !isVacation && <span className="text-muted-foreground">brak dostępności</span>}
                 {ranges.map(([s, e]) => (
