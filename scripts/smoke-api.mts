@@ -41,7 +41,23 @@ if (lessonId) {
   check("cudza lekcja niewidoczna", stranger.status === 404 || stranger.body?.viewer === "payer", `HTTP ${stranger.status}`);
   const badOutcome = await call(parent, `/api/v1/lessons/${lessonId}/outcome`, { method: "POST", body: JSON.stringify({ outcome: "attended" }) });
   check("rodzic nie oznacza lekcji", badOutcome.status === 403);
+
+  // zapis notatki i odczyt; potem przywracamy stan sprzed testu
+  const { data: before } = await admin.from("lesson_notes").select("*").eq("lesson_id", lessonId).maybeSingle();
+  const saved = await call(tutor, `/api/v1/lessons/${lessonId}/note`, {
+    method: "PUT",
+    body: JSON.stringify({ topic: "Test API", homework: "Zadanie testowe", progress: 4, privateNote: "notatka testowa" }),
+  });
+  const after = await call(tutor, `/api/v1/lessons/${lessonId}`);
+  check("notatka zapisana", saved.status === 200 && after.body?.note?.topic === "Test API" && after.body?.privateNote === "notatka testowa", `${saved.status} ${JSON.stringify(saved.body)} ${after.body?.note?.topic}`);
+  const parentView = await call(parent, `/api/v1/lessons/${lessonId}`);
+  check("prywatna notatka niewidoczna dla innych", parentView.status === 404 || parentView.body?.privateNote === null);
+  if (before) await admin.from("lesson_notes").upsert(before);
+  else await admin.from("lesson_notes").delete().eq("lesson_id", lessonId);
+  await admin.from("lesson_private_notes").delete().eq("lesson_id", lessonId);
 }
+const me = await call(tutor, "/api/v1/me");
+check("/me", me.status === 200 && me.body?.role === "tutor" && me.body?.signupIncomplete === false);
 
 const convs = await call(tutor, "/api/v1/conversations");
 check("rozmowy korepetytora", convs.status === 200 && Array.isArray(convs.body), `${convs.body?.length} rozmów`);

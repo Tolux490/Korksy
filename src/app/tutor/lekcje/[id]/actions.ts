@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { FormState } from "@/app/(auth)/actions";
 import { requireRole } from "@/lib/auth";
 import { cancelLesson, decideReschedule, markLessonOutcome } from "@/lib/booking/lesson-actions";
+import { saveLessonNote as saveLessonNoteRls } from "@/lib/lesson-notes";
 import { createClient } from "@/lib/supabase/server";
 
 type Result = { ok: true; message: string } | { ok: false; error: string };
@@ -54,28 +55,8 @@ export async function saveLessonNote(_prev: FormState, formData: FormData): Prom
   const parsed = noteSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: "Sprawdź pola notatki." };
   const n = parsed.data;
-  const supabase = await createClient();
-
-  const { error } = await supabase.from("lesson_notes").upsert(
-    {
-      lesson_id: n.lessonId,
-      topic: n.topic,
-      went_well: n.wentWell,
-      to_improve: n.toImprove,
-      homework: n.homework,
-      progress: n.progress ?? null,
-    },
-    { onConflict: "lesson_id" },
-  );
-  if (error) return { error: "Nie udało się zapisać notatki." };
-
-  if (n.privateNote) {
-    await supabase
-      .from("lesson_private_notes")
-      .upsert({ lesson_id: n.lessonId, tutor_id: user.id, body: n.privateNote }, { onConflict: "lesson_id" });
-  } else {
-    await supabase.from("lesson_private_notes").delete().eq("lesson_id", n.lessonId);
-  }
+  const saved = await saveLessonNoteRls(await createClient(), user.id, n.lessonId, { ...n, progress: n.progress ?? null });
+  if (!saved) return { error: "Nie udało się zapisać notatki." };
   revalidatePath(`/tutor/lekcje/${n.lessonId}`);
   return { message: "Notatka zapisana. Rodzic dostanie powiadomienie." };
 }

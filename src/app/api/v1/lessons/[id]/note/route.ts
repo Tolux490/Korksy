@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { apiAuth, apiBody, apiError, apiJson, isResponse } from "@/lib/api";
+import { saveLessonNote } from "@/lib/lesson-notes";
 
 const text = (max: number) =>
   z
@@ -15,7 +16,13 @@ const schema = z.object({
   wentWell: text(2000),
   toImprove: text(2000),
   homework: text(2000),
-  progress: z.number().int().min(1).max(5).nullish(),
+  progress: z
+    .number()
+    .int()
+    .min(1)
+    .max(5)
+    .nullish()
+    .transform((v) => v ?? null),
   privateNote: text(4000),
 });
 
@@ -26,26 +33,8 @@ export async function PUT(request: NextRequest, ctx: RouteContext<"/api/v1/lesso
   const body = await apiBody(request, schema);
   if (isResponse(body)) return body;
   const lessonId = z.uuid().parse((await ctx.params).id);
-
-  const { error } = await auth.supabase.from("lesson_notes").upsert(
-    {
-      lesson_id: lessonId,
-      topic: body.topic,
-      went_well: body.wentWell,
-      to_improve: body.toImprove,
-      homework: body.homework,
-      progress: body.progress ?? null,
-    },
-    { onConflict: "lesson_id" },
-  );
-  if (error) return apiError(422, "rejected", "Nie udało się zapisać notatki.");
-
-  if (body.privateNote) {
-    await auth.supabase
-      .from("lesson_private_notes")
-      .upsert({ lesson_id: lessonId, tutor_id: auth.user.id, body: body.privateNote }, { onConflict: "lesson_id" });
-  } else {
-    await auth.supabase.from("lesson_private_notes").delete().eq("lesson_id", lessonId);
+  if (!(await saveLessonNote(auth.supabase, auth.user.id, lessonId, body))) {
+    return apiError(422, "rejected", "Nie udało się zapisać notatki.");
   }
   return apiJson({ message: "Notatka zapisana. Rodzic dostanie powiadomienie." });
 }
