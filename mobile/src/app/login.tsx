@@ -1,0 +1,87 @@
+import * as WebBrowser from 'expo-web-browser';
+import { useState } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { AppText, Button } from '@/components/ui';
+import { Radius, Spacing, useColors } from '@/constants/theme';
+import { API_URL } from '@/lib/api';
+import { useSession } from '@/lib/session';
+
+export default function LoginScreen() {
+  const c = useColors();
+  const { signIn, notice } = useSession();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function submit() {
+    if (!email.trim() || !password) return setError('Podaj e-mail i hasło.');
+    setPending(true);
+    setError(await signIn(email, password));
+    setPending(false);
+  }
+
+  const input = [styles.input, { borderColor: c.border, color: c.text, backgroundColor: c.card }];
+
+  return (
+    <SafeAreaView style={[styles.screen, { backgroundColor: c.background }]}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.screen}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={{ gap: 6 }}>
+            <AppText variant="title" style={{ fontSize: 32 }}>
+              Korki
+            </AppText>
+            <AppText variant="muted">Zaloguj się tym samym kontem co na stronie.</AppText>
+          </View>
+
+          {notice && <AppText style={{ color: c.destructive }}>{notice}</AppText>}
+
+          <View style={{ gap: Spacing.md }}>
+            <View style={{ gap: 6 }}>
+              <AppText variant="label">E-mail</AppText>
+              <TextInput
+                style={input}
+                value={email}
+                onChangeText={setEmail}
+                autoCapitalize="none"
+                autoComplete="email"
+                keyboardType="email-address"
+                textContentType="username"
+                placeholder="ty@przyklad.pl"
+                placeholderTextColor={c.textMuted}
+              />
+            </View>
+            <View style={{ gap: 6 }}>
+              <AppText variant="label">Hasło</AppText>
+              <TextInput
+                style={input}
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry
+                autoComplete="current-password"
+                textContentType="password"
+                onSubmitEditing={submit}
+                returnKeyType="go"
+              />
+            </View>
+            {error && <AppText style={{ color: c.destructive }}>{error}</AppText>}
+            <Button title="Zaloguj się" onPress={submit} loading={pending} />
+          </View>
+
+          <View style={{ gap: Spacing.sm }}>
+            <Button variant="ghost" title="Nie pamiętam hasła" onPress={() => WebBrowser.openBrowserAsync(`${API_URL}/logowanie`)} />
+            <Button variant="outline" title="Załóż konto" onPress={() => WebBrowser.openBrowserAsync(`${API_URL}/rejestracja`)} />
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  content: { flexGrow: 1, justifyContent: 'center', padding: Spacing.xl, gap: Spacing.xl, maxWidth: 480, width: '100%', alignSelf: 'center' },
+  input: { borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, minHeight: 46, fontSize: 16 },
+});

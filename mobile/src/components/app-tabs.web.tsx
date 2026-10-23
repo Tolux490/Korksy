@@ -1,0 +1,46 @@
+import type { ApiRole } from '@korki/api-types';
+import { TabList, TabSlot, Tabs, TabTrigger, type TabTriggerSlotProps } from 'expo-router/ui';
+import { Pressable, StyleSheet, Text, View, type PressableProps } from 'react-native';
+
+import { Radius, Spacing, useColors } from '@/constants/theme';
+
+import { tabLabels } from './tab-labels';
+
+/** W przeglądarce nie ma natywnego paska zakładek: prosty pasek na dole (tylko do podglądu podczas pracy). */
+export function AppTabs({ role }: { role: ApiRole }) {
+  const c = useColors();
+  const labels = tabLabels(role);
+  return (
+    <Tabs>
+      <TabSlot style={{ flex: 1 }} />
+      <TabList style={[styles.bar, { borderColor: c.border, backgroundColor: c.background }]}>
+        <TabTrigger name="index" href="/" asChild>
+          <TabButton>{labels.index}</TabButton>
+        </TabTrigger>
+        <TabTrigger name="wiadomosci" href="/wiadomosci" asChild>
+          <TabButton>{labels.wiadomosci}</TabButton>
+        </TabTrigger>
+        <TabTrigger name="konto" href="/konto" asChild>
+          <TabButton>{labels.konto}</TabButton>
+        </TabTrigger>
+      </TabList>
+    </Tabs>
+  );
+}
+
+function TabButton({ children, isFocused, ...props }: TabTriggerSlotProps) {
+  const c = useColors();
+  return (
+    <Pressable {...(props as PressableProps)} style={styles.button}>
+      <View style={[styles.pill, isFocused && { backgroundColor: c.muted }]}>
+        <Text style={{ color: isFocused ? c.text : c.textMuted, fontWeight: isFocused ? '600' : '400' }}>{children}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  bar: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: Spacing.sm },
+  button: { flex: 1, alignItems: 'center' },
+  pill: { paddingHorizontal: Spacing.md, paddingVertical: 6, borderRadius: Radius.full },
+});
