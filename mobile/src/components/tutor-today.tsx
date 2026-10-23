@@ -1,4 +1,5 @@
 import type { DayPlan } from '@korki/api-types';
+import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -105,7 +106,10 @@ export function TutorToday() {
             );
           })}
         </View>
-        {date !== today && <Button size="sm" variant="ghost" title="Wróć do dziś" onPress={() => setDate(today)} />}
+        <View style={styles.links}>
+          {date !== today && <Button size="sm" variant="ghost" title="Wróć do dziś" onPress={() => setDate(today)} />}
+          <Button size="sm" variant="outline" title="Cały tydzień" onPress={() => router.push({ pathname: '/tydzien', params: { data: date } })} />
+        </View>
 
         {error && (
           <Card>
@@ -171,6 +175,7 @@ const styles = StyleSheet.create({
   week: { flexDirection: 'row', gap: 4 },
   weekDay: { flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: Radius.md, gap: 2 },
   dot: { width: 6, height: 6, borderRadius: 3 },
+  links: { flexDirection: 'row', justifyContent: 'center', gap: Spacing.sm },
   otherRow: { flexDirection: 'row', justifyContent: 'space-between' },
   strike: { textDecorationLine: 'line-through' },
 });

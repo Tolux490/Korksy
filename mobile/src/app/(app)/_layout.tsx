@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 
 import { useColors } from '@/constants/theme';
 
-/** Zakładki na dole, a szczegóły (lekcja, rozmowa, profil, rezerwacja) otwierają się nad nimi. */
+/** Zakładki na dole, a szczegóły (lekcja, rozmowa, profil, rezerwacja, ustawienia) otwierają się nad nimi. */
 export default function AppStack() {
   const c = useColors();
   return (
@@ -20,6 +20,15 @@ export default function AppStack() {
       <Stack.Screen name="rozmowa/[id]" options={{ title: 'Rozmowa' }} />
       <Stack.Screen name="korepetytor/[slug]" options={{ title: 'Korepetytor' }} />
       <Stack.Screen name="rezerwuj/[slug]" options={{ title: 'Rezerwacja' }} />
+      <Stack.Screen name="dzieci" options={{ title: 'Dzieci' }} />
+      <Stack.Screen name="platnosci" options={{ title: 'Płatności i saldo' }} />
+      <Stack.Screen name="tydzien" options={{ title: 'Tydzień' }} />
+      <Stack.Screen name="zarobki" options={{ title: 'Zarobki' }} />
+      <Stack.Screen name="uczniowie" options={{ title: 'Uczniowie' }} />
+      <Stack.Screen name="uczen/[id]" options={{ title: 'Uczeń' }} />
+      <Stack.Screen name="grafik" options={{ title: 'Grafik i urlopy' }} />
+      <Stack.Screen name="profil" options={{ title: 'Profil i cennik' }} />
+      <Stack.Screen name="weryfikacja" options={{ title: 'Weryfikacja' }} />
     </Stack>
   );
 }

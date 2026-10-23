@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -88,7 +89,7 @@ export default function LoginScreen() {
 
           <View style={{ gap: Spacing.sm }}>
             <Button variant="ghost" title="Nie pamiętam hasła" onPress={() => WebBrowser.openBrowserAsync(`${API_URL}/logowanie`)} />
-            <Button variant="outline" title="Załóż konto" onPress={() => WebBrowser.openBrowserAsync(`${API_URL}/rejestracja`)} />
+            <Button variant="outline" title="Załóż konto" onPress={() => router.push('/rejestracja')} />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

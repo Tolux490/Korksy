@@ -7,7 +7,9 @@ import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } f
 import { AppText, Button, Card, Chip, ErrorBox, Field, Loading, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { apiPost, errorMessage, useApi } from '@/lib/api';
-import { dayOfMonth, pln, shortDateTime, weekdayShort } from '@/lib/dates';
+import { dayOfMonth, lessonsCount, pln, shortDateTime, weekdayShort } from '@/lib/dates';
+
+type Kind = 'lesson' | 'series' | 'package4' | 'package8' | 'from_package';
 
 const MODE_LABEL: Record<LessonMode, string> = { online: 'Online', at_tutor: 'U korepetytora', at_student: 'U ucznia' };
 
@@ -35,21 +37,48 @@ function BookingForm({ tutor, students }: { tutor: TutorDetail; students: Studen
   const [address, setAddress] = useState('');
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [kind, setKind] = useState<Kind>('lesson');
+  const [weeks, setWeeks] = useState(tutor.seriesWeeks[0] ?? 4);
+  const [seriesPayment, setSeriesPayment] = useState<'upfront' | 'weekly'>('upfront');
+  const [useWallet, setUseWallet] = useState(true);
   const { data: slots } = useApi<SlotDay[]>(`/api/v1/tutors/${tutor.slug}/slots?duration=${duration}`);
 
   if (!offering) return <Screen><ErrorBox message="Ten korepetytor nie ma jeszcze oferty." /></Screen>;
   if (students.length === 0) {
     return (
       <Screen>
-        <ErrorBox message="Najpierw dodaj profil dziecka na stronie (Panel → Dzieci), żeby zarezerwować dla niego lekcję." />
+        <ErrorBox message="Najpierw dodaj profil dziecka (Konto → Dzieci), żeby zarezerwować dla niego lekcję." />
       </Screen>
     );
   }
 
   // pierwsza lekcja u tego korepetytora ze zniżką próbną naliczana sama, bez wyboru (raz na dziecko)
   const trial = tutor.trialPricePct !== null && !tutor.trialUsedBy.includes(studentId);
-  const base = offering.prices.find((p) => p.duration === duration)?.price ?? null;
-  const price = base === null ? null : trial ? Math.round((base * tutor.trialPricePct!) / 100) : base;
+  const priceRow = offering.prices.find((p) => p.duration === duration);
+  const base = priceRow?.price ?? null;
+  const lessonPrice = base === null ? null : trial ? Math.round((base * tutor.trialPricePct!) / 100) : base;
+  // aktywny pakiet tego dziecka na ten przedmiot i długość: rezerwacja bez płacenia
+  const pkg = tutor.packages.find((p) => p.studentId === studentId && p.offeringId === offering.id && p.duration === duration);
+  const kinds: { value: Kind; label: string }[] = [
+    ...(pkg ? [{ value: 'from_package' as const, label: `Z pakietu (zostało ${pkg.left})` }] : []),
+    { value: 'lesson', label: trial ? 'Pierwsza lekcja' : 'Jedna lekcja' },
+    { value: 'series', label: 'Co tydzień' },
+    ...(priceRow?.package4 ? [{ value: 'package4' as const, label: `Pakiet 4 lekcji · ${pln(priceRow.package4)}` }] : []),
+    ...(priceRow?.package8 ? [{ value: 'package8' as const, label: `Pakiet 8 lekcji · ${pln(priceRow.package8)}` }] : []),
+  ];
+  const effectiveKind: Kind = kinds.some((k) => k.value === kind) ? kind : 'lesson';
+  const price =
+    effectiveKind === 'from_package'
+      ? 0
+      : effectiveKind === 'package4'
+        ? (priceRow?.package4 ?? null)
+        : effectiveKind === 'package8'
+          ? (priceRow?.package8 ?? null)
+          : effectiveKind === 'series'
+            ? base
+            : lessonPrice;
+  // saldo pokrywa pojedynczą (albo pierwszą) lekcję w całości
+  const walletCovers = effectiveKind === 'lesson' && price !== null && price > 0 && tutor.walletBalance >= price;
   const selectedDay = slots?.find((d) => d.date === day) ?? null;
   const chosen = selectedDay?.slots.find((s) => s.start === start) ?? null;
 
@@ -72,7 +101,11 @@ function BookingForm({ tutor, students }: { tutor: TutorDetail; students: Studen
         start,
         duration,
         mode,
-        kind: trial ? 'trial' : 'single',
+        kind: effectiveKind === 'lesson' ? (trial ? 'trial' : 'single') : effectiveKind,
+        weeks: effectiveKind === 'series' ? weeks : undefined,
+        seriesPayment: effectiveKind === 'series' ? seriesPayment : undefined,
+        packageId: effectiveKind === 'from_package' ? pkg?.id : undefined,
+        useWallet: walletCovers && useWallet ? true : undefined,
         address: mode === 'at_student' ? address.trim() : undefined,
         notes: notes.trim() || undefined,
       });
@@ -81,7 +114,7 @@ function BookingForm({ tutor, students }: { tutor: TutorDetail; students: Studen
         await WebBrowser.openBrowserAsync(res.checkoutUrl);
         Alert.alert('Sprawdź lekcję', 'Jeśli płatność się udała, lekcja jest już w zakładce Lekcje. Termin trzymamy przez 30 minut.');
       } else {
-        Alert.alert('Zarezerwowano', 'Lekcja jest w zakładce Lekcje.');
+        Alert.alert('Zarezerwowano', effectiveKind === 'series' ? 'Lekcje są w zakładce Lekcje.' : 'Lekcja jest w zakładce Lekcje.');
       }
       router.replace('/');
     } catch (e) {
@@ -123,8 +156,27 @@ function BookingForm({ tutor, students }: { tutor: TutorDetail; students: Studen
         )}
 
 
+        <Section title="Rodzaj">
+          {kinds.map((k) => (
+            <Chip key={k.value} label={k.label} selected={effectiveKind === k.value} onPress={() => setKind(k.value)} />
+          ))}
+        </Section>
+        {effectiveKind === 'series' && (
+          <>
+            <Section title="Ile tygodni">
+              {tutor.seriesWeeks.map((w) => (
+                <Chip key={w} label={`${w} tygodni`} selected={weeks === w} onPress={() => setWeeks(w)} />
+              ))}
+            </Section>
+            <Section title="Płatność">
+              <Chip label="Z góry za wszystkie" selected={seriesPayment === 'upfront'} onPress={() => setSeriesPayment('upfront')} />
+              <Chip label="Co tydzień z karty" selected={seriesPayment === 'weekly'} onPress={() => setSeriesPayment('weekly')} />
+            </Section>
+          </>
+        )}
+
         <View style={{ gap: 6 }}>
-          <AppText variant="label">Dzień</AppText>
+          <AppText variant="label">{effectiveKind === 'series' ? 'Pierwsza lekcja' : 'Dzień'}</AppText>
           {!slots ? (
             <AppText variant="muted">Sprawdzamy wolne terminy…</AppText>
           ) : slots.length === 0 ? (
@@ -154,16 +206,39 @@ function BookingForm({ tutor, students }: { tutor: TutorDetail; students: Studen
           <AppText variant="small">
             {offering.subject} · {duration} min · {MODE_LABEL[mode]}
           </AppText>
-          {price !== null && <AppText variant="heading">{price === 0 ? 'Bezpłatnie' : pln(price)}</AppText>}
-          {trial && base !== null && (
+          {price !== null && (
+            <AppText variant="heading">
+              {effectiveKind === 'from_package' ? 'W ramach pakietu' : price === 0 ? 'Bezpłatnie' : effectiveKind === 'series' ? `${pln(price)} za lekcję` : pln(price)}
+            </AppText>
+          )}
+          {effectiveKind === 'series' && (
             <AppText variant="small">
-              Pierwsza lekcja u {tutor.name} {price === 0 ? 'jest bezpłatna' : `ze zniżką (zamiast ${pln(base)})`}. Kolejne po zwykłej cenie.
+              {lessonsCount(weeks)} o tej samej porze co tydzień.{' '}
+              {seriesPayment === 'upfront' ? 'Płacisz z góry za wolne terminy.' : 'Karta zostanie obciążona przed każdą lekcją.'}
+            </AppText>
+          )}
+          {(effectiveKind === 'package4' || effectiveKind === 'package8') && (
+            <AppText variant="small">Pierwszą lekcję rezerwujesz teraz, kolejne z pakietu, gdy będzie Ci pasować (ważny 60 dni).</AppText>
+          )}
+          {walletCovers && (
+            <View style={styles.wrap}>
+              <Chip label={`Zapłać z salda (${pln(tutor.walletBalance)})`} selected={useWallet} onPress={() => setUseWallet((v) => !v)} />
+            </View>
+          )}
+          {effectiveKind === 'lesson' && trial && base !== null && (
+            <AppText variant="small">
+              Pierwsza lekcja z tym korepetytorem {price === 0 ? 'jest bezpłatna' : `ze zniżką (zamiast ${pln(base)})`}. Kolejne po zwykłej cenie.
             </AppText>
           )}
           <AppText variant="muted">
             Płacisz BLIK-iem, kartą albo Apple Pay. Bezpłatne odwołanie do {tutor.cancellationWindowH} h przed lekcją.
           </AppText>
-          <Button title={price === 0 ? 'Zarezerwuj' : 'Zarezerwuj i zapłać'} loading={submitting} disabled={!start} onPress={book} />
+          <Button
+            title={price === 0 || effectiveKind === 'from_package' || (walletCovers && useWallet) ? 'Zarezerwuj' : 'Zarezerwuj i zapłać'}
+            loading={submitting}
+            disabled={!start}
+            onPress={book}
+          />
         </Card>
       </Screen>
     </KeyboardAvoidingView>
