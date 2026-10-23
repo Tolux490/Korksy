@@ -71,7 +71,15 @@ export function SignUpForm({ initialRole, next }: { initialRole: SignupRole; nex
         <label className="flex items-start gap-2">
           <input type="checkbox" name="adultAndTerms" required className="accent-primary mt-1" />
           <span>
-            Mam ukończone 18 lat i akceptuję regulamin oraz politykę prywatności.
+            Mam ukończone 18 lat i akceptuję{" "}
+            <a href="/regulamin" target="_blank" className="underline underline-offset-4">
+              regulamin
+            </a>{" "}
+            oraz{" "}
+            <a href="/polityka-prywatnosci" target="_blank" className="underline underline-offset-4">
+              politykę prywatności
+            </a>
+            .
             {role === "parent" && " Konto dla dziecka założysz później w panelu."}
           </span>
         </label>

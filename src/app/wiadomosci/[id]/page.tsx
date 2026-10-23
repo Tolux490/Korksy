@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
-import { markConversationRead } from "@/lib/chat";
+import { markConversationRead, MESSAGE_COLUMNS, toChatMessage } from "@/lib/chat";
 import { createClient } from "@/lib/supabase/server";
 import { ChatThread } from "./chat-thread";
 
@@ -25,7 +25,7 @@ export default async function ConversationPage({ params }: PageProps<"/wiadomosc
   const [{ data: messages }, { data: tutor }, { data: names }] = await Promise.all([
     supabase
       .from("messages")
-      .select("id, sender_id, body, is_masked, created_at")
+      .select(MESSAGE_COLUMNS)
       .eq("conversation_id", id)
       .order("created_at")
       .limit(200),
@@ -57,7 +57,7 @@ export default async function ConversationPage({ params }: PageProps<"/wiadomosc
           Do pierwszej opłaconej lekcji ukrywamy numery telefonów, e-maile i linki. Gdy płacisz w aplikacji, oddajemy pieniądze, jeśli korepetytor odwoła lekcję, i pomagamy, gdy coś pójdzie nie tak.
         </p>
       )}
-      <ChatThread conversationId={id} userId={user.id} initialMessages={messages ?? []} />
+      <ChatThread conversationId={id} userId={user.id} initialMessages={(messages ?? []).map(toChatMessage)} canAttach={conv.contact_unlocked} />
     </div>
   );
 }

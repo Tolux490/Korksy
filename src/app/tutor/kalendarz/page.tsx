@@ -8,10 +8,12 @@ import { requireRole } from "@/lib/auth";
 import { publicEnv } from "@/lib/env";
 import { dayRanges, type ExceptionInput } from "@/lib/slots";
 import { createClient } from "@/lib/supabase/server";
+import { formatLessonTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { addDays, minutesToHhmm, mondayOf, toWarsaw, warsawToUtc } from "@/lib/warsaw-time";
 import { deleteExceptions } from "./actions";
 import { ExceptionForm } from "./exception-form";
+import { ExternalCalendars } from "./external-calendars";
 import { IcalCard } from "./ical-card";
 
 export const metadata: Metadata = { title: "Kalendarz" };
@@ -36,7 +38,7 @@ export default async function TutorCalendarPage({ searchParams }: PageProps<"/tu
   const weekEnd = addDays(weekStart, 6);
   const supabase = await createClient();
 
-  const [{ data: rules }, { data: exceptions }, { data: lessons }, { data: tutor }] = await Promise.all([
+  const [{ data: rules }, { data: exceptions }, { data: lessons }, { data: tutor }, { data: calendars }, { data: externalBusy }] = await Promise.all([
     supabase.from("availability_rules").select("weekday, start_time, end_time").eq("tutor_id", user.id),
     supabase
       .from("availability_exceptions")
@@ -53,6 +55,14 @@ export default async function TutorCalendarPage({ searchParams }: PageProps<"/tu
       .lt("starts_at", warsawToUtc(addDays(weekEnd, 1), 0)!.toISOString())
       .order("starts_at"),
     supabase.from("tutors").select("ical_token").eq("id", user.id).single(),
+    supabase.from("tutor_external_calendars").select("id, label, last_synced_at, last_error, busy_count").eq("tutor_id", user.id).order("created_at"),
+    supabase
+      .from("external_busy")
+      .select("starts_at, ends_at")
+      .eq("tutor_id", user.id)
+      .lt("starts_at", warsawToUtc(addDays(weekEnd, 1), 0)!.toISOString())
+      .gt("ends_at", warsawToUtc(weekStart, 0)!.toISOString())
+      .order("starts_at"),
   ]);
 
   // pusty tydzień, a lekcje są później? podpowiedź z linkiem do właściwego tygodnia
@@ -130,6 +140,12 @@ export default async function TutorCalendarPage({ searchParams }: PageProps<"/tu
           const dayExceptions = exceptionInputs.filter((e) => e.date === date);
           const isVacation = dayExceptions.some((e) => e.type === "blocked" && !e.start);
           const dayLessons = (lessons ?? []).filter((l) => toWarsaw(new Date(l.starts_at)).date === date);
+          // zajętości z kalendarza korepetytora przycięte do tego dnia (czas polski)
+          const dayStart = warsawToUtc(date, 0)!.getTime();
+          const dayEnd = warsawToUtc(addDays(date, 1), 0)!.getTime();
+          const dayBusy = (externalBusy ?? [])
+            .map((b) => [Math.max(Date.parse(b.starts_at), dayStart), Math.min(Date.parse(b.ends_at), dayEnd)] as const)
+            .filter(([s, e]) => e > s);
           return (
             <li key={date} className={cn("flex flex-col gap-2 px-4 py-3", date === today && "bg-muted/40")}>
               <div className="flex items-center justify-between gap-2">
@@ -141,6 +157,11 @@ export default async function TutorCalendarPage({ searchParams }: PageProps<"/tu
                 {ranges.map(([s, e]) => (
                   <span key={s} className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-emerald-800 dark:text-emerald-300">
                     {minutesToHhmm(s)}–{minutesToHhmm(e)}
+                  </span>
+                ))}
+                {dayBusy.map(([s, e]) => (
+                  <span key={`busy-${s}`} className="bg-muted text-muted-foreground rounded-full px-2 py-0.5">
+                    zajęte w Twoim kalendarzu {e - s >= 86_400_000 ? "cały dzień" : `${toWarsaw(new Date(s)).time}–${e === dayEnd ? "24:00" : toWarsaw(new Date(e)).time}`}
                   </span>
                 ))}
                 {dayExceptions
@@ -183,6 +204,16 @@ export default async function TutorCalendarPage({ searchParams }: PageProps<"/tu
           exceptions={(exceptions ?? []).filter((e) => e.date >= today)}
         />
       </div>
+
+      <ExternalCalendars
+        calendars={(calendars ?? []).map((c) => ({
+          id: c.id,
+          label: c.label,
+          lastSynced: c.last_synced_at ? formatLessonTime(c.last_synced_at) : null,
+          lastError: c.last_error,
+          busyCount: c.busy_count,
+        }))}
+      />
 
       {tutor && <IcalCard url={`${publicEnv().NEXT_PUBLIC_APP_URL}/api/ical/${tutor.ical_token}.ics`} />}
     </div>

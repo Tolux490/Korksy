@@ -92,7 +92,13 @@ export function StepPublish({ own }: { own: OwnTutor }) {
 
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" name="terms" required className="accent-primary mt-1" defaultChecked={isActive} />
-        <span>Akceptuję regulamin dla korepetytorów i zasady płatności w aplikacji.</span>
+        <span>
+          Akceptuję{" "}
+          <a href="/regulamin" target="_blank" className="underline underline-offset-4">
+            regulamin
+          </a>
+          , w tym zasady dla korepetytorów i płatności w aplikacji.
+        </span>
       </label>
 
       <FormMessage error={state.error} />

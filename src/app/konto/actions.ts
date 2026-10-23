@@ -1,10 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { FormState } from "@/app/(auth)/actions";
+import { DELETION_BLOCKERS, requestAccountDeletion } from "@/lib/account-deletion";
 import { requireRole } from "@/lib/auth";
+import { allow, TOO_MANY } from "@/lib/rate-limit";
 import { USER_ROLES } from "@/lib/roles";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 const optional = (max: number) =>
@@ -40,4 +44,23 @@ export async function updateAccount(_prev: FormState, formData: FormData): Promi
   if (error) return { error: "Nie udało się zapisać zmian." };
   revalidatePath("/", "layout");
   return { message: "Zapisano." };
+}
+
+/** Nowy prywatny link kalendarza (stary przestaje działać). ical_token nie ma grantu kolumnowego, zmienia go serwer. */
+export async function regenerateMyIcalToken() {
+  const user = await requireRole(USER_ROLES);
+  await createAdminClient().from("profiles").update({ ical_token: crypto.randomUUID() }).eq("id", user.id);
+  revalidatePath("/panel");
+}
+
+/** Usunięcie konta na prośbę użytkownika: blokada od razu, anonimizacja po okresie karencji (cron). */
+export async function deleteMyAccount(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireRole(["parent", "adult_student", "tutor"]);
+  if (String(formData.get("confirm") ?? "").trim().toUpperCase() !== "USUŃ") return { error: "Wpisz USUŃ, żeby potwierdzić." };
+  if (!(await allow("accountDeletion", user.id))) return { error: TOO_MANY };
+  const result = await requestAccountDeletion(user.id);
+  if (!result.ok) return { error: result.blockers.map((b) => DELETION_BLOCKERS[b] ?? "Nie udało się usunąć konta. Napisz do nas.").join(" ") };
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  redirect("/konto-usuniete");
 }

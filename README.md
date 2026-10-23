@@ -73,6 +73,7 @@ Logowanie Google wymaga skonfigurowania dostawcy Google w Supabase (Authenticati
 | `npx tsx scripts/smoke-m5.mts` | test dymny M5: płatność testową kartą → odwołanie ze zwrotem, późne odwołanie, spór, kolejka wypłat |
 | `npx tsx scripts/smoke-m8.mts` | test dymny M8: dokument w prywatnym buckecie → znaczek, zawieszenie blokuje logowanie, link resetu hasła, ręczna zmiana statusu z logiem, zaproszenie → uczeń własny |
 | `npx tsx scripts/smoke-wallet.mts` | test cennika i salda: odwołanie na saldo, lekcja opłacona saldem, wypłata salda na kartę (prawdziwy zwrot w Stripe testowym) |
+| `npx tsx scripts/smoke-privacy.mts [adres]` | test kalendarza rodzica (iCal), limitów prób, załączników w czacie (prywatny bucket, podpisane linki), przeszkód do usunięcia konta i cronów `daily-cleanup` / `sync-calendars` |
 | `npx tsx scripts/schedule-cron.mts <adres>` | po wdrożeniu: pg_cron zaczyna wołać `/api/cron/*` na produkcji (adres i sekret w Supabase Vault) |
 | `npx tsx scripts/smoke-m4.mts` | test dymny M4: rezerwacja → płatność → potwierdzenie, spóźniona płatność; Stripe, gdy jest klucz testowy |
 
@@ -95,6 +96,14 @@ src/app/szukaj, korepetytor/[slug], korepetycje/…  wyszukiwarka, profil public
 ## E-maile (M7)
 
 Powiadomienia trafiają do tabeli `notifications` (triggery + pg_cron co 10 min), a wysyła je `POST /api/cron/send-notifications` (nagłówek `Authorization: Bearer CRON_SECRET`) albo przycisk „Uruchom zadania teraz” w panelu admina (Przegląd). Bez `RESEND_API_KEY` e-maile są tylko wypisywane w konsoli serwera (`[e-mail/log] …`), nic nie wychodzi na zewnątrz. Żeby wysyłać naprawdę: konto na resend.com, klucz w `.env.local` jako `RESEND_API_KEY`, a `EMAIL_FROM` z domeny zweryfikowanej w Resend.
+
+## Kalendarze, prywatność, bezpieczeństwo
+
+- **Kalendarz w obie strony.** Korepetytor podpina prywatny link iCal (Google, Apple, Outlook) w /tutor/kalendarz; co 15 minut (`korki-app-sync-calendars`) pobieramy same godziny zajętości i chowamy je z wolnych terminów. W drugą stronę: prywatny link iCal z lekcjami (korepetytor w /tutor/kalendarz, rodzic z lekcjami wszystkich dzieci w /panel) z przyciskami „Dodaj do Google Calendar” / „Apple”.
+- **Limity prób** (`src/lib/rate-limit.ts`, licznik w `public.rate_limits`): logowanie, link logowania, rejestracja, wiadomości, pliki, rezerwacje, zgłoszenia, eksport danych.
+- **Załączniki w czacie:** prywatny bucket `chat-attachments` (10 MB, PDF / zdjęcia / DOCX / TXT), dopiero po pierwszej opłaconej lekcji pary. Wgrywanie przez jednorazowy podpisany link, pobieranie przez `/api/zalaczniki/…` po sprawdzeniu RLS.
+- **RODO:** „Pobierz moje dane” (`/api/konto/eksport`, JSON) i „Usuń konto” w /konto. Usunięcie blokuje logowanie od razu; po `account_deletion_grace_days` (30) cron `korki-app-daily-cleanup` anonimizuje dane i kasuje pliki. Lekcje i płatności zostają bez danych osobowych. Admin może przywrócić konto w okresie karencji.
+- **Regulamin i polityka prywatności:** `/regulamin`, `/polityka-prywatnosci`, wersje robocze. Dane firmy w `src/lib/legal.ts`; po sprawdzeniu przez prawnika ustaw `DRAFT: false`.
 
 ## Wdrożenie (Vercel, tryb testowy Stripe)
 

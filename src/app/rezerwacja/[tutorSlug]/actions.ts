@@ -6,6 +6,7 @@ import type { FormState } from "@/app/(auth)/actions";
 import { requireRole } from "@/lib/auth";
 import { SERIES_WEEKS } from "@/lib/booking/series";
 import { startBooking } from "@/lib/booking/start";
+import { allow, TOO_MANY } from "@/lib/rate-limit";
 import { PAYER_ROLES } from "@/lib/roles";
 
 const bookingSchema = z
@@ -42,6 +43,7 @@ export async function bookLesson(_prev: FormState, formData: FormData): Promise<
   const user = await requireRole(PAYER_ROLES);
   const parsed = bookingSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
+  if (!(await allow("booking", user.id))) return { error: TOO_MANY };
 
   const result = await startBooking(user, parsed.data);
   if (!result.ok) return { error: result.error };

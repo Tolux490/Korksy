@@ -58,4 +58,5 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   review_closed: "zgłoszenie opinii zamknięte",
   dispute_decided: "decyzja w sporze",
   jobs_run: "ręczne uruchomienie zadań",
+  account_restored: "przywrócenie usuniętego konta",
 };

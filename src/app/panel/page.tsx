@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { regenerateMyIcalToken } from "@/app/konto/actions";
+import { CalendarFeedCard } from "@/components/calendar-feed-card";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth";
 import { requestTime } from "@/lib/clock";
+import { publicEnv } from "@/lib/env";
 import { lessonStatus } from "@/lib/lesson-status";
 import { levelLabel } from "@/lib/levels";
 import { STUDENT_AREA_ROLES } from "@/lib/roles";
@@ -31,7 +34,10 @@ export default async function PanelPage({ searchParams }: PageProps<"/panel">) {
   const supabase = await createClient();
   const now = requestTime();
 
-  const { data: students } = await supabase.from("students").select("id, first_name, level").order("created_at");
+  const [{ data: students }, { data: me }] = await Promise.all([
+    supabase.from("students").select("id, first_name, level").order("created_at"),
+    supabase.from("profiles").select("ical_token").eq("id", user.id).single(),
+  ]);
   const balance = user.role === "student_minor" ? 0 : await walletBalance(user.id);
   const childFilter = (students ?? []).find((s) => s.id === dziecko)?.id;
 
@@ -232,6 +238,19 @@ export default async function PanelPage({ searchParams }: PageProps<"/panel">) {
             <p className="text-muted-foreground text-sm">Dodaj profil dziecka, żeby zarezerwować dla niego lekcję.</p>
           )}
         </section>
+      )}
+
+      {me && (
+        <CalendarFeedCard
+          url={`${publicEnv().NEXT_PUBLIC_APP_URL}/api/ical/${me.ical_token}.ics`}
+          title={isParent ? "Lekcje wszystkich dzieci w Twoim kalendarzu" : "Twoje lekcje w kalendarzu"}
+          description={
+            isParent
+              ? "Jeden link do Google albo Apple Calendar z lekcjami wszystkich dzieci. Nowe rezerwacje, zmiany terminów i odwołania aktualizują się same."
+              : "Lekcje pojawią się w Twoim kalendarzu Google albo Apple i będą się aktualizować same."
+          }
+          regenerate={regenerateMyIcalToken}
+        />
       )}
     </div>
   );

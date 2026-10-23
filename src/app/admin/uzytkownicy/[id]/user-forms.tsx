@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
-import { changeRole, passwordResetLink, type ResetState, suspendUser, unsuspendUser } from "../actions";
+import { changeRole, passwordResetLink, type ResetState, suspendUser, unsuspendUser, restoreDeletedAccount } from "../actions";
 
 export function SuspendForm({ userId, suspended }: { userId: string; suspended: boolean }) {
   return (
@@ -82,5 +82,18 @@ export function ResetLinkForm({ userId }: { userId: string }) {
       )}
       <FormMessage {...state} message={copied ? "Skopiowano." : state.message} />
     </form>
+  );
+}
+
+export function RestoreAccountForm({ userId }: { userId: string }) {
+  return (
+    <ActionForm action={restoreDeletedAccount} confirm="Przywrócić konto? Użytkownik znowu będzie mógł się zalogować.">
+      <input type="hidden" name="userId" value={userId} />
+      <Label htmlFor="restore-reason">Powód (do logu)</Label>
+      <Input id="restore-reason" name="reason" required minLength={5} maxLength={1000} />
+      <Button type="submit" variant="outline" className="self-start">
+        Przywróć konto
+      </Button>
+    </ActionForm>
   );
 }

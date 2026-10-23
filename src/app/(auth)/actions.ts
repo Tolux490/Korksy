@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { publicEnv } from "@/lib/env";
+import { allowAll, clientIp, TOO_MANY } from "@/lib/rate-limit";
 import { homePathFor, safeNextPath, SIGNUP_ROLES, type UserRole } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 
@@ -38,6 +39,7 @@ const signInSchema = z.object({
 export async function signIn(_prev: FormState, formData: FormData): Promise<FormState> {
   const parsed = signInSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
+  if (!(await allowAll([["loginIp", await clientIp()], ["loginEmail", parsed.data.email]]))) return { error: TOO_MANY };
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
@@ -60,6 +62,7 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
 export async function sendMagicLink(_prev: FormState, formData: FormData): Promise<FormState> {
   const parsed = emailField.safeParse(formData.get("email"));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
+  if (!(await allowAll([["magicLinkIp", await clientIp()], ["magicLinkEmail", parsed.data]]))) return { error: TOO_MANY };
 
   const supabase = await createClient();
   await supabase.auth.signInWithOtp({
@@ -106,6 +109,7 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
   const parsed = signUpSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const { role, fullName, email, password } = parsed.data;
+  if (!(await allowAll([["signupIp", await clientIp()]]))) return { error: TOO_MANY };
   // powrót np. na stronę zaproszenia /z/[kod]; korepetytor zawsze najpierw kreator
   const next = role === "tutor" ? "/onboarding/tutor" : safeNextPath(formData.get("next"));
 

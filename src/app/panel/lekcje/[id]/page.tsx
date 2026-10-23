@@ -14,6 +14,8 @@ import { formatPLN } from "@/lib/money/split";
 import { STUDENT_AREA_ROLES } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 import { formatLessonTime } from "@/lib/time";
+import { publicEnv } from "@/lib/env";
+import { googleCalendarUrl } from "@/lib/ical";
 import { CancelForm, DisputeForm, PayLessonForm, RescheduleForm, ReviewForm } from "./lesson-forms";
 import { ref } from "@/lib/ref";
 import { walletBalance } from "@/lib/wallet";
@@ -125,9 +127,25 @@ export default async function PayerLessonPage({ params }: PageProps<"/panel/lekc
             )
           )}
           {isPayer && (
-            <a href={`/api/lessons/${id}/ics`} className={buttonVariants({ variant: "outline" })}>
-              <CalendarPlus aria-hidden /> Dodaj do kalendarza
-            </a>
+            <>
+              <a
+                href={googleCalendarUrl({
+                  start: new Date(lesson.starts_at),
+                  end: new Date(lesson.ends_at),
+                  summary: `${lesson.booking?.offering?.subject?.name ?? "Lekcja"}${tutor?.display_name ? `, ${tutor.display_name}` : ""}`,
+                  description: `Szczegóły lekcji: ${publicEnv().NEXT_PUBLIC_APP_URL}/panel/lekcje/${id}`,
+                  location: lesson.mode === "online" ? "Online" : (lesson.address ?? undefined),
+                })}
+                target="_blank"
+                rel="noreferrer"
+                className={buttonVariants({ variant: "outline" })}
+              >
+                <CalendarPlus aria-hidden /> Google Calendar
+              </a>
+              <a href={`/api/lessons/${id}/ics`} className={buttonVariants({ variant: "outline" })}>
+                <CalendarPlus aria-hidden /> Apple / Outlook
+              </a>
+            </>
           )}
         </div>
       )}

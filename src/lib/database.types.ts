@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.17"
   }
   public: {
     Tables: {
@@ -347,6 +347,52 @@ export type Database = {
             columns: ["opened_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      external_busy: {
+        Row: {
+          calendar_id: string
+          ends_at: string
+          id: number
+          starts_at: string
+          tutor_id: string
+        }
+        Insert: {
+          calendar_id: string
+          ends_at: string
+          id?: never
+          starts_at: string
+          tutor_id: string
+        }
+        Update: {
+          calendar_id?: string
+          ends_at?: string
+          id?: never
+          starts_at?: string
+          tutor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "external_busy_calendar_id_fkey"
+            columns: ["calendar_id"]
+            isOneToOne: false
+            referencedRelation: "tutor_external_calendars"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "external_busy_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
+            referencedRelation: "public_tutors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "external_busy_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
+            referencedRelation: "tutors"
             referencedColumns: ["id"]
           },
         ]
@@ -987,7 +1033,9 @@ export type Database = {
           city: string | null
           created_at: string
           deleted_at: string | null
+          deletion_requested_at: string | null
           full_name: string
+          ical_token: string
           id: string
           is_suspended: boolean
           marketing_consent: boolean
@@ -1000,7 +1048,9 @@ export type Database = {
           city?: string | null
           created_at?: string
           deleted_at?: string | null
+          deletion_requested_at?: string | null
           full_name?: string
+          ical_token?: string
           id: string
           is_suspended?: boolean
           marketing_consent?: boolean
@@ -1013,7 +1063,9 @@ export type Database = {
           city?: string | null
           created_at?: string
           deleted_at?: string | null
+          deletion_requested_at?: string | null
           full_name?: string
+          ical_token?: string
           id?: string
           is_suspended?: boolean
           marketing_consent?: boolean
@@ -1021,6 +1073,24 @@ export type Database = {
           role?: Database["public"]["Enums"]["user_role"]
           stripe_customer_id?: string | null
           updated_at?: string
+        }
+        Relationships: []
+      }
+      rate_limits: {
+        Row: {
+          hits: number
+          key: string
+          window_start: string
+        }
+        Insert: {
+          hits?: number
+          key: string
+          window_start: string
+        }
+        Update: {
+          hits?: number
+          key?: string
+          window_start?: string
         }
         Relationships: []
       }
@@ -1357,6 +1427,54 @@ export type Database = {
           },
           {
             foreignKeyName: "transfers_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
+            referencedRelation: "tutors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tutor_external_calendars: {
+        Row: {
+          busy_count: number
+          created_at: string
+          id: string
+          label: string
+          last_error: string | null
+          last_synced_at: string | null
+          tutor_id: string
+          url: string
+        }
+        Insert: {
+          busy_count?: number
+          created_at?: string
+          id?: string
+          label?: string
+          last_error?: string | null
+          last_synced_at?: string | null
+          tutor_id: string
+          url: string
+        }
+        Update: {
+          busy_count?: number
+          created_at?: string
+          id?: string
+          label?: string
+          last_error?: string | null
+          last_synced_at?: string | null
+          tutor_id?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tutor_external_calendars_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
+            referencedRelation: "public_tutors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tutor_external_calendars_tutor_id_fkey"
             columns: ["tutor_id"]
             isOneToOne: false
             referencedRelation: "tutors"
@@ -1843,6 +1961,11 @@ export type Database = {
           tutor_id: string
         }[]
       }
+      account_deletion_blockers: {
+        Args: { p_user_id: string }
+        Returns: string[]
+      }
+      accounts_due_for_anonymization: { Args: never; Returns: string[] }
       admin_set_lesson_status: {
         Args: {
           p_admin_id: string
@@ -1885,6 +2008,7 @@ export type Database = {
         }
       }
       admin_stats: { Args: { p_from: string; p_to: string }; Returns: Json }
+      anonymize_account: { Args: { p_user_id: string }; Returns: string[] }
       app_cron_http_recent: {
         Args: { p_limit?: number }
         Returns: {
@@ -1917,6 +2041,10 @@ export type Database = {
         Returns: string
       }
       can_view_lesson: { Args: { p_lesson_id: string }; Returns: boolean }
+      cancel_account_deletion: {
+        Args: { p_user_id: string }
+        Returns: string[]
+      }
       cancel_lesson: {
         Args: {
           p_actor_id: string
@@ -1959,6 +2087,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      cleanup_rate_limits: { Args: never; Returns: number }
       compute_platform_fee: {
         Args: {
           p_plan: Database["public"]["Enums"]["tutor_plan"]
@@ -2162,6 +2291,10 @@ export type Database = {
         Args: { p_payer_id: string; p_tutor_id: string }
         Returns: boolean
       }
+      hit_rate_limit: {
+        Args: { p_key: string; p_limit: number; p_window_seconds: number }
+        Returns: boolean
+      }
       is_active_tutor: { Args: { p_tutor_id: string }; Returns: boolean }
       is_admin: { Args: never; Returns: boolean }
       is_lesson_tutor: { Args: { p_lesson_id: string }; Returns: boolean }
@@ -2270,6 +2403,7 @@ export type Database = {
       }
       post_message: {
         Args: {
+          p_attachments?: Json
           p_body: string
           p_conversation_id: string
           p_masked: boolean
@@ -2327,6 +2461,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      replace_external_busy: {
+        Args: { p_busy: Json; p_calendar_id: string; p_error?: string }
+        Returns: number
+      }
       report_message: {
         Args: { p_message_id: string; p_user_id: string }
         Returns: undefined
@@ -2334,6 +2472,10 @@ export type Database = {
       report_review: {
         Args: { p_review_id: string; p_user_id: string }
         Returns: undefined
+      }
+      request_account_deletion: {
+        Args: { p_user_id: string }
+        Returns: string[]
       }
       request_reschedule: {
         Args: {

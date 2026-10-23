@@ -1,16 +1,24 @@
 "use client";
 
-import { Flag, Send } from "lucide-react";
+import { FileText, Flag, Loader2, Paperclip, Send, X } from "lucide-react";
 import { useActionState, useCallback, useEffect, useRef, useState } from "react";
 import { FormMessage } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import type { ChatAttachment } from "@/lib/chat";
 import { createClient } from "@/lib/supabase/client";
 import { APP_TIME_ZONE } from "@/lib/time";
 import { cn } from "@/lib/utils";
-import { type ChatFormState, fetchNewMessages, flagMessage, postMessage, readConversation } from "../actions";
+import { type ChatFormState, fetchNewMessages, flagMessage, postMessage, readConversation, startAttachmentUpload } from "../actions";
 
 type Message = NonNullable<ChatFormState["sent"]>;
+
+// te same wartości co w src/lib/chat.ts (moduł serwerowy)
+const ATTACHMENT_ONLY_BODY = "Załącznik";
+const ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp,.heic,.txt,.docx";
+const MAX_FILES = 3;
+
+const fileSize = (bytes: number) => (bytes >= 1_048_576 ? `${(bytes / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 
 const POLL_MS = 5000;
 
@@ -33,18 +41,51 @@ export function ChatThread({
   conversationId,
   userId,
   initialMessages,
+  canAttach,
 }: {
   conversationId: string;
   userId: string;
   initialMessages: Message[];
+  canAttach: boolean;
 }) {
   const [messages, setMessages] = useState(initialMessages);
+  const [files, setFiles] = useState<ChatAttachment[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [state, action, pending] = useActionState<ChatFormState, FormData>(async (prev, formData) => {
     const result = await postMessage(prev, formData);
     // własna wiadomość od razu na ekranie — nie czekamy na Realtime
-    if (result.sent) setMessages((current) => merge(current, [result.sent!]));
+    if (result.sent) {
+      setMessages((current) => merge(current, [result.sent!]));
+      setFiles([]);
+    }
     return result;
   }, {});
+
+  // plik idzie z przeglądarki prosto do prywatnego Storage przez jednorazowy podpisany link
+  async function upload(list: FileList | null) {
+    setUploadError(null);
+    const chosen = Array.from(list ?? []).slice(0, MAX_FILES - files.length);
+    if (!chosen.length) return;
+    setUploading(true);
+    const supabase = createClient();
+    for (const file of chosen) {
+      const ticket = await startAttachmentUpload(conversationId, { name: file.name, size: file.size, type: file.type });
+      if ("error" in ticket) {
+        setUploadError(ticket.error);
+        break;
+      }
+      const { error } = await supabase.storage.from("chat-attachments").uploadToSignedUrl(ticket.path, ticket.token, file, { contentType: file.type });
+      if (error) {
+        setUploadError("Nie udało się wysłać pliku. Spróbuj ponownie.");
+        break;
+      }
+      setFiles((current) => [...current, { path: ticket.path, name: file.name, size: file.size, type: file.type }]);
+    }
+    setUploading(false);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
   const [reported, setReported] = useState<Record<string, string>>({});
   const formRef = useRef<HTMLFormElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -124,11 +165,24 @@ export function ChatThread({
             <li key={m.id} className={cn("group flex max-w-[85%] flex-col gap-0.5", mine ? "items-end self-end" : "items-start self-start")}>
               <div
                 className={cn(
-                  "rounded-2xl px-3 py-2 text-sm whitespace-pre-line [overflow-wrap:anywhere]",
+                  "flex flex-col gap-1.5 rounded-2xl px-3 py-2 text-sm whitespace-pre-line [overflow-wrap:anywhere]",
                   mine ? "bg-primary text-primary-foreground" : "bg-muted",
                 )}
               >
-                {m.body}
+                {!(m.body === ATTACHMENT_ONLY_BODY && m.attachments?.length) && <span>{m.body}</span>}
+                {(m.attachments ?? []).map((a, i) => (
+                  <a
+                    key={a.path}
+                    href={`/api/zalaczniki/${m.id}/${i}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 underline underline-offset-4"
+                  >
+                    <FileText className="size-4 shrink-0" aria-hidden />
+                    <span className="min-w-0 truncate">{a.name}</span>
+                    <span className="shrink-0 opacity-70">{fileSize(a.size)}</span>
+                  </a>
+                ))}
               </div>
               <div className="text-muted-foreground flex items-center gap-2 text-[11px]">
                 <span>{timeFormat.format(new Date(m.created_at))}</span>
@@ -154,12 +208,55 @@ export function ChatThread({
         <div ref={bottomRef} />
       </ol>
 
+      {files.length > 0 && (
+        <ul className="flex flex-wrap gap-2">
+          {files.map((f) => (
+            <li key={f.path} className="bg-muted inline-flex max-w-full items-center gap-1.5 rounded-full py-1 pr-1 pl-3 text-xs">
+              <FileText className="size-3.5 shrink-0" aria-hidden />
+              <span className="truncate">{f.name}</span>
+              <button
+                type="button"
+                className="hover:bg-background rounded-full p-0.5"
+                aria-label={`Usuń ${f.name}`}
+                onClick={() => setFiles((current) => current.filter((c) => c.path !== f.path))}
+              >
+                <X className="size-3.5" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
       <form ref={formRef} action={action} className="flex items-end gap-2">
         <input type="hidden" name="conversationId" value={conversationId} />
+        <input type="hidden" name="attachments" value={JSON.stringify(files)} />
+        {canAttach && (
+          <>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept={ACCEPT}
+              multiple
+              className="sr-only"
+              tabIndex={-1}
+              onChange={(e) => void upload(e.target.files)}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-lg"
+              disabled={uploading || files.length >= MAX_FILES}
+              aria-label="Dołącz plik"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {uploading ? <Loader2 className="animate-spin" /> : <Paperclip />}
+            </Button>
+          </>
+        )}
         <Textarea
           name="body"
           rows={2}
-          required
+          required={files.length === 0}
           maxLength={4000}
           placeholder="Napisz wiadomość…"
           aria-label="Treść wiadomości"
@@ -171,11 +268,13 @@ export function ChatThread({
             }
           }}
         />
-        <Button type="submit" size="icon-lg" disabled={pending} aria-label="Wyślij">
+        <Button type="submit" size="icon-lg" disabled={pending || uploading} aria-label="Wyślij">
           <Send />
         </Button>
       </form>
+      {uploadError && <FormMessage error={uploadError} />}
       <FormMessage {...state} />
+      {!canAttach && <p className="text-muted-foreground text-xs">Pliki (PDF, zdjęcia, DOCX) można wysyłać po pierwszej opłaconej lekcji.</p>}
     </div>
   );
 }

@@ -10,6 +10,8 @@ export interface CurrentUser {
   role: UserRole;
   fullName: string;
   isSuspended: boolean;
+  /** prośba o usunięcie konta (logowanie zablokowane, dane czekają na anonimizację) */
+  isDeleted: boolean;
 }
 
 /** Zalogowany użytkownik z profilem; jedno zapytanie na żądanie (React cache). */
@@ -21,7 +23,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("role, full_name, is_suspended")
+    .select("role, full_name, is_suspended, deletion_requested_at")
     .eq("id", claims.sub)
     .single();
   if (!profile) return null;
@@ -32,6 +34,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     role: profile.role as UserRole,
     fullName: profile.full_name as string,
     isSuspended: profile.is_suspended as boolean,
+    isDeleted: profile.deletion_requested_at !== null,
   };
 });
 
@@ -39,6 +42,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 export async function requireRole(allowed: readonly UserRole[]): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/logowanie");
+  if (user.isDeleted) redirect("/konto-usuniete");
   if (user.isSuspended) redirect("/konto-zawieszone");
   if (!allowed.includes(user.role)) redirect(homePathFor(user.role));
   return user;

@@ -1,11 +1,17 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Download } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ActionForm } from "@/components/action-form";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { DELETION_BLOCKERS, deletionBlockers } from "@/lib/account-deletion";
 import { requireRole } from "@/lib/auth";
 import { ROLE_LABELS, USER_ROLES, type UserRole } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/time";
 import { AccountForm } from "./account-form";
+import { deleteMyAccount } from "./actions";
 import { PasswordForm } from "./haslo/password-form";
 
 export const metadata: Metadata = { title: "Moje konto" };
@@ -33,6 +39,8 @@ export default async function AccountPage() {
     .eq("id", user.id)
     .single();
   const shortcuts = SHORTCUTS[user.role] ?? [];
+  const canDelete = ["parent", "adult_student", "tutor"].includes(user.role);
+  const blockers = canDelete ? await deletionBlockers(user.id) : [];
 
   return (
     <div className="flex max-w-2xl flex-col gap-8">
@@ -78,6 +86,44 @@ export default async function AccountPage() {
         <h2 className="font-medium">Zmiana hasła</h2>
         <PasswordForm />
       </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="font-medium">Twoje dane</h2>
+        <p className="text-muted-foreground text-sm">
+          Pobierz kopię wszystkiego, co o Tobie przechowujemy: profil, lekcje, płatności i wiadomości (plik JSON).{" "}
+          <Link href="/polityka-prywatnosci" className="underline underline-offset-4">
+            Polityka prywatności
+          </Link>
+        </p>
+        <a href="/api/konto/eksport" className={buttonVariants({ variant: "outline", className: "self-start" })}>
+          <Download aria-hidden /> Pobierz moje dane
+        </a>
+      </section>
+
+      {canDelete && (
+        <section className="border-destructive/30 flex max-w-xl flex-col gap-3 rounded-xl border p-4">
+          <h2 className="font-medium">Usuń konto</h2>
+          <p className="text-muted-foreground text-sm">
+            Od razu wylogujemy Cię i zablokujemy konto{user.role === "parent" ? " (razem z kontami dzieci)" : ""}. Po 30 dniach usuniemy dane
+            osobowe. Historię płatności zachowamy bez imion i opisów, bo wymagają tego przepisy o rachunkowości.
+          </p>
+          {blockers.length > 0 ? (
+            <ul className="text-muted-foreground list-disc pl-5 text-sm">
+              {blockers.map((b) => (
+                <li key={b}>{DELETION_BLOCKERS[b] ?? b}</li>
+              ))}
+            </ul>
+          ) : (
+            <ActionForm action={deleteMyAccount} confirm="Na pewno usunąć konto? Tej operacji nie cofniesz samodzielnie.">
+              <Label htmlFor="delete-confirm">Wpisz USUŃ, żeby potwierdzić</Label>
+              <Input id="delete-confirm" name="confirm" required autoComplete="off" className="max-w-40" />
+              <Button type="submit" variant="destructive" className="self-start">
+                Usuń konto
+              </Button>
+            </ActionForm>
+          )}
+        </section>
+      )}
     </div>
   );
 }

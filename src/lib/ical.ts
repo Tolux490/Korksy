@@ -76,3 +76,11 @@ export function buildCalendar(opts: { name: string; events: CalendarEvent[]; now
   lines.push("END:VCALENDAR");
   return `${lines.map(foldLine).join("\r\n")}\r\n`;
 }
+
+/** Link „dodaj do Google Calendar” dla jednego wydarzenia (bez pobierania pliku, działa też na telefonie). */
+export function googleCalendarUrl(e: Pick<CalendarEvent, "start" | "end" | "summary" | "description" | "location">): string {
+  const params = new URLSearchParams({ action: "TEMPLATE", text: e.summary, dates: `${icalDate(e.start)}/${icalDate(e.end)}`, ctz: "Europe/Warsaw" });
+  if (e.description) params.set("details", e.description);
+  if (e.location) params.set("location", e.location);
+  return `https://calendar.google.com/calendar/render?${params}`;
+}

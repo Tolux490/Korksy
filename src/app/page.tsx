@@ -1,6 +1,7 @@
 import Form from "next/form";
 import Link from "next/link";
 import { PublicHeader } from "@/components/public-header";
+import { SiteFooter } from "@/components/site-footer";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { CITIES } from "@/lib/geo";
@@ -84,6 +85,7 @@ export default async function HomePage() {
           </Link>
         </section>
       </main>
+      <SiteFooter />
     </>
   );
 }

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { FormState } from "@/app/(auth)/actions";
+import { cancelAccountDeletion } from "@/lib/account-deletion";
 import { logAdminAction } from "@/lib/admin";
 import { requireRole } from "@/lib/auth";
 import { publicEnv } from "@/lib/env";
@@ -111,4 +112,16 @@ export async function passwordResetLink(_prev: ResetState, formData: FormData): 
   url.searchParams.set("type", "recovery");
   url.searchParams.set("next", "/konto/haslo");
   return { link: url.toString(), message: "Link gotowy. Przekaż go użytkownikowi. Działa raz, przez około godzinę." };
+}
+
+/** Przywrócenie konta w okresie karencji po prośbie o usunięcie (np. użytkownik się pomylił). */
+export async function restoreDeletedAccount(_prev: FormState, formData: FormData): Promise<FormState> {
+  const admin = await requireRole(["admin"]);
+  const userId = idSchema.parse(formData.get("userId"));
+  const reason = reasonSchema.safeParse(formData.get("reason"));
+  if (!reason.success) return { error: reason.error.issues[0].message };
+  if (!(await cancelAccountDeletion(userId))) return { error: "Nie można przywrócić: dane zostały już zanonimizowane." };
+  await logAdminAction({ actorId: admin.id, action: "account_restored", targetType: "user", targetId: userId, comment: reason.data });
+  refresh(userId);
+  return { message: "Konto przywrócone. Użytkownik może się zalogować." };
 }

@@ -98,7 +98,8 @@ if (tutor.created) {
     .eq("id", tutor.id);
   const { data: offerings } = await db.from("tutor_offerings").select("*").eq("tutor_id", sourceId);
   await db.from("tutor_offerings").insert(
-    (offerings ?? []).map(({ id: _id, created_at: _c, updated_at: _u, ...o }) => ({ ...o, tutor_id: tutor.id })),
+    // bez id i znaczników czasu: nowe wiersze dostają własne
+    (offerings ?? []).map((o) => ({ ...o, id: undefined, created_at: undefined, updated_at: undefined, tutor_id: tutor.id })),
   );
   const { data: rules } = await db.from("availability_rules").select("weekday, start_time, end_time").eq("tutor_id", sourceId);
   await db.from("availability_rules").insert((rules ?? []).map((r) => ({ ...r, tutor_id: tutor.id })));

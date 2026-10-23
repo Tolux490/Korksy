@@ -33,6 +33,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     { url: `${base}/`, changeFrequency: "weekly", priority: 1 },
+    { url: `${base}/regulamin`, changeFrequency: "yearly", priority: 0.2 },
+    { url: `${base}/polityka-prywatnosci`, changeFrequency: "yearly", priority: 0.2 },
     ...[...listings].sort().map((path) => ({ url: `${base}${path}`, changeFrequency: "daily" as const, priority: 0.8 })),
     ...(tutors ?? [])
       .filter((t) => t.slug)

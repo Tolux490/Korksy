@@ -1,4 +1,4 @@
-import { ChevronLeft, MessageCircle, Video } from "lucide-react";
+import { CalendarPlus, ChevronLeft, MessageCircle, Video } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -13,6 +13,8 @@ import { levelLabel } from "@/lib/levels";
 import { formatPLN } from "@/lib/money/split";
 import { createClient } from "@/lib/supabase/server";
 import { formatLessonTime } from "@/lib/time";
+import { publicEnv } from "@/lib/env";
+import { googleCalendarUrl } from "@/lib/ical";
 import { LessonNoteForm, OutcomeForm, RescheduleDecision, TutorCancelForm } from "./tutor-lesson-forms";
 import { ref } from "@/lib/ref";
 
@@ -103,6 +105,28 @@ export default async function TutorLessonPage({ params }: PageProps<"/tutor/lekc
         <a href={lesson.meeting_url} target="_blank" rel="noreferrer" className={buttonVariants({ className: "self-start" })}>
           <Video aria-hidden /> Dołącz do lekcji
         </a>
+      )}
+
+      {["confirmed", "scheduled"].includes(lesson.status) && Date.parse(lesson.ends_at) > now && (
+        <div className="flex flex-wrap gap-2">
+          <a
+            href={googleCalendarUrl({
+              start: new Date(lesson.starts_at),
+              end: new Date(lesson.ends_at),
+              summary: `${lesson.booking?.offering?.subject?.name ?? "Lekcja"}: ${lesson.student?.first_name ?? "uczeń"}`,
+              description: `Szczegóły lekcji: ${publicEnv().NEXT_PUBLIC_APP_URL}/tutor/lekcje/${id}`,
+              location: lesson.mode === "online" ? "Online" : (lesson.address ?? undefined),
+            })}
+            target="_blank"
+            rel="noreferrer"
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
+            <CalendarPlus aria-hidden /> Google Calendar
+          </a>
+          <a href={`/api/lessons/${id}/ics`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <CalendarPlus aria-hidden /> Apple / Outlook
+          </a>
+        </div>
       )}
 
       {(lesson.booking?.notes || lesson.student?.goals || lesson.student?.notes) && (

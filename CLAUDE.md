@@ -22,6 +22,8 @@ Interfejs po polsku, mobile-first (390 px), czas `Europe/Warsaw`, kwoty w grosza
 - Role sprawdza `requireRole()` w layoutach sekcji i w każdej server action.
 - Każda akcja admina zmieniająca dane: komentarz/powód + wpis `logAdminAction()` (`src/lib/admin.ts`) albo insert do `admin_audit_log` w funkcji SQL.
 - Walidacja wejścia: Zod v4 (`z.email()`, `{ error: "..." }`).
+- Akcje, które da się nadużyć (logowanie, wysyłka, rezerwacja, eksport): `allow()` z `src/lib/rate-limit.ts` przed właściwą pracą.
+- Nowe dane osobowe w bazie → uwzględnij je w `anonymize_account` (usunięcie konta) i w eksporcie `/api/konto/eksport`.
 
 ## Testy
 

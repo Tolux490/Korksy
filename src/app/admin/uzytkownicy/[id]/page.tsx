@@ -11,7 +11,7 @@ import { formatPLN } from "@/lib/money/split";
 import { ROLE_LABELS, type UserRole } from "@/lib/roles";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatDate, formatLessonTime } from "@/lib/time";
-import { ResetLinkForm, RoleForm, SuspendForm } from "./user-forms";
+import { ResetLinkForm, RestoreAccountForm, RoleForm, SuspendForm } from "./user-forms";
 import { walletBalance } from "@/lib/wallet";
 
 export const metadata: Metadata = { title: "Admin: konto" };
@@ -31,7 +31,7 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/uzytko
 
   const { data: profile } = await db
     .from("profiles")
-    .select("id, full_name, role, phone, city, is_suspended, marketing_consent, created_at, stripe_customer_id")
+    .select("id, full_name, role, phone, city, is_suspended, marketing_consent, created_at, stripe_customer_id, deletion_requested_at, deleted_at")
     .eq("id", id)
     .maybeSingle();
   if (!profile) notFound();
@@ -80,6 +80,11 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/uzytko
           <h1 className="text-2xl font-semibold">{profile.full_name || "brak"}</h1>
           <Badge variant="secondary">{ROLE_LABELS[profile.role as UserRole]}</Badge>
           {profile.is_suspended && <Badge variant="destructive">zawieszone</Badge>}
+          {profile.deleted_at ? (
+            <Badge variant="outline">zanonimizowane {formatDate(profile.deleted_at)}</Badge>
+          ) : (
+            profile.deletion_requested_at && <Badge variant="destructive">usunięte przez użytkownika {formatDate(profile.deletion_requested_at)}</Badge>
+          )}
         </div>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
           <dt className="text-muted-foreground">E-mail</dt>
@@ -157,6 +162,17 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/uzytko
           </ul>
         )}
       </section>
+
+      {profile.deletion_requested_at && !profile.deleted_at && (
+        <section className="flex max-w-xl flex-col gap-2 rounded-xl border p-4">
+          <h2 className="font-medium">Prośba o usunięcie konta</h2>
+          <p className="text-muted-foreground text-sm">
+            Użytkownik usunął konto {formatDate(profile.deletion_requested_at)}. Dane zostaną zanonimizowane po okresie karencji (ustawienie
+            account_deletion_grace_days). Do tego czasu możesz konto przywrócić.
+          </p>
+          <RestoreAccountForm userId={id} />
+        </section>
+      )}
 
       {!isSelf && (
         <section className="grid gap-4 md:grid-cols-3">
