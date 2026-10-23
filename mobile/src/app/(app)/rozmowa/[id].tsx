@@ -1,22 +1,42 @@
 import type { ChatMessageItem, ConversationDetail } from '@korki/api-types';
+import { Image } from 'expo-image';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Linking,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppText, Button, ErrorBox, Loading } from '@/components/ui';
+import { AppText, Button, Chip, ErrorBox, Loading } from '@/components/ui';
 import { Radius, Spacing, useColors } from '@/constants/theme';
 import { apiGet, apiPost, errorMessage } from '@/lib/api';
+import { type LocalFile, MAX_FILES, pickDocuments, pickPhotos, type UploadedFile, uploadFile } from '@/lib/attachments';
 import { isoToLocal, shortDateTime } from '@/lib/dates';
 
 const POLL_MS = 4000;
+/** Treść wiadomości wysłanej bez tekstu (serwer: ATTACHMENT_ONLY_BODY) — wtedy pokazujemy same pliki. */
+const ATTACHMENT_ONLY_BODY = 'Załącznik';
 
 function merge(current: ChatMessageItem[], incoming: ChatMessageItem[]) {
   const fresh = incoming.filter((m) => !current.some((c) => c.id === m.id));
   return fresh.length ? [...current, ...fresh].sort((a, b) => a.createdAt.localeCompare(b.createdAt)) : current;
 }
 
-/** Wątek czatu: wysyłka przez serwer (maskowanie kontaktów jak na stronie), nowe wiadomości co kilka sekund i pushem. */
+const fileSize = (bytes: number) => (bytes >= 1_048_576 ? `${(bytes / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
+
+/**
+ * Wątek czatu: wysyłka przez serwer (maskowanie kontaktów jak na stronie), nowe wiadomości co kilka sekund i pushem.
+ * Zdjęcia (aparat, galeria) i pliki po pierwszej opłaconej lekcji: wgrywane do prywatnego bucketu, otwierane podpisanym linkiem.
+ */
 export default function ConversationScreen() {
   const c = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -24,6 +44,9 @@ export default function ConversationScreen() {
   const [messages, setMessages] = useState<ChatMessageItem[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [text, setText] = useState('');
+  const [files, setFiles] = useState<UploadedFile[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -54,13 +77,35 @@ export default function ConversationScreen() {
     }, [fetchMessages]),
   );
 
+  async function attach(pick: () => Promise<LocalFile[]>) {
+    setMenuOpen(false);
+    setNotice(null);
+    try {
+      const picked = await pick();
+      if (!picked.length) return;
+      setUploading(true);
+      for (const file of picked) {
+        const uploaded = await uploadFile(id, file);
+        setFiles((current) => [...current, uploaded].slice(0, MAX_FILES));
+      }
+    } catch (e) {
+      setNotice(errorMessage(e));
+    } finally {
+      setUploading(false);
+    }
+  }
+
   async function send() {
     const body = text.trim();
-    if (!body) return;
+    if (!body && files.length === 0) return;
     setSending(true);
     try {
-      const res = await apiPost<{ message: ChatMessageItem | null; notice: string | null }>(`/api/v1/conversations/${id}/messages`, { body });
+      const res = await apiPost<{ message: ChatMessageItem | null; notice: string | null }>(`/api/v1/conversations/${id}/messages`, {
+        body,
+        attachments: files,
+      });
       setText('');
+      setFiles([]);
       setNotice(res.notice);
       if (res.message) {
         latest.current = res.message.createdAt;
@@ -75,41 +120,59 @@ export default function ConversationScreen() {
 
   if (!conv && error) return <ErrorBox message={error} onRetry={fetchMessages} />;
   if (!conv) return <Loading />;
+  const room = MAX_FILES - files.length;
 
   return (
     <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: c.background }}>
       <Stack.Screen
         options={{
           title: conv.partnerName,
-          headerRight: conv.tutorSlug ? () => <Button size="sm" variant="ghost" title="Profil" onPress={() => router.push({ pathname: '/korepetytor/[slug]', params: { slug: conv.tutorSlug! } })} /> : undefined,
+          headerRight: conv.tutorSlug
+            ? () => <Button size="sm" variant="ghost" title="Profil" onPress={() => router.push({ pathname: '/korepetytor/[slug]', params: { slug: conv.tutorSlug! } })} />
+            : undefined,
         }}
       />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
-        <ScrollView
-          ref={scrollRef}
-          contentContainerStyle={styles.list}
-          onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}
-        >
+        <ScrollView ref={scrollRef} contentContainerStyle={styles.list} onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}>
           {!conv.contactUnlocked && (
             <View style={[styles.info, { backgroundColor: c.muted }]}>
               <AppText variant="muted">
-                Do pierwszej opłaconej lekcji ukrywamy numery telefonów, e-maile i linki. Płacąc w aplikacji, masz zwrot, gdy korepetytor odwoła lekcję.
+                Do pierwszej opłaconej lekcji ukrywamy numery telefonów, e-maile i linki, a zdjęcia i pliki można wysyłać dopiero po niej. Płacąc w
+                aplikacji, masz zwrot, gdy korepetytor odwoła lekcję.
               </AppText>
             </View>
           )}
-          {messages.length === 0 && <AppText variant="muted" style={{ textAlign: 'center' }}>Napisz pierwszą wiadomość.</AppText>}
+          {messages.length === 0 && (
+            <AppText variant="muted" style={{ textAlign: 'center' }}>
+              Napisz pierwszą wiadomość.
+            </AppText>
+          )}
           {messages.map((m) => {
             const at = isoToLocal(m.createdAt);
+            const onlyFiles = m.body === ATTACHMENT_ONLY_BODY && m.attachments.length > 0;
             return (
               <View key={m.id} style={[styles.bubbleWrap, m.mine ? styles.mine : styles.theirs]}>
-                <View style={[styles.bubble, { backgroundColor: m.mine ? c.primary : c.muted }]}>
-                  <AppText style={{ color: m.mine ? c.primaryText : c.text }}>{m.body}</AppText>
-                  {m.attachments.map((a) => (
-                    <Pressable key={a.url} onPress={() => a.url && Linking.openURL(a.url)}>
-                      <AppText style={{ color: m.mine ? c.primaryText : c.text, textDecorationLine: 'underline' }}>Plik: {a.name}</AppText>
+                {m.attachments
+                  .filter((a) => a.type.startsWith('image/') && a.url)
+                  .map((a) => (
+                    <Pressable key={a.url} onPress={() => Linking.openURL(a.url)} accessibilityLabel={`Zdjęcie ${a.name}`}>
+                      <Image source={{ uri: a.url }} style={[styles.photo, { backgroundColor: c.muted }]} contentFit="cover" />
                     </Pressable>
                   ))}
-                </View>
+                {(!onlyFiles || m.attachments.some((a) => !a.type.startsWith('image/'))) && (
+                  <View style={[styles.bubble, { backgroundColor: m.mine ? c.primary : c.muted }]}>
+                    {!onlyFiles && <AppText style={{ color: m.mine ? c.primaryText : c.text }}>{m.body}</AppText>}
+                    {m.attachments
+                      .filter((a) => !a.type.startsWith('image/'))
+                      .map((a) => (
+                        <Pressable key={a.url || a.name} onPress={() => a.url && Linking.openURL(a.url)}>
+                          <AppText style={{ color: m.mine ? c.primaryText : c.text, textDecorationLine: 'underline' }}>
+                            Plik: {a.name} ({fileSize(a.size)})
+                          </AppText>
+                        </Pressable>
+                      ))}
+                  </View>
+                )}
                 <AppText variant="muted" style={{ fontSize: 11 }}>
                   {shortDateTime(at.date, at.time)}
                 </AppText>
@@ -123,17 +186,59 @@ export default function ConversationScreen() {
             {notice}
           </AppText>
         )}
+
+        {/* wybrane pliki przed wysłaniem */}
+        {(files.length > 0 || uploading) && (
+          <View style={styles.pending}>
+            {files.map((f) => (
+              <View key={f.path} style={[styles.pendingItem, { backgroundColor: c.muted }]}>
+                <AppText variant="small" numberOfLines={1} style={{ flex: 1 }}>
+                  {f.type.startsWith('image/') ? 'Zdjęcie' : 'Plik'}: {f.name}
+                </AppText>
+                <Pressable accessibilityLabel={`Usuń ${f.name}`} onPress={() => setFiles((cur) => cur.filter((x) => x.path !== f.path))}>
+                  <AppText variant="small">✕</AppText>
+                </Pressable>
+              </View>
+            ))}
+            {uploading && (
+              <View style={styles.pendingItem}>
+                <ActivityIndicator />
+                <AppText variant="muted">Wysyłanie pliku…</AppText>
+              </View>
+            )}
+          </View>
+        )}
+
+        {menuOpen && (
+          <View style={styles.menu}>
+            <Chip label="Zrób zdjęcie" onPress={() => attach(() => pickPhotos('camera', 1))} />
+            <Chip label="Zdjęcie z galerii" onPress={() => attach(() => pickPhotos('library', room))} />
+            <Chip label="Plik (PDF, DOCX)" onPress={() => attach(() => pickDocuments(room))} />
+          </View>
+        )}
+
         <View style={[styles.composer, { borderColor: c.border }]}>
+          {conv.contactUnlocked && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Dodaj zdjęcie lub plik"
+              disabled={uploading || room <= 0}
+              onPress={() => setMenuOpen((open) => !open)}
+              style={({ pressed }) => [styles.plus, { borderColor: c.border, opacity: uploading || room <= 0 ? 0.4 : pressed ? 0.7 : 1 }]}
+            >
+              <AppText variant="heading">{menuOpen ? '✕' : '+'}</AppText>
+            </Pressable>
+          )}
           <TextInput
             value={text}
             onChangeText={setText}
-            placeholder="Napisz wiadomość…"
+            placeholder={files.length ? 'Dodaj opis (opcjonalnie)…' : 'Napisz wiadomość…'}
             placeholderTextColor={c.textMuted}
             multiline
             maxLength={4000}
             style={[styles.input, { borderColor: c.border, color: c.text, backgroundColor: c.card }]}
           />
-          <Button title="Wyślij" onPress={send} loading={sending} disabled={!text.trim()} />
+          <Button title="Wyślij" onPress={send} loading={sending} disabled={uploading || (!text.trim() && files.length === 0)} />
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -143,10 +248,15 @@ export default function ConversationScreen() {
 const styles = StyleSheet.create({
   list: { padding: Spacing.lg, gap: Spacing.sm },
   info: { borderRadius: Radius.md, padding: Spacing.md, marginBottom: Spacing.sm },
-  bubbleWrap: { maxWidth: '85%', gap: 2 },
+  bubbleWrap: { maxWidth: '85%', gap: 4 },
   mine: { alignSelf: 'flex-end', alignItems: 'flex-end' },
   theirs: { alignSelf: 'flex-start', alignItems: 'flex-start' },
   bubble: { borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8, gap: 4 },
+  photo: { width: 220, height: 220, borderRadius: 14 },
+  pending: { paddingHorizontal: Spacing.md, gap: 6 },
+  pendingItem: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: 8 },
+  menu: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, paddingHorizontal: Spacing.md, paddingTop: Spacing.sm },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.sm, padding: Spacing.md, borderTopWidth: StyleSheet.hairlineWidth },
+  plus: { width: 46, height: 46, borderRadius: 23, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   input: { flex: 1, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: 10, maxHeight: 120, fontSize: 16 },
 });

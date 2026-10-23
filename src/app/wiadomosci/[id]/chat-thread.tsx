@@ -170,7 +170,14 @@ export function ChatThread({
                 )}
               >
                 {!(m.body === ATTACHMENT_ONLY_BODY && m.attachments?.length) && <span>{m.body}</span>}
-                {(m.attachments ?? []).map((a, i) => (
+                {(m.attachments ?? []).map((a, i) =>
+                  a.type.startsWith("image/") && a.type !== "image/heic" ? (
+                    // zdjęcie (np. notatki): miniatura, kliknięcie otwiera pełny rozmiar
+                    <a key={a.path} href={`/api/zalaczniki/${m.id}/${i}`} target="_blank" rel="noreferrer" className="block">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- podpisany link z prywatnego bucketu, bez optymalizacji Next */}
+                      <img src={`/api/zalaczniki/${m.id}/${i}`} alt={a.name} loading="lazy" className="max-h-60 max-w-full rounded-lg object-cover" />
+                    </a>
+                  ) : (
                   <a
                     key={a.path}
                     href={`/api/zalaczniki/${m.id}/${i}`}
@@ -182,7 +189,8 @@ export function ChatThread({
                     <span className="min-w-0 truncate">{a.name}</span>
                     <span className="shrink-0 opacity-70">{fileSize(a.size)}</span>
                   </a>
-                ))}
+                  ),
+                )}
               </div>
               <div className="text-muted-foreground flex items-center gap-2 text-[11px]">
                 <span>{timeFormat.format(new Date(m.created_at))}</span>
