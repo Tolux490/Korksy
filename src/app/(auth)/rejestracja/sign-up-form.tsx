@@ -9,7 +9,7 @@ import type { SignupRole } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 import { type FormState, signUp } from "../actions";
 
-const ROLE_OPTIONS: { value: SignupRole; title: string; description: string }[] = [
+export const ROLE_OPTIONS: { value: SignupRole; title: string; description: string }[] = [
   { value: "parent", title: "Rodzic", description: "Rezerwuję lekcje dla dziecka" },
   { value: "adult_student", title: "Uczeń (18+)", description: "Rezerwuję lekcje dla siebie" },
   { value: "tutor", title: "Korepetytor", description: "Chcę uczyć i zarabiać na lekcjach" },

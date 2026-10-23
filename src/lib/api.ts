@@ -37,12 +37,13 @@ export async function apiAuth(request: NextRequest, roles?: readonly UserRole[])
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("role, full_name, is_suspended, deletion_requested_at")
+    .select("role, full_name, is_suspended, deletion_requested_at, signup_completed_at")
     .eq("id", userId)
     .single();
   if (!profile) return apiError(401, "unauthorized", "Nie znaleziono konta.");
   if (profile.is_suspended) return apiError(403, "suspended", "Konto jest zawieszone.");
   if (profile.deletion_requested_at) return apiError(403, "deleted", "Konto zostało usunięte.");
+  if (!profile.signup_completed_at) return apiError(403, "signup_incomplete", "Dokończ rejestrację na stronie: wybierz rodzaj konta.");
   const role = profile.role as UserRole;
   if (roles && !roles.includes(role)) return apiError(403, "forbidden", "Ta funkcja jest niedostępna dla Twojego konta.");
 

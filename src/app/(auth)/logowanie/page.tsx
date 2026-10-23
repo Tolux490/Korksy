@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { enabledAuthProviders } from "@/lib/auth-providers";
 import { safeNextPath } from "@/lib/roles";
 import { LoginForms } from "./login-forms";
 
@@ -14,6 +15,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/logowanie"
   const params = await searchParams;
   const next = safeNextPath(params.next) ?? "";
   const error = typeof params.error === "string" ? ERRORS[params.error] : undefined;
+  const providers = await enabledAuthProviders();
 
   return (
     <>
@@ -26,7 +28,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/logowanie"
           </Link>
         </p>
       </div>
-      <LoginForms next={next} initialError={error} />
+      <LoginForms next={next} initialError={error} google={providers.google} />
     </>
   );
 }

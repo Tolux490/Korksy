@@ -1041,6 +1041,7 @@ export type Database = {
           marketing_consent: boolean
           phone: string | null
           role: Database["public"]["Enums"]["user_role"]
+          signup_completed_at: string | null
           stripe_customer_id: string | null
           updated_at: string
         }
@@ -1056,6 +1057,7 @@ export type Database = {
           marketing_consent?: boolean
           phone?: string | null
           role?: Database["public"]["Enums"]["user_role"]
+          signup_completed_at?: string | null
           stripe_customer_id?: string | null
           updated_at?: string
         }
@@ -1071,6 +1073,7 @@ export type Database = {
           marketing_consent?: boolean
           phone?: string | null
           role?: Database["public"]["Enums"]["user_role"]
+          signup_completed_at?: string | null
           stripe_customer_id?: string | null
           updated_at?: string
         }
@@ -2088,6 +2091,15 @@ export type Database = {
         }
       }
       cleanup_rate_limits: { Args: never; Returns: number }
+      complete_signup: {
+        Args: {
+          p_full_name: string
+          p_marketing: boolean
+          p_role: Database["public"]["Enums"]["user_role"]
+          p_user_id: string
+        }
+        Returns: undefined
+      }
       compute_platform_fee: {
         Args: {
           p_plan: Database["public"]["Enums"]["tutor_plan"]
