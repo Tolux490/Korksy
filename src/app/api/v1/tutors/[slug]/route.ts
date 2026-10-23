@@ -11,6 +11,13 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/v1/tutor
   const profile = await getTutorProfile((await ctx.params).slug);
   if (!profile) return apiError(404, "not_found", "Nie znaleziono korepetytora.");
   const t = profile.tutor;
+  // RLS: płacący widzi tylko własne rezerwacje, więc to lista jego dzieci
+  const { data: trials } = await auth.supabase
+    .from("bookings")
+    .select("student_id")
+    .eq("tutor_id", t.id)
+    .eq("type", "trial")
+    .not("status", "in", "(cancelled,expired)");
   return apiJson<TutorDetail>({
     slug: t.slug,
     name: t.display_name ?? "Korepetytor",
@@ -24,6 +31,7 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/v1/tutor
     ratingCount: t.rating_count ?? 0,
     verified: !!t.is_verified,
     trialPricePct: t.trial_price_pct,
+    trialUsedBy: [...new Set((trials ?? []).map((b) => b.student_id))],
     cancellationWindowH: t.cancellation_window_h ?? 24,
     offerings: profile.offerings.map((o) => ({
       id: o.id,

@@ -30,7 +30,6 @@ function BookingForm({ tutor, students }: { tutor: TutorDetail; students: Studen
   const [duration, setDuration] = useState<45 | 60 | 90>(offering?.prices.find((p) => p.duration === 60)?.duration ?? offering?.prices[0]?.duration ?? 60);
   const [mode, setMode] = useState<LessonMode>(offering?.modes[0] ?? 'online');
   const [studentId, setStudentId] = useState(students[0]?.id ?? '');
-  const [trial, setTrial] = useState(false);
   const [day, setDay] = useState<string | null>(null);
   const [start, setStart] = useState<string | null>(null);
   const [address, setAddress] = useState('');
@@ -47,8 +46,10 @@ function BookingForm({ tutor, students }: { tutor: TutorDetail; students: Studen
     );
   }
 
+  // pierwsza lekcja u tego korepetytora ze zniżką próbną naliczana sama, bez wyboru (raz na dziecko)
+  const trial = tutor.trialPricePct !== null && !tutor.trialUsedBy.includes(studentId);
   const base = offering.prices.find((p) => p.duration === duration)?.price ?? null;
-  const price = base === null ? null : trial && tutor.trialPricePct !== null ? Math.round((base * tutor.trialPricePct) / 100) : base;
+  const price = base === null ? null : trial ? Math.round((base * tutor.trialPricePct!) / 100) : base;
   const selectedDay = slots?.find((d) => d.date === day) ?? null;
   const chosen = selectedDay?.slots.find((s) => s.start === start) ?? null;
 
@@ -121,12 +122,6 @@ function BookingForm({ tutor, students }: { tutor: TutorDetail; students: Studen
           </Section>
         )}
 
-        {tutor.trialPricePct !== null && (
-          <Section title="Rodzaj">
-            <Chip label="Zwykła lekcja" selected={!trial} onPress={() => setTrial(false)} />
-            <Chip label={tutor.trialPricePct === 0 ? 'Próbna (bezpłatna)' : `Próbna (${tutor.trialPricePct}% ceny)`} selected={trial} onPress={() => setTrial(true)} />
-          </Section>
-        )}
 
         <View style={{ gap: 6 }}>
           <AppText variant="label">Dzień</AppText>
@@ -160,6 +155,11 @@ function BookingForm({ tutor, students }: { tutor: TutorDetail; students: Studen
             {offering.subject} · {duration} min · {MODE_LABEL[mode]}
           </AppText>
           {price !== null && <AppText variant="heading">{price === 0 ? 'Bezpłatnie' : pln(price)}</AppText>}
+          {trial && base !== null && (
+            <AppText variant="small">
+              Pierwsza lekcja u {tutor.name} {price === 0 ? 'jest bezpłatna' : `ze zniżką (zamiast ${pln(base)})`}. Kolejne po zwykłej cenie.
+            </AppText>
+          )}
           <AppText variant="muted">
             Płacisz BLIK-iem, kartą albo Apple Pay. Bezpłatne odwołanie do {tutor.cancellationWindowH} h przed lekcją.
           </AppText>

@@ -175,6 +175,8 @@ export interface TutorDetail {
   ratingCount: number;
   verified: boolean;
   trialPricePct: number | null;
+  /** dzieci zalogowanego płacącego, które miały już lekcję próbną u tego korepetytora */
+  trialUsedBy: string[];
   cancellationWindowH: number;
   offerings: { id: string; subject: string; modes: LessonMode[]; prices: { duration: 45 | 60 | 90; price: number }[] }[];
   reviews: { rating: number; text: string | null; createdAt: string }[];

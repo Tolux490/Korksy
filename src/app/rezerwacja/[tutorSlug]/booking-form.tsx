@@ -94,15 +94,19 @@ export function BookingForm(props: {
   // rodzaje dostępne dla wybranego przedmiotu i dziecka
   const kinds: { value: BookingKind; label: string; hint: string }[] = [
     ...(pkg ? [{ value: "from_package" as const, label: "Z pakietu", hint: `zostało ${pkg.left} z ${pkg.total}` }] : []),
-    { value: "single", label: "Jedna lekcja", hint: formatPLN(offering.price) },
-    ...(trialAvailable
-      ? [{ value: "trial" as const, label: "Lekcja próbna", hint: props.trialPricePct === 0 ? "gratis" : formatPLN(trialPrice) }]
-      : []),
+    // pierwsza lekcja u korepetytora: zniżka próbna naliczana sama, bez osobnego wyboru (raz na dziecko)
+    trialAvailable
+      ? {
+          value: "trial" as const,
+          label: "Pierwsza lekcja",
+          hint: props.trialPricePct === 0 ? `gratis zamiast ${formatPLN(offering.price)}` : `${formatPLN(trialPrice)} zamiast ${formatPLN(offering.price)}`,
+        }
+      : { value: "single" as const, label: "Jedna lekcja", hint: formatPLN(offering.price) },
     { value: "series", label: "Co tydzień", hint: "o tej samej godzinie" },
     ...(offering.package4 ? [{ value: "package4" as const, label: "Pakiet 4 lekcji", hint: formatPLN(offering.package4) }] : []),
     ...(offering.package8 ? [{ value: "package8" as const, label: "Pakiet 8 lekcji", hint: formatPLN(offering.package8) }] : []),
   ];
-  const effectiveKind = kinds.some((k) => k.value === kind) ? kind : "single";
+  const effectiveKind = kinds.some((k) => k.value === kind) ? kind : trialAvailable ? "trial" : "single";
   const effectiveMode = offering.modes.includes(mode) ? mode : offering.modes[0];
   const isPackage = effectiveKind === "package4" || effectiveKind === "package8";
 
