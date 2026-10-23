@@ -1,9 +1,8 @@
 import type { DayPlanLesson } from '@korki/api-types';
-import * as WebBrowser from 'expo-web-browser';
+import { router } from 'expo-router';
 import { Linking, StyleSheet, View } from 'react-native';
 
 import { Radius, Spacing, useColors } from '@/constants/theme';
-import { API_URL } from '@/lib/api';
 
 import { AppText, Badge, Button, Card } from './ui';
 
@@ -50,12 +49,7 @@ export function LessonCard({ lesson: l }: { lesson: DayPlanLesson }) {
 
       <View style={styles.actions}>
         {l.meetingUrl && <Button size="sm" title="Dołącz do lekcji" onPress={() => Linking.openURL(l.meetingUrl!)} />}
-        <Button
-          size="sm"
-          variant={l.meetingUrl ? 'outline' : 'primary'}
-          title="Szczegóły i notatka"
-          onPress={() => WebBrowser.openBrowserAsync(`${API_URL}/tutor/lekcje/${l.id}`)}
-        />
+        <Button size="sm" variant={l.meetingUrl ? 'outline' : 'primary'} title="Szczegóły i notatka" onPress={() => router.push({ pathname: '/lekcja/[id]', params: { id: l.id } })} />
       </View>
     </Card>
   );

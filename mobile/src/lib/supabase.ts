@@ -9,6 +9,8 @@ export const supabase = createClient(process.env.EXPO_PUBLIC_SUPABASE_URL!, proc
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
+    // logowanie Google / Apple: kod w adresie powrotu wymieniany na sesję (exchangeCodeForSession)
+    flowType: 'pkce',
   },
 });
 

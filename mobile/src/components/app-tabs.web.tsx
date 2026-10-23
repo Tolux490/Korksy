@@ -4,12 +4,13 @@ import { Pressable, StyleSheet, Text, View, type PressableProps } from 'react-na
 
 import { Radius, Spacing, useColors } from '@/constants/theme';
 
-import { tabLabels } from './tab-labels';
+import { tabLabels, tabVisible } from './tab-labels';
 
 /** W przeglądarce nie ma natywnego paska zakładek: prosty pasek na dole (tylko do podglądu podczas pracy). */
-export function AppTabs({ role }: { role: ApiRole }) {
+export function AppTabs({ role }: { role: ApiRole; unread?: boolean }) {
   const c = useColors();
   const labels = tabLabels(role);
+  const visible = tabVisible(role);
   return (
     <Tabs>
       <TabSlot style={{ flex: 1 }} />
@@ -17,7 +18,10 @@ export function AppTabs({ role }: { role: ApiRole }) {
         <TabTrigger name="index" href="/" asChild>
           <TabButton>{labels.index}</TabButton>
         </TabTrigger>
-        <TabTrigger name="wiadomosci" href="/wiadomosci" asChild>
+        <TabTrigger name="szukaj" href="/szukaj" asChild style={visible.szukaj ? undefined : { display: 'none' }}>
+          <TabButton>{labels.szukaj}</TabButton>
+        </TabTrigger>
+        <TabTrigger name="wiadomosci" href="/wiadomosci" asChild style={visible.wiadomosci ? undefined : { display: 'none' }}>
           <TabButton>{labels.wiadomosci}</TabButton>
         </TabTrigger>
         <TabTrigger name="konto" href="/konto" asChild>
@@ -31,7 +35,7 @@ export function AppTabs({ role }: { role: ApiRole }) {
 function TabButton({ children, isFocused, ...props }: TabTriggerSlotProps) {
   const c = useColors();
   return (
-    <Pressable {...(props as PressableProps)} style={styles.button}>
+    <Pressable {...(props as PressableProps)} style={[styles.button, (props as { style?: object }).style]}>
       <View style={[styles.pill, isFocused && { backgroundColor: c.muted }]}>
         <Text style={{ color: isFocused ? c.text : c.textMuted, fontWeight: isFocused ? '600' : '400' }}>{children}</Text>
       </View>

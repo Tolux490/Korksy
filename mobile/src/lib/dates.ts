@@ -39,3 +39,23 @@ export function lessonsCount(n: number): string {
   const few = n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14);
   return `${n} ${few ? 'lekcje' : 'lekcji'}`;
 }
+
+/** 12000 → "120 zł", 12050 → "120,50 zł" (kwoty w groszach). */
+export function pln(grosze: number): string {
+  const zl = grosze / 100;
+  const text = Number.isInteger(zl) ? String(zl) : zl.toFixed(2).replace('.', ',');
+  return `${text.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} zł`;
+}
+
+/** "Pt, 23 października, 16:30" */
+export function shortDateTime(date: string, time?: string): string {
+  const d = parse(date);
+  return `${WEEKDAYS_SHORT[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}${time ? `, ${time}` : ''}`;
+}
+
+/** Data z ISO w czasie urządzenia (Polska): "RRRR-MM-DD" i "HH:MM". */
+export function isoToLocal(iso: string): { date: string; time: string } {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return { date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, time: `${pad(d.getHours())}:${pad(d.getMinutes())}` };
+}

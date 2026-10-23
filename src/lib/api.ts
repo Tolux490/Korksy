@@ -23,7 +23,11 @@ export function apiJson<T>(data: T, init?: ResponseInit) {
 }
 
 /** Użytkownik z tokenu albo gotowa odpowiedź błędu (401 / 403). */
-export async function apiAuth(request: NextRequest, roles?: readonly UserRole[]): Promise<ApiAuth | NextResponse> {
+export async function apiAuth(
+  request: NextRequest,
+  roles?: readonly UserRole[],
+  opts: { allowIncompleteSignup?: boolean } = {},
+): Promise<ApiAuth | NextResponse> {
   const token = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) return apiError(401, "unauthorized", "Zaloguj się ponownie.");
 
@@ -44,12 +48,19 @@ export async function apiAuth(request: NextRequest, roles?: readonly UserRole[])
   if (!profile) return apiError(401, "unauthorized", "Nie znaleziono konta.");
   if (profile.is_suspended) return apiError(403, "suspended", "Konto jest zawieszone.");
   if (profile.deletion_requested_at) return apiError(403, "deleted", "Konto zostało usunięte.");
-  if (!profile.signup_completed_at) return apiError(403, "signup_incomplete", "Dokończ rejestrację na stronie: wybierz rodzaj konta.");
+  // konto z Google / Apple bez roli: dostępne tylko /me i dokończenie rejestracji
+  if (!profile.signup_completed_at && !opts.allowIncompleteSignup) return apiError(403, "signup_incomplete", "Dokończ rejestrację: wybierz rodzaj konta.");
   const role = profile.role as UserRole;
   if (roles && !roles.includes(role)) return apiError(403, "forbidden", "Ta funkcja jest niedostępna dla Twojego konta.");
 
   return {
-    user: { id: userId, email: typeof data.claims.email === "string" ? data.claims.email : null, role, fullName: profile.full_name },
+    user: {
+      id: userId,
+      email: typeof data.claims.email === "string" ? data.claims.email : null,
+      role,
+      fullName: profile.full_name,
+      signupIncomplete: !profile.signup_completed_at,
+    },
     supabase,
   };
 }

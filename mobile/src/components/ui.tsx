@@ -1,5 +1,18 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Radius, Spacing, useColors } from '@/constants/theme';
 
@@ -98,4 +111,103 @@ const styles = StyleSheet.create({
   badge: { borderWidth: 1, borderRadius: Radius.full, paddingHorizontal: 8, paddingVertical: 2 },
   badgeText: { fontSize: 12, fontWeight: '500' },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: Spacing.xl, gap: Spacing.md },
+  chip: { borderWidth: 1, borderRadius: Radius.full, paddingHorizontal: 14, paddingVertical: 8 },
+  chipText: { fontSize: 14, fontWeight: '500' },
+  input: { borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, minHeight: 46, fontSize: 16 },
+  inputMulti: { minHeight: 90, paddingTop: Spacing.md, textAlignVertical: 'top' },
+  screen: { padding: Spacing.lg, gap: Spacing.lg, paddingBottom: 48 },
 });
+
+/** Przycisk-wybór (przedmiot, dzień, godzina, długość). */
+export function Chip({ label, selected, onPress, disabled }: { label: string; selected?: boolean; onPress: () => void; disabled?: boolean }) {
+  const c = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected, disabled }}
+      onPress={onPress}
+      disabled={disabled}
+      style={({ pressed }) => [
+        styles.chip,
+        { borderColor: selected ? c.primary : c.border, backgroundColor: selected ? c.primary : c.card, opacity: disabled ? 0.4 : pressed ? 0.75 : 1 },
+      ]}
+    >
+      <Text style={[styles.chipText, { color: selected ? c.primaryText : c.text }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export function Field({
+  label,
+  value,
+  onChangeText,
+  placeholder,
+  multiline,
+  hint,
+}: {
+  label: string;
+  value: string;
+  onChangeText: (v: string) => void;
+  placeholder?: string;
+  multiline?: boolean;
+  hint?: string;
+}) {
+  const c = useColors();
+  return (
+    <View style={{ gap: 6 }}>
+      <AppText variant="label">{label}</AppText>
+      <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor={c.textMuted}
+        multiline={multiline}
+        style={[styles.input, multiline && styles.inputMulti, { borderColor: c.border, color: c.text, backgroundColor: c.card }]}
+      />
+      {hint && <AppText variant="muted">{hint}</AppText>}
+    </View>
+  );
+}
+
+/** Ekran z przewijaniem i odświeżaniem przeciągnięciem w dół. */
+export function Screen({
+  children,
+  refreshing,
+  onRefresh,
+  edges,
+}: {
+  children: ReactNode;
+  refreshing?: boolean;
+  onRefresh?: () => void;
+  edges?: ('top' | 'bottom')[];
+}) {
+  const c = useColors();
+  return (
+    <SafeAreaView edges={edges ?? []} style={{ flex: 1, backgroundColor: c.background }}>
+      <ScrollView
+        contentContainerStyle={styles.screen}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}
+      >
+        {children}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  return (
+    <Card>
+      <AppText>{message}</AppText>
+      {onRetry && <Button size="sm" variant="outline" title="Spróbuj ponownie" onPress={onRetry} />}
+    </Card>
+  );
+}
+
+export function Loading() {
+  return (
+    <Centered>
+      <ActivityIndicator />
+    </Centered>
+  );
+}

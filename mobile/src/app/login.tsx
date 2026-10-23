@@ -10,11 +10,18 @@ import { useSession } from '@/lib/session';
 
 export default function LoginScreen() {
   const c = useColors();
-  const { signIn, notice } = useSession();
+  const { signIn, signInWith, providers, notice } = useSession();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [oauthPending, setOauthPending] = useState<string | null>(null);
+
+  async function oauth(provider: 'google' | 'apple') {
+    setOauthPending(provider);
+    setError(await signInWith(provider));
+    setOauthPending(null);
+  }
 
   async function submit() {
     if (!email.trim() || !password) return setError('Podaj e-mail i hasło.');
@@ -37,6 +44,15 @@ export default function LoginScreen() {
           </View>
 
           {notice && <AppText style={{ color: c.destructive }}>{notice}</AppText>}
+
+          {/* tylko logowania włączone w Supabase; Apple wymagane przez App Store, gdy jest Google */}
+          {(providers.apple || providers.google) && (
+            <View style={{ gap: Spacing.sm }}>
+              {providers.apple && <Button variant="outline" title="Kontynuuj z Apple" loading={oauthPending === 'apple'} onPress={() => oauth('apple')} />}
+              {providers.google && <Button variant="outline" title="Kontynuuj z Google" loading={oauthPending === 'google'} onPress={() => oauth('google')} />}
+              <AppText variant="muted" style={{ textAlign: 'center' }}>albo e-mailem</AppText>
+            </View>
+          )}
 
           <View style={{ gap: Spacing.md }}>
             <View style={{ gap: 6 }}>

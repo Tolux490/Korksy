@@ -10,6 +10,8 @@ export interface ApiUser {
   email: string | null;
   role: ApiRole;
   fullName: string;
+  /** konto z Google / Apple bez wybranej roli: aplikacja pokazuje ekran dokończenia rejestracji */
+  signupIncomplete: boolean;
 }
 
 export interface ApiErrorBody {
