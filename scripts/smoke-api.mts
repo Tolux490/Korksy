@@ -1,0 +1,70 @@
+/**
+ * Test API aplikacji mobilnej (/api/v1) na produkcji: logowanie kontami testowymi przez jednorazowy link,
+ * odczyt lekcji, rozmów, wyszukiwarki, profilu, terminów; sprawdzenie uprawnień. Niczego nie rezerwuje ani nie odwołuje.
+ *
+ *   npx tsx scripts/smoke-api.mts [https://korki-six.vercel.app]
+ */
+import { createClient } from "@supabase/supabase-js";
+import { config } from "dotenv";
+
+config({ path: ".env.local", quiet: true });
+const app = process.argv[2] ?? "https://korki-six.vercel.app";
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+const admin = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+const anon = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false } });
+
+let failures = 0;
+const check = (name: string, ok: boolean, detail = "") => {
+  if (!ok) failures++;
+  console.log(`${ok ? "OK  " : "FAIL"} ${name}${detail ? `: ${detail}` : ""}`);
+};
+async function token(email: string) {
+  const { data } = await admin.auth.admin.generateLink({ type: "magiclink", email });
+  const { data: s } = await anon.auth.verifyOtp({ type: "magiclink", token_hash: data.properties!.hashed_token });
+  return s.session!.access_token;
+}
+async function call(t: string, path: string, init?: RequestInit) {
+  const res = await fetch(`${app}${path}`, { ...init, headers: { Authorization: `Bearer ${t}`, "Content-Type": "application/json", ...init?.headers } });
+  return { status: res.status, body: await res.json().catch(() => null) };
+}
+
+const tutor = await token("korepetytor1@korkuj.test");
+const parent = await token("rodzic1@korkuj.test");
+
+const past = await call(tutor, "/api/v1/lessons?view=past");
+check("korepetytor: przeszłe lekcje", past.status === 200 && Array.isArray(past.body), `${past.body?.length} lekcji`);
+const lessonId = past.body?.[0]?.id;
+if (lessonId) {
+  const detail = await call(tutor, `/api/v1/lessons/${lessonId}`);
+  check("korepetytor: szczegóły lekcji", detail.status === 200 && detail.body.viewer === "tutor", `${detail.body?.subject}, ${detail.body?.statusLabel}, notatka: ${!!detail.body?.note}`);
+  const stranger = await call(parent, `/api/v1/lessons/${lessonId}`);
+  check("cudza lekcja niewidoczna", stranger.status === 404 || stranger.body?.viewer === "payer", `HTTP ${stranger.status}`);
+  const badOutcome = await call(parent, `/api/v1/lessons/${lessonId}/outcome`, { method: "POST", body: JSON.stringify({ outcome: "attended" }) });
+  check("rodzic nie oznacza lekcji", badOutcome.status === 403);
+}
+
+const convs = await call(tutor, "/api/v1/conversations");
+check("rozmowy korepetytora", convs.status === 200 && Array.isArray(convs.body), `${convs.body?.length} rozmów`);
+if (convs.body?.[0]) {
+  const conv = await call(tutor, `/api/v1/conversations/${convs.body[0].id}`);
+  check("wątek rozmowy", conv.status === 200 && Array.isArray(conv.body?.messages), `${conv.body?.partnerName}, ${conv.body?.messages?.length} wiadomości`);
+}
+
+const search = await call(parent, "/api/v1/tutors?przedmiot=matematyka");
+check("wyszukiwarka", search.status === 200 && search.body?.tutors?.length > 0, `${search.body?.total} wyników, ${search.body?.subjects?.length} przedmiotów`);
+const slug = search.body?.tutors?.[0]?.slug;
+if (slug) {
+  const profile = await call(parent, `/api/v1/tutors/${slug}`);
+  check("profil korepetytora", profile.status === 200 && profile.body?.offerings?.length > 0, `${profile.body?.name}, ${profile.body?.offerings?.length} ofert`);
+  const slots = await call(parent, `/api/v1/tutors/${slug}/slots?duration=60`);
+  check("wolne terminy", slots.status === 200 && Array.isArray(slots.body), `${slots.body?.length} dni z terminami`);
+}
+const kids = await call(parent, "/api/v1/students");
+check("dzieci rodzica", kids.status === 200 && kids.body?.length > 0, kids.body?.map((k: { firstName: string }) => k.firstName).join(", "));
+const tutorBooking = await call(tutor, "/api/v1/bookings", { method: "POST", body: "{}" });
+check("korepetytor nie rezerwuje", tutorBooking.status === 403);
+const badToken = await call(parent, "/api/v1/push-tokens", { method: "POST", body: JSON.stringify({ token: "abc", platform: "ios" }) });
+check("zły token push odrzucony", badToken.status === 400);
+
+console.log(failures ? `\n${failures} błędów` : "\nWszystko działa.");
+process.exit(failures ? 1 : 0);

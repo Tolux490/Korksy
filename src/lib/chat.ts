@@ -2,6 +2,7 @@ import "server-only";
 import type { CurrentUser } from "@/lib/auth";
 import type { Json } from "@/lib/database.types";
 import { maskContactInfo } from "@/lib/contact-info";
+import { sendPush } from "@/lib/push";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const MESSAGE_MAX_LENGTH = 4000;
@@ -107,6 +108,13 @@ export async function sendMessage(
   });
   if (error) return { ok: false, error: "Nie udało się wysłać wiadomości." };
   const { data: message } = await db.from("messages").select(MESSAGE_COLUMNS).eq("id", id!).maybeSingle();
+  // push do drugiej strony od razu (e-mail o nowej wiadomości idzie z kolejki powiadomień)
+  const recipient = user.id === conv.tutor_id ? conv.parent_id : conv.tutor_id;
+  await sendPush([recipient], {
+    title: user.fullName.split(" ")[0] || "Nowa wiadomość",
+    body: finalText,
+    path: `/rozmowa/${conversationId}`,
+  });
   return { ok: true, value: { masked, message: message ? toChatMessage(message) : null } };
 }
 

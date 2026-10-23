@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient as createSupabaseClient, type SupabaseClient } from "@supabase/supabase-js";
 import { type NextRequest, NextResponse } from "next/server";
+import type { z } from "zod";
 import type { Database } from "@/lib/database.types";
 import { publicEnv } from "@/lib/env";
 import type { ApiUser } from "@/lib/api-types";
@@ -52,3 +53,17 @@ export async function apiAuth(request: NextRequest, roles?: readonly UserRole[])
     supabase,
   };
 }
+
+/** Treść żądania JSON sprawdzona schematem Zod albo odpowiedź 400. */
+export async function apiBody<T>(request: NextRequest, schema: z.ZodType<T>): Promise<T | NextResponse> {
+  const raw = await request.json().catch(() => null);
+  const parsed = schema.safeParse(raw ?? {});
+  return parsed.success ? parsed.data : apiError(400, "invalid_body", parsed.error.issues[0]?.message ?? "Niepoprawne dane.");
+}
+
+/** Wynik funkcji serwera ({ ok, message } / { ok, error }) jako odpowiedź API. */
+export function apiResult(result: { ok: true; message: string } | { ok: false; error: string }) {
+  return result.ok ? apiJson({ message: result.message }) : apiError(422, "rejected", result.error);
+}
+
+export const isResponse = (value: unknown): value is NextResponse => value instanceof NextResponse;

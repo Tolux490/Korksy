@@ -2,6 +2,7 @@ import "server-only";
 import { publicEnv } from "@/lib/env";
 import { buildCalendar } from "@/lib/ical";
 import { BRAND_NAME } from "@/lib/brand";
+import { sendPush } from "@/lib/push";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { type EmailContext, type RenderedEmail, renderEmail } from "./templates";
 
@@ -138,6 +139,14 @@ export async function sendDueNotifications(limit = 50): Promise<SendResult> {
       }
       const ics = email.attachIcs && built.lesson ? icsFor(built.lesson, built.ctx) : undefined;
       const result = await deliver(built.email, email, ics);
+      // push w aplikacji; wiadomości z czatu idą pushem od razu przy wysyłce (lib/chat.ts)
+      if (n.type !== "new_message") {
+        await sendPush([n.user_id], {
+          title: BRAND_NAME,
+          body: email.subject,
+          path: built.ctx.lessonId ? `/lekcja/${built.ctx.lessonId}` : built.ctx.conversationId ? `/rozmowa/${built.ctx.conversationId}` : undefined,
+        });
+      }
       await admin.rpc("mark_notification_sent", { p_id: n.id, p_via: result.via, p_error: result.error });
       if (result.error) failed++;
       else sent++;

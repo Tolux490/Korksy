@@ -31,8 +31,9 @@ export async function requestAccountDeletion(userId: string): Promise<{ ok: true
     const match = error.message.match(/deletion_blocked:([\w,]+)/);
     return { ok: false, blockers: match ? match[1].split(",") : ["unknown"] };
   }
-  // konto rodzica i konta jego dzieci: bez logowania od teraz
+  // konto rodzica i konta jego dzieci: bez logowania i bez powiadomień od teraz
   await Promise.all((ids ?? []).map((id) => db.auth.admin.updateUserById(id, { ban_duration: BAN })));
+  if (ids?.length) await db.from("push_tokens").delete().in("user_id", ids);
   return { ok: true };
 }
 

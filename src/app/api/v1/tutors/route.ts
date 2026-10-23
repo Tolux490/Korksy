@@ -1,0 +1,36 @@
+import type { NextRequest } from "next/server";
+import { apiAuth, apiJson } from "@/lib/api";
+import type { SubjectItem, TutorCard } from "@/lib/api-types";
+import { parseSearchParams } from "@/lib/search-params";
+import { getSubjects, searchTutors } from "@/lib/tutors";
+
+/**
+ * GET /api/v1/tutors?przedmiot=&miasto=&forma=&strona= — wyszukiwarka (te same parametry co /szukaj).
+ * Bez parametrów zwraca też listę przedmiotów do filtrów.
+ */
+export async function GET(request: NextRequest) {
+  const auth = await apiAuth(request);
+  if (!("user" in auth)) return auth;
+  const params = Object.fromEntries(request.nextUrl.searchParams);
+  const [{ results, total }, subjects] = await Promise.all([searchTutors(parseSearchParams(params)), getSubjects()]);
+  return apiJson({
+    total,
+    subjects: subjects.map((s): SubjectItem => ({ id: s.id, name: s.name, slug: s.slug })),
+    tutors: results.map(
+      (t): TutorCard => ({
+        slug: t.slug,
+        name: t.display_name,
+        photoUrl: t.photo_url,
+        city: t.city,
+        district: t.district,
+        rating: t.rating_avg,
+        ratingCount: t.rating_count ?? 0,
+        priceFrom: t.price_from,
+        subjects: t.subjects ?? [],
+        modes: t.modes ?? [],
+        verified: !!t.is_verified,
+        nextSlot: t.next_slot,
+      }),
+    ),
+  });
+}
