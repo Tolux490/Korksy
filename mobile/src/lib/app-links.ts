@@ -1,7 +1,7 @@
 /**
  * Linki do strony (https://…/korepetytor/anna-k, /wiadomosci/<id>…) otwierają aplikację, jeśli jest zainstalowana
  * (Universal Links na iPhonie, App Links na Androidzie). Tu: adres strony → ekran aplikacji.
- * Czysty moduł (bez React Native): używa go src/app/+native-intent.tsx, a test jest w ../src/lib/app-links.test.ts.
+ * Czysty moduł (bez React Native): używa go src/app/+native-intent.tsx, test obok (app-links.test.ts, uruchamia go Vitest strony).
  */
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';

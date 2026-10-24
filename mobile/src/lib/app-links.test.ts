@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { APP_LINK_PREFIXES as MOBILE_PREFIXES, appPathFor } from "../../mobile/src/lib/app-links";
-import { APP_LINK_PREFIXES } from "./app-links";
+// test uruchamia Vitest strony (vitest.config.mts), nie aplikacja
+import { APP_LINK_PREFIXES as WEB_PREFIXES } from "../../../src/lib/app-links";
+import { APP_LINK_PREFIXES, appPathFor } from "./app-links";
 
 const id = "3f2b6a1e-1c2d-4e5f-8a9b-0c1d2e3f4a5b";
 
@@ -21,6 +22,6 @@ describe("linki strony otwierane w aplikacji", () => {
   });
 
   it("lista ścieżek na stronie (/.well-known) jest taka sama jak w aplikacji", () => {
-    expect(APP_LINK_PREFIXES).toEqual(MOBILE_PREFIXES);
+    expect(WEB_PREFIXES).toEqual(APP_LINK_PREFIXES);
   });
 });

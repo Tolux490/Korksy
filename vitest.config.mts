@@ -7,7 +7,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["tests/**/*.test.ts", "src/**/*.test.ts"],
+    include: ["tests/**/*.test.ts", "src/**/*.test.ts", "mobile/src/**/*.test.ts"],
     // każdy plik testów bazy stawia własny PGlite (~1-2 s)
     testTimeout: 30_000,
     hookTimeout: 60_000,
