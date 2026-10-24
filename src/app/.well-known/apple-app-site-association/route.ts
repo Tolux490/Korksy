@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { APP_LINK_PREFIXES } from "../../../../mobile/src/lib/app-links";
+import { APP_LINK_PREFIXES } from "@/lib/app-links";
 
 /**
  * Universal Links (iPhone): które adresy strony otwiera aplikacja Korki. Wymaga APPLE_TEAM_ID

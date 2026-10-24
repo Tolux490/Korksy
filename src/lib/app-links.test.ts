@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { appPathFor } from "../../mobile/src/lib/app-links";
+import { APP_LINK_PREFIXES as MOBILE_PREFIXES, appPathFor } from "../../mobile/src/lib/app-links";
+import { APP_LINK_PREFIXES } from "./app-links";
 
 const id = "3f2b6a1e-1c2d-4e5f-8a9b-0c1d2e3f4a5b";
 
@@ -17,5 +18,9 @@ describe("linki strony otwierane w aplikacji", () => {
     expect(appPathFor("/z/ABC123")).toBeNull();
     expect(appPathFor("/admin/spory")).toBeNull();
     expect(appPathFor("/wiadomosci/nie-uuid")).toBeNull();
+  });
+
+  it("lista ścieżek na stronie (/.well-known) jest taka sama jak w aplikacji", () => {
+    expect(APP_LINK_PREFIXES).toEqual(MOBILE_PREFIXES);
   });
 });
