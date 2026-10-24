@@ -25,12 +25,13 @@ export function AppTabs({ role }: { role: ApiRole }) {
       <NativeTabs.Trigger name="wiadomosci" hidden={!visible.wiadomosci}>
         <NativeTabs.Trigger.Label>{labels.wiadomosci}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'bubble.left', selected: 'bubble.left.fill' }} md="chat" />
-        <NativeTabs.Trigger.Badge hidden={!badges.messages}>{count(badges.messages)}</NativeTabs.Trigger.Badge>
+        {/* przy zerze plakietki nie ma wcale (hidden zostawiał „0”) */}
+        {badges.messages > 0 ? <NativeTabs.Trigger.Badge>{count(badges.messages)}</NativeTabs.Trigger.Badge> : null}
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="konto">
         <NativeTabs.Trigger.Label>{labels.konto}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'person.crop.circle', selected: 'person.crop.circle.fill' }} md="person" />
-        <NativeTabs.Trigger.Badge hidden={!badges.notifications}>{count(badges.notifications)}</NativeTabs.Trigger.Badge>
+        {badges.notifications > 0 ? <NativeTabs.Trigger.Badge>{count(badges.notifications)}</NativeTabs.Trigger.Badge> : null}
       </NativeTabs.Trigger>
     </NativeTabs>
   );

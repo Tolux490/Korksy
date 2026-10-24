@@ -1,6 +1,6 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Button, Field } from '@/components/ui';
 import { Radius, Spacing, useColors } from '@/constants/theme';
@@ -43,21 +43,49 @@ function PickerBox({ label, text, open, onPress }: { label: string; text: string
   );
 }
 
-function IosWheel({ mode, value, onChange, onDone }: { mode: 'time' | 'date'; value: Date; onChange: (d: Date) => void; onDone: () => void }) {
+/** iPhone: kółka w panelu wysuwanym z dołu, na całą szerokość ekranu (w polu obok innego pola się nie mieszczą). */
+function IosWheel({
+  open,
+  title,
+  mode,
+  value,
+  onChange,
+  onDone,
+}: {
+  open: boolean;
+  title: string;
+  mode: 'time' | 'date';
+  value: Date;
+  onChange: (d: Date) => void;
+  onDone: () => void;
+}) {
+  const c = useColors();
   const scheme = useScheme();
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
   return (
-    <View style={styles.wheel}>
-      <DateTimePicker
-        mode={mode}
-        display="spinner"
-        value={value}
-        locale="pl-PL"
-        minuteInterval={mode === 'time' ? 5 : undefined}
-        themeVariant={scheme}
-        onValueChange={(_, d) => onChange(d)}
-      />
-      <Button size="sm" variant="outline" title="Gotowe" onPress={onDone} />
-    </View>
+    <Modal visible={open} transparent animationType="slide" onRequestClose={onDone}>
+      <Pressable style={styles.backdrop} onPress={onDone} accessibilityLabel="Zamknij" />
+      <View style={[styles.sheet, { backgroundColor: c.card, borderColor: c.border }]}>
+        <View style={styles.sheetHeader}>
+          <AppText variant="heading" style={{ flex: 1 }}>
+            {title}
+          </AppText>
+          <Button size="sm" title="Gotowe" onPress={onDone} />
+        </View>
+        <DateTimePicker
+          mode={mode}
+          display="spinner"
+          value={value}
+          locale="pl-PL"
+          minuteInterval={mode === 'time' ? 5 : undefined}
+          minimumDate={mode === 'date' ? today : undefined}
+          themeVariant={scheme}
+          onValueChange={(_, d) => onChange(d)}
+          style={{ alignSelf: 'stretch' }}
+        />
+      </View>
+    </Modal>
   );
 }
 
@@ -83,7 +111,7 @@ export function TimePickerField({ label, value, onChange }: { label: string; val
   return (
     <View style={{ gap: Spacing.sm }}>
       <PickerBox label={label} text={parseTime(value) ?? value} open={open} onPress={press} />
-      {open && <IosWheel mode="time" value={toTime(value)} onChange={set} onDone={() => setOpen(false)} />}
+      <IosWheel open={open} title={label} mode="time" value={toTime(value)} onChange={set} onDone={() => setOpen(false)} />
     </View>
   );
 }
@@ -114,12 +142,14 @@ export function DatePickerField({ label, value, onChange }: { label: string; val
   return (
     <View style={{ gap: Spacing.sm }}>
       <PickerBox label={label} text={iso ? longDate(iso) : value} open={open} onPress={press} />
-      {open && <IosWheel mode="date" value={toDate(value)} onChange={set} onDone={() => setOpen(false)} />}
+      <IosWheel open={open} title={label} mode="date" value={toDate(value)} onChange={set} onDone={() => setOpen(false)} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   box: { borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, minHeight: 46, justifyContent: 'center' },
-  wheel: { alignItems: 'center', gap: Spacing.sm },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' },
+  sheet: { borderTopLeftRadius: Radius.lg, borderTopRightRadius: Radius.lg, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: Spacing.lg, paddingTop: Spacing.lg, paddingBottom: Spacing.xl * 1.5 },
+  sheetHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
 });

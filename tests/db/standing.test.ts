@@ -119,3 +119,34 @@ describe("stały termin", () => {
     await expect(db.query("select public.end_standing_slot($1, $2)", [slotId, f.parentId])).rejects.toThrow(/standing_not_available/);
   });
 });
+
+describe("seria co tydzień: nieopłacona pierwsza lekcja", () => {
+  const hold = async (offset: number) => {
+    const day = addDays(warsawToday(), offset);
+    const starts = [await at(day, "09:00"), await at(addDays(day, 7), "09:00"), await at(addDays(day, 14), "09:00")];
+    return (
+      await db.query<{ booking_id: string }>(
+        "select booking_id from public.create_series_hold($1, $2, $3, $4::timestamptz[], 60::smallint, 'online', '', '', 'weekly', 8000, 35)",
+        [f.parentId, f.siblingId, offeringId, `{${starts.map((x) => `"${x}"`).join(",")}}`],
+      )
+    ).rows[0].booking_id;
+  };
+  const statuses = async (booking: string) =>
+    (await db.query<{ status: string }>("select status from public.lessons where booking_id = $1 order by starts_at", [booking])).rows.map((r) => r.status);
+
+  it("przerwana płatność: wygasa cała rezerwacja, także kolejne tygodnie", async () => {
+    const booking = await hold(30);
+    expect(await statuses(booking)).toEqual(["held", "scheduled", "scheduled"]);
+    await db.query("select public.fail_booking_payment($1, 'checkout_cancelled')", [booking]);
+    expect(await statuses(booking)).toEqual(["expired", "expired", "expired"]);
+  });
+
+  it("minęło 35 minut: to samo przy automatycznym wygaszaniu", async () => {
+    const booking = await hold(40);
+    await db.query("update public.lessons set hold_expires_at = now() - interval '1 minute' where booking_id = $1 and status = 'held'", [booking]);
+    await db.query("select public.expire_stale_holds()");
+    expect(await statuses(booking)).toEqual(["expired", "expired", "expired"]);
+    expect((await db.query<{ status: string }>("select status from public.bookings where id = $1", [booking])).rows[0].status).toBe("expired");
+  });
+});
+
