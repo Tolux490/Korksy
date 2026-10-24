@@ -1148,6 +1148,111 @@ export type Database = {
           },
         ]
       }
+      standing_slots: {
+        Row: {
+          address: string | null
+          auto_charge: boolean | null
+          booking_id: string | null
+          created_at: string
+          created_by: string
+          duration_min: number
+          ended_at: string | null
+          first_date: string
+          generated_until: string | null
+          id: string
+          mode: Database["public"]["Enums"]["lesson_mode"]
+          note: string | null
+          offering_id: string
+          payer_id: string
+          start_time: string
+          status: Database["public"]["Enums"]["standing_status"]
+          student_id: string
+          tutor_id: string
+          updated_at: string
+          weekday: number
+        }
+        Insert: {
+          address?: string | null
+          auto_charge?: boolean | null
+          booking_id?: string | null
+          created_at?: string
+          created_by: string
+          duration_min: number
+          ended_at?: string | null
+          first_date: string
+          generated_until?: string | null
+          id?: string
+          mode: Database["public"]["Enums"]["lesson_mode"]
+          note?: string | null
+          offering_id: string
+          payer_id: string
+          start_time: string
+          status?: Database["public"]["Enums"]["standing_status"]
+          student_id: string
+          tutor_id: string
+          updated_at?: string
+          weekday: number
+        }
+        Update: {
+          address?: string | null
+          auto_charge?: boolean | null
+          booking_id?: string | null
+          created_at?: string
+          created_by?: string
+          duration_min?: number
+          ended_at?: string | null
+          first_date?: string
+          generated_until?: string | null
+          id?: string
+          mode?: Database["public"]["Enums"]["lesson_mode"]
+          note?: string | null
+          offering_id?: string
+          payer_id?: string
+          start_time?: string
+          status?: Database["public"]["Enums"]["standing_status"]
+          student_id?: string
+          tutor_id?: string
+          updated_at?: string
+          weekday?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "standing_slots_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "standing_slots_offering_id_fkey"
+            columns: ["offering_id"]
+            isOneToOne: false
+            referencedRelation: "tutor_offerings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "standing_slots_payer_id_fkey"
+            columns: ["payer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "standing_slots_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "standing_slots_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
+            referencedRelation: "tutors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       push_tokens: {
         Row: {
           created_at: string
@@ -2385,6 +2490,33 @@ export type Database = {
       enqueue_time_based_notifications: { Args: never; Returns: number }
       expire_stale_holds: { Args: { p_tutor_id?: string }; Returns: number }
       expire_unpaid_scheduled: { Args: never; Returns: number }
+      propose_standing_slot: {
+        Args: {
+          p_tutor_id: string
+          p_student_id: string
+          p_offering_id: string
+          p_weekday: number
+          p_start_time: string
+          p_duration_min: number
+          p_mode: Database["public"]["Enums"]["lesson_mode"]
+          p_address: string
+          p_first_date: string
+          p_note: string
+        }
+        Returns: string
+      }
+      attach_standing_booking: {
+        Args: { p_slot_id: string; p_payer_id: string; p_booking_id: string; p_auto_charge: boolean }
+        Returns: undefined
+      }
+      extend_standing_slot: { Args: { p_slot_id: string }; Returns: number }
+      extend_standing_slots: { Args: never; Returns: number }
+      update_standing_slot: {
+        Args: { p_slot_id: string; p_actor: string; p_weekday: number; p_start_time: string; p_from: string }
+        Returns: undefined
+      }
+      skip_standing_lesson: { Args: { p_lesson_id: string; p_actor: string }; Returns: undefined }
+      end_standing_slot: { Args: { p_slot_id: string; p_actor: string }; Returns: undefined }
       extend_booking_hold: {
         Args: { p_booking_id: string; p_hours: number }
         Returns: undefined
@@ -2847,6 +2979,7 @@ export type Database = {
         | "matura_rozsz"
         | "studia"
         | "dorosli"
+      standing_status: "proposed" | "active" | "ended"
       student_source: "marketplace" | "own"
       transfer_status: "pending" | "paid" | "reversed" | "failed"
       tutor_plan: "free" | "pro"
@@ -3038,6 +3171,7 @@ export const Constants = {
         "studia",
         "dorosli",
       ],
+      standing_status: ["proposed", "active", "ended"],
       student_source: ["marketplace", "own"],
       transfer_status: ["pending", "paid", "reversed", "failed"],
       tutor_plan: ["free", "pro"],

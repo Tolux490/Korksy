@@ -34,6 +34,8 @@ export interface StartBookingInput {
   useWallet?: boolean;
   /** Aplikacja mobilna: po płatności Stripe wraca tu (korki://… albo exp://…), a nie na stronę www. */
   appReturnUrl?: string;
+  /** Seria płatna co tydzień: true (domyślnie) = karta zapisana i pobierana 72 h przed; false = rodzic płaci sam do 24 h przed (BLIK itd.). */
+  autoCharge?: boolean;
 }
 
 export type StartBookingResult = { ok: true; redirectTo: string; bookingId?: string } | { ok: false; error: string };
@@ -168,15 +170,20 @@ export async function startBooking(user: CurrentUser, input: StartBookingInput):
     });
     if (error || !data?.[0]) return { ok: false, error: error ? dbError(error) : "Nie udało się zarezerwować." };
     const upfront = seriesPayment === "upfront";
+    const saveCard = !upfront && input.autoCharge !== false;
     return checkoutOrRelease(user, data[0].booking_id, {
       paymentId: data[0].payment_id,
       lessonIds: upfront ? data[0].lesson_ids : data[0].lesson_ids.slice(0, 1),
       amount: upfront ? price * available.length : price,
       name: upfront ? `Seria ${available.length} lekcji: ${description}` : `Lekcja 1 z ${available.length} (seria): ${description}`,
-      detail: upfront ? `Co tydzień od ${when}` : `${when} · kolejne lekcje z zapisanej karty 72 h przed`,
+      detail: upfront
+        ? `Co tydzień od ${when}`
+        : saveCard
+          ? `${when} · kolejne lekcje z zapisanej karty 72 h przed`
+          : `${when} · kolejne lekcje opłacasz sam do 24 h przed każdą`,
       sessionMinutes: settings.checkout_session_minutes,
       appReturnUrl,
-      saveCard: !upfront,
+      saveCard,
     });
   }
 

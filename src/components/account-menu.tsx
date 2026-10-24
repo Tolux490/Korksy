@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, CreditCard, Heart, LogOut, UserRound, Wallet } from "lucide-react";
+import { ChevronDown, CreditCard, Heart, LogOut, Repeat, UserRound, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useTransition } from "react";
 import { signOut } from "@/app/(auth)/actions";
@@ -49,6 +49,11 @@ export function AccountMenu({ name, email, role, roleLabel }: { name: string; em
         <DropdownMenuItem render={<Link href="/konto" />}>
           <UserRound aria-hidden /> Moje konto
         </DropdownMenuItem>
+        {role !== "admin" && role !== "student_minor" && (
+          <DropdownMenuItem render={<Link href="/stale-terminy" />}>
+            <Repeat aria-hidden /> Stałe terminy
+          </DropdownMenuItem>
+        )}
         {(role === "parent" || role === "adult_student") && (
           <>
             <DropdownMenuItem render={<Link href="/panel/ulubieni" />}>

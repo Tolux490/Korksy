@@ -21,6 +21,7 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 const FAVORITES: MenuItem = { icon: { ios: 'heart', md: 'favorite_border' }, title: 'Ulubieni', href: '/ulubieni' };
+const STANDING: MenuItem = { icon: { ios: 'repeat', md: 'event_repeat' }, title: 'Stałe terminy', href: '/stale-terminy' };
 const PAYMENTS: MenuItem = { icon: { ios: 'creditcard', md: 'credit_card' }, title: 'Płatności i saldo', href: '/platnosci' };
 
 /** Konto jako menu: nagłówek ze zdjęciem (edycja profilu), sekcje z ikonami, wylogowanie, wersja aplikacji. */
@@ -44,13 +45,14 @@ export default function AccountScreen() {
           },
           { icon: { ios: 'banknote', md: 'payments' }, title: 'Zarobki', href: '/zarobki' },
           { icon: { ios: 'person.2', md: 'group' }, title: 'Uczniowie', href: '/uczniowie' },
+          STANDING,
           { icon: { ios: 'calendar', md: 'calendar_month' }, title: 'Grafik i urlopy', href: '/grafik' },
           { icon: { ios: 'checkmark.shield', md: 'verified_user' }, title: 'Weryfikacja', href: '/weryfikacja' },
         ]
       : role === 'parent'
-        ? [FAVORITES, { icon: { ios: 'figure.and.child.holdinghands', md: 'family_restroom' }, title: 'Dzieci', href: '/dzieci' }, PAYMENTS]
+        ? [FAVORITES, STANDING, { icon: { ios: 'figure.and.child.holdinghands', md: 'family_restroom' }, title: 'Dzieci', href: '/dzieci' }, PAYMENTS]
         : role === 'adult_student'
-          ? [FAVORITES, PAYMENTS]
+          ? [FAVORITES, STANDING, PAYMENTS]
           : [];
 
   // Stripe i plan Pro zostają na stronie (formularz Stripe; subskrypcji nie sprzedajemy w aplikacji)

@@ -8,6 +8,8 @@ import { lessonStatus } from "@/lib/lesson-status";
 import { levelLabel } from "@/lib/levels";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate, formatLessonTime } from "@/lib/time";
+import { addDays, toWarsaw } from "@/lib/warsaw-time";
+import { StandingForm } from "./standing-form";
 
 export const metadata: Metadata = { title: "Karta ucznia" };
 
@@ -17,9 +19,10 @@ export default async function TutorStudentPage({ params }: PageProps<"/tutor/ucz
   const { id } = await params;
   const supabase = await createClient();
 
-  const [{ data: pair }, { data: student }] = await Promise.all([
+  const [{ data: pair }, { data: student }, { data: offerings }] = await Promise.all([
     supabase.from("tutor_students").select("source, created_at").eq("tutor_id", user.id).eq("student_id", id).maybeSingle(),
     supabase.from("students").select("first_name, level, goals, notes").eq("id", id).maybeSingle(),
+    supabase.from("tutor_offerings").select("id, modes, price_45, price_60, price_90, subject:subjects(name)").eq("tutor_id", user.id),
   ]);
   if (!pair || !student) notFound();
 
@@ -50,6 +53,20 @@ export default async function TutorStudentPage({ params }: PageProps<"/tutor/ucz
         {student.goals && <p className="text-sm">Cel: {student.goals}</p>}
         {student.notes && <p className="text-sm">Uwagi rodzica: {student.notes}</p>}
       </section>
+
+      <StandingForm
+        studentId={id}
+        firstDate={addDays(toWarsaw(new Date()).date, 1)}
+        offerings={(offerings ?? []).map((o) => ({
+          id: o.id,
+          subject: o.subject?.name ?? "Lekcja",
+          modes: o.modes,
+          durations: ([45, 60, 90] as const).filter((d) => o[`price_${d}`] != null),
+        }))}
+      />
+      <Link href="/stale-terminy" className="text-sm underline underline-offset-4">
+        Stałe terminy
+      </Link>
 
       <section className="flex flex-col gap-2">
         <h2 className="font-medium">Lekcje ({lessons?.length ?? 0})</h2>

@@ -61,6 +61,9 @@ const TYPE_CATEGORY: Record<string, NotificationCategory> = {
   payout_sent: "payments",
   series_payment_due: "payments",
   package_ending: "payments",
+  standing_proposed: "bookings",
+  standing_changed: "bookings",
+  standing_ended: "bookings",
   // verification_decision, dispute_opened: zawsze (bez kategorii)
 };
 

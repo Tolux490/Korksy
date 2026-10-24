@@ -1,8 +1,10 @@
 import type { TutorStudentDetail } from '@korki/api-types';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, Badge, Card, ErrorBox, Loading, Screen } from '@/components/ui';
+import { StandingForm } from '@/components/standing-form';
+import { AppText, Badge, Button, Card, ErrorBox, Loading, Screen } from '@/components/ui';
 import { Spacing, useColors } from '@/constants/theme';
 import { useApi } from '@/lib/api';
 import { shortDateTime } from '@/lib/dates';
@@ -12,6 +14,7 @@ export default function StudentScreen() {
   const c = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: s, error, refreshing, reload } = useApi<TutorStudentDetail>(`/api/v1/tutor/students/${id}`);
+  const [proposing, setProposing] = useState(false);
   if (error && !s) return <Screen><ErrorBox message={error} onRetry={reload} /></Screen>;
   if (!s) return <Loading />;
 
@@ -27,6 +30,13 @@ export default function StudentScreen() {
         {s.goals && <AppText variant="small">Cele: {s.goals}</AppText>}
         {s.notes && <AppText variant="small">Uwagi rodzica: {s.notes}</AppText>}
       </Card>
+
+      {proposing ? (
+        <StandingForm studentId={s.id} studentName={s.firstName} onDone={() => setProposing(false)} />
+      ) : (
+        <Button variant="outline" title="Ustal stały termin (co tydzień)" onPress={() => setProposing(true)} />
+      )}
+      <Button size="sm" variant="ghost" title="Stałe terminy" onPress={() => router.push('/stale-terminy')} />
 
       <AppText variant="heading">Lekcje</AppText>
       {s.lessons.length === 0 && <AppText variant="muted">Brak lekcji.</AppText>}

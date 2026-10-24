@@ -57,3 +57,12 @@ describe("renderEmail", () => {
     expect(email.html).not.toContain("<script>x");
   });
 });
+
+describe("stały termin", () => {
+  it("propozycja: kiedy, kto i link do potwierdzenia", () => {
+    const email = renderEmail("standing_proposed", { ...base, standingWhen: "wtorki 17:00", tutorName: "Anna K.", studentName: "Kasia" })!;
+    expect(email.subject).toBe("Propozycja stałego terminu: wtorki 17:00");
+    expect(email.text).toContain("Anna K. proponuje stały termin dla Kasia: wtorki 17:00");
+    expect(email.text).toContain("https://korki.test/stale-terminy");
+  });
+});

@@ -1,10 +1,11 @@
-import type { LessonListItem, TutorCard } from '@korki/api-types';
+import type { LessonListItem, StandingItem, TutorCard } from '@korki/api-types';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { WEEKDAY_NAMES } from '@/components/standing-form';
 
 import { Radius, Spacing, useColors } from '@/constants/theme';
 import { useApi } from '@/lib/api';
@@ -12,6 +13,8 @@ import { shortDateTime } from '@/lib/dates';
 import { useSession } from '@/lib/session';
 
 import { AppText, Badge, Button, Card, Chip, ErrorBox, Screen } from './ui';
+
+const canBookRole = (role?: string) => role === 'parent' || role === 'adult_student';
 
 const VIEWS = [
   { value: 'upcoming', label: 'Nadchodzące' },
@@ -25,6 +28,8 @@ export function LessonsHome() {
   const { user } = useSession();
   const [view, setView] = useState<(typeof VIEWS)[number]['value']>('upcoming');
   const { data, error, refreshing, reload } = useApi<LessonListItem[]>(`/api/v1/lessons?view=${view}`);
+  const { data: standing } = useApi<{ standing: StandingItem[] }>(canBookRole(user?.role) ? '/api/v1/standing' : null);
+  const proposals = (standing?.standing ?? []).filter((s) => s.status === 'proposed' && s.role === 'payer');
   const { data: home, reload: reloadHome } = useApi<{ next: LessonListItem | null; upcomingCount: number; rebook: TutorCard[] }>('/api/v1/home');
   const canBook = user?.role === 'parent' || user?.role === 'adult_student';
   const firstName = user?.fullName.split(' ')[0];
@@ -39,6 +44,20 @@ export function LessonsHome() {
       }}
     >
       <AppText variant="title">{firstName ? `Cześć, ${firstName}!` : 'Twoje lekcje'}</AppText>
+
+      {proposals.map((p) => (
+        <Pressable
+          key={p.id}
+          onPress={() => router.push('/stale-terminy')}
+          style={({ pressed }) => [styles.item, { borderColor: c.primary, backgroundColor: c.card, opacity: pressed ? 0.8 : 1 }]}
+        >
+          <AppText style={{ fontWeight: '600' }}>Propozycja stałego terminu</AppText>
+          <AppText variant="small">
+            {p.tutorName}: {WEEKDAY_NAMES[p.weekday - 1]} {p.start}, {p.subject}
+          </AppText>
+          <AppText variant="muted">Stuknij, żeby potwierdzić albo odrzucić ›</AppText>
+        </Pressable>
+      ))}
 
       {home?.next && <NextLesson lesson={home.next} showStudent={user?.role === 'parent'} />}
 

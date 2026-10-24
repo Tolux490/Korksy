@@ -21,6 +21,7 @@ function appPath(type: string, payload: Record<string, unknown>, isTutor: boolea
   if (type === "payout_sent") return "/zarobki";
   if (type === "package_ending") return isTutor ? null : "/platnosci";
   if (type === "verification_decision") return "/weryfikacja";
+  if (type.startsWith("standing_")) return "/stale-terminy";
   return null;
 }
 
@@ -32,6 +33,7 @@ function webPath(type: string, payload: Record<string, unknown>, isTutor: boolea
   if (type === "payout_sent") return "/tutor/finanse";
   if (type === "package_ending") return "/panel";
   if (type === "verification_decision") return "/tutor/weryfikacja";
+  if (type.startsWith("standing_")) return "/stale-terminy";
   return null;
 }
 
@@ -75,9 +77,10 @@ export async function notificationFeed(
       reason: str(payload.reason),
       decision: str(payload.decision),
       note: str(payload.note),
+      standingWhen: str(payload.when),
       subject: lesson?.booking?.offering?.subject?.name,
-      tutorName: lesson?.booking?.tutor?.display_name,
-      studentName: lesson?.student?.first_name,
+      tutorName: lesson?.booking?.tutor?.display_name ?? str(payload.tutor_name),
+      studentName: lesson?.student?.first_name ?? str(payload.student_name),
       mode: lesson?.mode,
     };
     const email = renderEmail(r.type, ctx);

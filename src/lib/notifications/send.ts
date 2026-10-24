@@ -52,6 +52,10 @@ async function buildContext(admin: Admin, userId: string, type: string, payload:
     reason: str(payload.reason),
     decision: str(payload.decision),
     note: str(payload.note),
+    // stały termin: "wtorki 17:00" i imiona (bez lekcji w treści)
+    standingWhen: str(payload.when),
+    tutorName: str(payload.tutor_name),
+    studentName: str(payload.student_name),
   };
   // spór trafia do admina, ale link do lekcji prowadzi do panelu admina
   if (type === "dispute_opened") ctx.recipientIsTutor = false;

@@ -25,6 +25,8 @@ export interface EmailContext {
   reason?: string;
   decision?: string;
   note?: string;
+  /** stały termin: "wtorki 17:00" */
+  standingWhen?: string;
 }
 
 export interface RenderedEmail {
@@ -118,6 +120,22 @@ export function renderEmail(type: string, c: EmailContext): RenderedEmail | null
             [hello, `Uwagi zespołu: ${c.note ?? "brak"}`, "Możesz wgrać nowy dokument w dowolnej chwili."],
             { label: "Wgraj dokument", href: `${c.appUrl}/tutor/weryfikacja` },
           );
+    case "standing_proposed":
+      return wrap(`Propozycja stałego terminu: ${c.standingWhen ?? ""}`, [
+        hello,
+        `${c.tutorName ?? "Korepetytor"} proponuje stały termin${c.studentName ? ` dla ${c.studentName}` : ""}: ${c.standingWhen ?? ""}, co tydzień.`,
+        "Potwierdź i zapłać za pierwszą lekcję. Kolejne opłacasz co tydzień, najpóźniej 24 h przed lekcją (albo automatycznie z karty).",
+      ], { label: "Zobacz propozycję", href: `${c.appUrl}/stale-terminy` });
+    case "standing_changed":
+      return wrap(`Zmiana stałego terminu: ${c.standingWhen ?? ""}`, [
+        hello,
+        `Nowy stały termin: ${c.standingWhen ?? ""}. Nieopłacone lekcje przenieśliśmy, opłacone zostały bez zmian.`,
+      ], { label: "Stałe terminy", href: `${c.appUrl}/stale-terminy` });
+    case "standing_ended":
+      return wrap("Koniec stałego terminu", [
+        hello,
+        `Stały termin ${c.standingWhen ?? ""} został zakończony. Opłacone lekcje odbędą się bez zmian.`,
+      ], { label: "Stałe terminy", href: `${c.appUrl}/stale-terminy` });
     default:
       return null;
   }

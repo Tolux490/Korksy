@@ -130,6 +130,33 @@ export interface LessonListItem {
   mode: LessonMode;
 }
 
+/** Stały termin (co tydzień o tej samej porze) — korepetytor proponuje, rodzic potwierdza. */
+export interface StandingItem {
+  id: string;
+  /** kim jest zalogowany w tym stałym terminie */
+  role: "tutor" | "payer";
+  status: "proposed" | "active";
+  /** rodzic potwierdził, ale pierwsza lekcja czeka na płatność */
+  awaitingPayment: boolean;
+  /** 1 = poniedziałek … 7 = niedziela */
+  weekday: number;
+  start: string; // HH:MM
+  duration: number;
+  mode: LessonMode;
+  subject: string;
+  /** aktualna cena jednej lekcji (grosze) */
+  price: number | null;
+  tutorName: string;
+  tutorSlug: string | null;
+  studentName: string;
+  address: string | null;
+  note: string | null;
+  firstDate: string;
+  /** true: karta pobierana 72 h przed; false: rodzic płaci sam do 24 h przed; null: jeszcze nie wybrano */
+  autoCharge: boolean | null;
+  upcoming: { lessonId: string; date: string; start: string; paid: boolean; statusLabel: string; payBy: string | null }[];
+}
+
 export interface NotificationItem {
   id: string;
   type: string;
