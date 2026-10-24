@@ -59,3 +59,37 @@ export function isoToLocal(iso: string): { date: string; time: string } {
   const pad = (n: number) => String(n).padStart(2, '0');
   return { date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, time: `${pad(d.getHours())}:${pad(d.getMinutes())}` };
 }
+
+/** Godzina wpisana byle jak: "13", "9", "930", "13.30", "13:30" -> "13:00", "09:00", "09:30"... albo null. */
+export function parseTime(input: string): string | null {
+  const m = input.trim().match(/^(\d{1,2})(?:[:.,\s]?(\d{2}))?$/);
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = Number(m[2] ?? 0);
+  if (h > 23 || min > 59) return null;
+  return hhmm(h * 60 + min);
+}
+
+/**
+ * Data wpisana po polsku albo ISO: "24.10", "24.10.2026", "24/10/26", "2026-10-24" -> "RRRR-MM-DD" albo null.
+ * Bez roku: najbliższy taki dzień od dziś (w grudniu "5.01" to styczeń następnego roku).
+ */
+export function parseDate(input: string, today = localToday()): string | null {
+  const s = input.trim();
+  const iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  const pl = s.match(/^(\d{1,2})[./-](\d{1,2})(?:[./-](\d{2}|\d{4}))?$/);
+  let y: number, m: number, d: number;
+  if (iso) [y, m, d] = [Number(iso[1]), Number(iso[2]), Number(iso[3])];
+  else if (pl) {
+    [d, m] = [Number(pl[1]), Number(pl[2])];
+    y = pl[3] ? Number(pl[3].length === 2 ? `20${pl[3]}` : pl[3]) : Number(today.slice(0, 4));
+  } else return null;
+  const date = new Date(Date.UTC(y, m - 1, d));
+  if (date.getUTCFullYear() !== y || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) return null;
+  const out = date.toISOString().slice(0, 10);
+  if (!iso && !pl?.[3] && out < today) return parseDate(`${d}.${m}.${y + 1}`, today);
+  return out;
+}
+
+/** "2026-10-24" -> "24.10.2026" (do pól, w których się wpisuje datę). */
+export const plDate = (date: string) => `${date.slice(8)}.${date.slice(5, 7)}.${date.slice(0, 4)}`;

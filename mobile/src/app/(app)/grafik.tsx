@@ -5,11 +5,40 @@ import { Alert, StyleSheet, Switch, View } from 'react-native';
 import { AppText, Button, Card, Chip, ErrorBox, Field, Loading, Screen } from '@/components/ui';
 import { Spacing, useColors } from '@/constants/theme';
 import { apiDelete, apiPost, apiPut, errorMessage, useApi } from '@/lib/api';
-import { localToday, longDate } from '@/lib/dates';
+import { localToday, longDate, parseDate, parseTime, plDate } from '@/lib/dates';
 
 const WEEKDAYS = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'];
-const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Godzina: wystarczy "13" albo "930"; po wyjściu z pola pokazuje się "13:00". */
+function TimeField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <Field
+      label={label}
+      value={value}
+      onChangeText={onChange}
+      placeholder="np. 13 albo 13:30"
+      keyboardType="numbers-and-punctuation"
+      onBlur={() => onChange(parseTime(value) ?? value)}
+    />
+  );
+}
+
+/** Data: "24.10", "24.10.2026" albo "2026-10-24"; po wyjściu z pola pokazuje się "24.10.2026". */
+function DateField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <Field
+      label={label}
+      value={value}
+      onChangeText={onChange}
+      placeholder="np. 24.10"
+      keyboardType="numbers-and-punctuation"
+      onBlur={() => {
+        const date = parseDate(value);
+        onChange(date ? plDate(date) : value);
+      }}
+    />
+  );
+}
 
 async function send(run: () => Promise<{ message: string }>, onDone: () => void) {
   try {
@@ -83,16 +112,16 @@ function RulesCard({ rules, onChange }: { rules: ScheduleData['rules']; onChange
       </View>
       <View style={styles.pair}>
         <View style={{ flex: 1 }}>
-          <Field label="Od (GG:MM)" value={start} onChangeText={setStart} />
+          <TimeField label="Od" value={start} onChange={setStart} />
         </View>
         <View style={{ flex: 1 }}>
-          <Field label="Do (GG:MM)" value={end} onChangeText={setEnd} />
+          <TimeField label="Do" value={end} onChange={setEnd} />
         </View>
       </View>
       <Button
         title="Dodaj godziny"
-        disabled={!TIME.test(start) || !TIME.test(end)}
-        onPress={() => send(() => apiPost('/api/v1/tutor/schedule', { add: 'rule', weekday, start, end }), onChange)}
+        disabled={!parseTime(start) || !parseTime(end)}
+        onPress={() => send(() => apiPost('/api/v1/tutor/schedule', { add: 'rule', weekday, start: parseTime(start), end: parseTime(end) }), onChange)}
       />
     </Card>
   );
@@ -100,11 +129,12 @@ function RulesCard({ rules, onChange }: { rules: ScheduleData['rules']; onChange
 
 function ExceptionsCard({ exceptions, onChange }: { exceptions: ScheduleData['exceptions']; onChange: () => void }) {
   const [kind, setKind] = useState<'urlop' | 'blokada' | 'dodatkowe'>('urlop');
-  const [from, setFrom] = useState(localToday());
-  const [to, setTo] = useState(localToday());
+  const [from, setFrom] = useState(plDate(localToday()));
+  const [to, setTo] = useState(plDate(localToday()));
   const [start, setStart] = useState('16:00');
   const [end, setEnd] = useState('18:00');
-  const valid = kind === 'urlop' ? DATE.test(from) && DATE.test(to) : DATE.test(from) && TIME.test(start) && TIME.test(end);
+  const [dateFrom, dateTo, timeStart, timeEnd] = [parseDate(from), parseDate(to), parseTime(start), parseTime(end)];
+  const valid = kind === 'urlop' ? !!dateFrom && !!dateTo : !!dateFrom && !!timeStart && !!timeEnd;
 
   return (
     <Card>
@@ -127,21 +157,21 @@ function ExceptionsCard({ exceptions, onChange }: { exceptions: ScheduleData['ex
       {kind === 'urlop' ? (
         <View style={styles.pair}>
           <View style={{ flex: 1 }}>
-            <Field label="Od (RRRR-MM-DD)" value={from} onChangeText={setFrom} />
+            <DateField label="Od" value={from} onChange={setFrom} />
           </View>
           <View style={{ flex: 1 }}>
-            <Field label="Do (włącznie)" value={to} onChangeText={setTo} />
+            <DateField label="Do (włącznie)" value={to} onChange={setTo} />
           </View>
         </View>
       ) : (
         <>
-          <Field label="Dzień (RRRR-MM-DD)" value={from} onChangeText={setFrom} />
+          <DateField label="Dzień" value={from} onChange={setFrom} />
           <View style={styles.pair}>
             <View style={{ flex: 1 }}>
-              <Field label="Od (GG:MM)" value={start} onChangeText={setStart} />
+              <TimeField label="Od" value={start} onChange={setStart} />
             </View>
             <View style={{ flex: 1 }}>
-              <Field label="Do (GG:MM)" value={end} onChangeText={setEnd} />
+              <TimeField label="Do" value={end} onChange={setEnd} />
             </View>
           </View>
         </>
@@ -152,7 +182,9 @@ function ExceptionsCard({ exceptions, onChange }: { exceptions: ScheduleData['ex
         disabled={!valid}
         onPress={() =>
           send(
-            () => apiPost('/api/v1/tutor/schedule', kind === 'urlop' ? { add: 'exception', kind, from, to } : { add: 'exception', kind, date: from, start, end }),
+            () => apiPost('/api/v1/tutor/schedule', kind === 'urlop'
+                ? { add: 'exception', kind, from: dateFrom, to: dateTo }
+                : { add: 'exception', kind, date: dateFrom, start: timeStart, end: timeEnd }),
             onChange,
           )
         }

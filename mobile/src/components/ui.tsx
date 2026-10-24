@@ -9,6 +9,7 @@ import {
   TextInput,
   View,
   type StyleProp,
+  type TextInputProps,
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
@@ -144,6 +145,8 @@ export function Field({
   placeholder,
   multiline,
   hint,
+  keyboardType,
+  onBlur,
 }: {
   label: string;
   value: string;
@@ -151,6 +154,8 @@ export function Field({
   placeholder?: string;
   multiline?: boolean;
   hint?: string;
+  keyboardType?: TextInputProps['keyboardType'];
+  onBlur?: () => void;
 }) {
   const c = useColors();
   return (
@@ -162,6 +167,8 @@ export function Field({
         placeholder={placeholder}
         placeholderTextColor={c.textMuted}
         multiline={multiline}
+        keyboardType={keyboardType}
+        onBlur={onBlur}
         style={[styles.input, multiline && styles.inputMulti, { borderColor: c.border, color: c.text, backgroundColor: c.card }]}
       />
       {hint && <AppText variant="muted">{hint}</AppText>}
