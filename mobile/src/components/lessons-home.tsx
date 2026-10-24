@@ -1,7 +1,10 @@
-import type { LessonListItem } from '@korki/api-types';
+import type { LessonListItem, TutorCard } from '@korki/api-types';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { Icon } from '@/components/icon';
 
 import { Radius, Spacing, useColors } from '@/constants/theme';
 import { useApi } from '@/lib/api';
@@ -22,12 +25,55 @@ export function LessonsHome() {
   const { user } = useSession();
   const [view, setView] = useState<(typeof VIEWS)[number]['value']>('upcoming');
   const { data, error, refreshing, reload } = useApi<LessonListItem[]>(`/api/v1/lessons?view=${view}`);
+  const { data: home, reload: reloadHome } = useApi<{ next: LessonListItem | null; upcomingCount: number; rebook: TutorCard[] }>('/api/v1/home');
   const canBook = user?.role === 'parent' || user?.role === 'adult_student';
   const firstName = user?.fullName.split(' ')[0];
 
   return (
-    <Screen edges={['top']} refreshing={refreshing} onRefresh={reload}>
+    <Screen
+      edges={['top']}
+      refreshing={refreshing}
+      onRefresh={() => {
+        reload();
+        reloadHome();
+      }}
+    >
       <AppText variant="title">{firstName ? `Cześć, ${firstName}!` : 'Twoje lekcje'}</AppText>
+
+      {home?.next && <NextLesson lesson={home.next} showStudent={user?.role === 'parent'} />}
+
+      {canBook && home && home.rebook.length > 0 && (
+        <View style={{ gap: Spacing.sm }}>
+          <AppText variant="heading">Zarezerwuj ponownie</AppText>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.sm, paddingRight: Spacing.lg }}>
+            {home.rebook.map((t) => (
+              <Pressable
+                key={t.slug}
+                onPress={() => router.push({ pathname: '/rezerwuj/[slug]', params: { slug: t.slug } })}
+                accessibilityLabel={`Zarezerwuj: ${t.name}`}
+                style={({ pressed }) => [styles.tutor, { borderColor: c.border, backgroundColor: c.card, opacity: pressed ? 0.8 : 1 }]}
+              >
+                {t.photoUrl ? (
+                  <Image source={{ uri: t.photoUrl }} style={styles.tutorPhoto} contentFit="cover" />
+                ) : (
+                  <View style={[styles.tutorPhoto, { backgroundColor: c.muted, alignItems: 'center', justifyContent: 'center' }]}>
+                    <AppText variant="heading">{t.name.charAt(0)}</AppText>
+                  </View>
+                )}
+                <AppText style={{ fontWeight: '600' }} numberOfLines={1}>
+                  {t.name}
+                </AppText>
+                <AppText variant="muted" numberOfLines={1}>
+                  {t.subjects[0] ?? ''}
+                </AppText>
+                {t.saved && <Icon name={{ ios: 'heart.fill', md: 'favorite' }} size={14} color={c.destructive} />}
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      )}
+
+      <AppText variant="heading">Twoje lekcje</AppText>
       <View style={styles.row}>
         {VIEWS.map((v) => (
           <Chip key={v.value} label={v.label} selected={view === v.value} onPress={() => setView(v.value)} />
@@ -69,7 +115,39 @@ export function LessonsHome() {
   );
 }
 
+/** Duża karta najbliższej lekcji: kiedy, co, z kim; stuknięcie otwiera szczegóły (czat, odwołanie, link online). */
+function NextLesson({ lesson: l, showStudent }: { lesson: LessonListItem; showStudent: boolean }) {
+  const c = useColors();
+  return (
+    <Pressable
+      onPress={() => router.push({ pathname: '/lekcja/[id]', params: { id: l.id } })}
+      style={({ pressed }) => [styles.next, { backgroundColor: c.primary, opacity: pressed ? 0.9 : 1 }]}
+    >
+      <AppText variant="small" style={{ color: c.primaryText, opacity: 0.8 }}>
+        Najbliższa lekcja
+      </AppText>
+      <AppText variant="title" style={{ color: c.primaryText, fontSize: 24 }}>
+        {shortDateTime(l.date, l.start)}
+      </AppText>
+      <AppText style={{ color: c.primaryText }}>
+        {l.subject} z {l.partnerName}
+        {showStudent ? ` · ${l.studentName}` : ''}
+      </AppText>
+      <View style={styles.nextFooter}>
+        <AppText variant="small" style={{ color: c.primaryText, opacity: 0.8, flex: 1 }}>
+          {l.mode === 'online' ? 'Online, link 10 min przed lekcją' : l.mode === 'at_tutor' ? 'U korepetytora' : 'U ucznia'}
+        </AppText>
+        <AppText style={{ color: c.primaryText, fontWeight: '600' }}>Szczegóły ›</AppText>
+      </View>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  next: { borderRadius: Radius.lg, padding: Spacing.lg, gap: 4 },
+  nextFooter: { flexDirection: 'row', alignItems: 'center', marginTop: Spacing.sm },
+  tutor: { width: 132, borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.lg, padding: Spacing.md, gap: 4, alignItems: 'center' },
+  tutorPhoto: { width: 56, height: 56, borderRadius: 28, marginBottom: 4 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
   item: { borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.lg, padding: Spacing.lg, gap: 4 },
   itemTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },

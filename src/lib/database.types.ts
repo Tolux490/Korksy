@@ -2666,6 +2666,7 @@ export type Database = {
           p_mode?: Database["public"]["Enums"]["lesson_mode"]
           p_offset?: number
           p_price_max?: number
+          p_query?: string
           p_radius_km?: number
           p_sort?: string
           p_subject?: string

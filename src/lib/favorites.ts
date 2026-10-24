@@ -20,10 +20,18 @@ export async function savedTutorIds(supabase: Db, userId: string): Promise<Set<s
   return new Set((data ?? []).map((f) => f.tutor_id));
 }
 
-/** Ulubieni jako karty jak w wyszukiwarce; korepetytorzy, którzy ukryli profil, znikają z listy (widok public_tutors). */
+/** Ulubieni jako karty jak w wyszukiwarce, najnowsze na górze. */
 export async function favoriteTutorCards(supabase: Db, userId: string): Promise<TutorCard[]> {
   const { data: favs } = await supabase.from("favorite_tutors").select("tutor_id, created_at").eq("user_id", userId).order("created_at", { ascending: false });
   const ids = (favs ?? []).map((f) => f.tutor_id);
+  return tutorCards(supabase, ids, new Set(ids));
+}
+
+/**
+ * Karty korepetytorów (jak w wyszukiwarce) w podanej kolejności; ci, którzy ukryli profil,
+ * znikają z listy (widok public_tutors). saved: id z ulubionych użytkownika (serduszko).
+ */
+export async function tutorCards(supabase: Db, ids: string[], saved: ReadonlySet<string>): Promise<TutorCard[]> {
   if (!ids.length) return [];
 
   const [{ data: tutors }, { data: offerings }, nextSlots] = await Promise.all([
@@ -52,7 +60,7 @@ export async function favoriteTutorCards(supabase: Db, userId: string): Promise<
         modes: [...new Set(own.flatMap((o) => o.modes as LessonMode[]))],
         verified: !!t.is_verified,
         nextSlot: nextSlots.get(id) ?? null,
-        saved: true,
+        saved: saved.has(id),
       },
     ];
   });

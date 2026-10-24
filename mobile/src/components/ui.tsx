@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -12,6 +12,8 @@ import {
   type TextInputProps,
   type TextStyle,
   type ViewStyle,
+  Animated,
+  type DimensionValue,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -89,6 +91,8 @@ export function Centered({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
+  skeleton: { flex: 1, padding: Spacing.lg },
+  skeletonCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.sm },
   title: { fontSize: 22, fontWeight: '700' },
   heading: { fontSize: 17, fontWeight: '600' },
   body: { fontSize: 15, lineHeight: 21 },
@@ -211,10 +215,32 @@ export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () =
   );
 }
 
-export function Loading() {
+/** Ładowanie ekranu: pulsujące szare zarysy kart zamiast kręcącego się kółka. */
+export function Loading({ rows = 4 }: { rows?: number }) {
+  const c = useColors();
+  const [pulse] = useState(() => new Animated.Value(0.5));
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0.5, duration: 700, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulse]);
+  const bar = (width: DimensionValue, height = 12) => <View style={{ width, height, borderRadius: 6, backgroundColor: c.muted }} />;
   return (
-    <Centered>
-      <ActivityIndicator />
-    </Centered>
+    <View style={[styles.skeleton, { backgroundColor: c.background }]} accessibilityLabel="Ładowanie" accessibilityRole="progressbar">
+      <Animated.View style={{ opacity: pulse, gap: Spacing.md }}>
+        {Array.from({ length: rows }, (_, i) => (
+          <View key={i} style={[styles.skeletonCard, { borderColor: c.border, backgroundColor: c.card }]}>
+            {bar(i % 2 ? "45%" : "60%", 16)}
+            {bar("90%")}
+            {bar("70%")}
+          </View>
+        ))}
+      </Animated.View>
+    </View>
   );
 }

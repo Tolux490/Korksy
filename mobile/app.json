@@ -9,7 +9,10 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon",
-      "bundleIdentifier": "pl.korki.app"
+      "bundleIdentifier": "pl.korki.app",
+      "associatedDomains": [
+        "applinks:korki-six.vercel.app"
+      ]
     },
     "android": {
       "adaptiveIcon": {
@@ -19,7 +22,49 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "pl.korki.app"
+      "package": "pl.korki.app",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "korki-six.vercel.app",
+              "pathPrefix": "/korepetytor"
+            },
+            {
+              "scheme": "https",
+              "host": "korki-six.vercel.app",
+              "pathPrefix": "/wiadomosci"
+            },
+            {
+              "scheme": "https",
+              "host": "korki-six.vercel.app",
+              "pathPrefix": "/panel"
+            },
+            {
+              "scheme": "https",
+              "host": "korki-six.vercel.app",
+              "pathPrefix": "/tutor"
+            },
+            {
+              "scheme": "https",
+              "host": "korki-six.vercel.app",
+              "pathPrefix": "/szukaj"
+            },
+            {
+              "scheme": "https",
+              "host": "korki-six.vercel.app",
+              "pathPrefix": "/konto"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
     },
     "web": {
       "output": "single",
@@ -63,7 +108,15 @@
       "expo-sharing",
       "@react-native-community/datetimepicker",
       "@sentry/react-native",
-      "expo-image"
+      "expo-image",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Korki używa Twojej lokalizacji tylko wtedy, gdy wybierzesz „Najbliżej mnie”, żeby pokazać korepetytorów w okolicy. Nie zapisujemy jej.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isIosBackgroundLocationEnabled": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

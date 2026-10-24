@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { CITIES, findCity } from "@/lib/geo";
 import { LEVELS } from "@/lib/levels";
@@ -49,6 +50,10 @@ export function SearchFiltersForm({
 
       <Form action="/szukaj" className={cn("mt-4 flex-col gap-5 md:mt-0 md:flex", open ? "flex" : "hidden")}>
         {filters.sort && <input type="hidden" name="sort" value={filters.sort} />}
+
+        <Field label="Szukaj" htmlFor="q">
+          <Input id="q" name="q" type="search" defaultValue={filters.q ?? ""} placeholder="Imię, przedmiot, np. matura" maxLength={80} />
+        </Field>
 
         <Field label="Przedmiot" htmlFor="przedmiot">
           <NativeSelect id="przedmiot" name="przedmiot" defaultValue={filters.przedmiot ?? ""}>

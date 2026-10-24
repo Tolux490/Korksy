@@ -5,6 +5,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { createContext, use, useCallback, useEffect, useState, type ReactNode } from 'react';
 
 import { ApiError, apiGet, apiPost, errorMessage } from './api';
+import { clearCache } from './cache';
 import { registerForPush, unregisterPush } from './push';
 import { supabase } from './supabase';
 
@@ -65,6 +66,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       // konto zawieszone / usunięte / sesja nieważna: wylogowanie z komunikatem
       if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
         setNotice(e.message);
+        clearCache();
         await supabase.auth.signOut();
         setUser(null);
         setSession(null);
@@ -126,6 +128,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await unregisterPush();
+    clearCache();
     await supabase.auth.signOut();
   }, []);
 

@@ -99,4 +99,12 @@ describe("activeFilterCount i searchHref", () => {
     const f = parseSearchParams({ przedmiot: "fizyka", dni: ["1", "2"] });
     expect(searchHref(f, { strona: 2 })).toBe("/szukaj?przedmiot=fizyka&dni=1&dni=2&strona=2");
   });
+
+  it("tekst i położenie telefonu: q do wyszukiwania, lat/lng jako punkt do sortowania po odległości", () => {
+    const args = toSearchArgs(parseSearchParams({ q: " matura ", lat: "52.23", lng: "21.01", sort: "odleglosc", miasto: "warszawa" }));
+    expect(args.p_query).toBe("matura");
+    expect([args.p_lat, args.p_lng, args.p_sort]).toEqual([52.23, 21.01, "distance"]);
+    expect(args.p_city).toBe("warszawa");
+    expect(toSearchArgs(parseSearchParams({ q: "a" })).p_query).toBeUndefined();
+  });
 });

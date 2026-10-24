@@ -4,6 +4,7 @@ import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Spacing, useColors } from '@/constants/theme';
 import { apiPost, apiPut, errorMessage, useApi } from '@/lib/api';
+import { askForStoreReview } from '@/lib/store-review';
 import { dayOfMonth, isoToLocal, shortDateTime, weekdayShort } from '@/lib/dates';
 
 import { AppText, Button, Card, Chip, Field } from './ui';
@@ -44,7 +45,13 @@ export function ReviewCard({ lessonId, onDone }: { lessonId: string; onDone: () 
         title="Wyślij opinię"
         disabled={rating === 0}
         loading={busy}
-        onPress={() => submit(() => apiPost<ActionResponse>(`/api/v1/lessons/${lessonId}/review`, { rating, text }))}
+        onPress={() =>
+          submit(async () => {
+            const res = await apiPost<ActionResponse>(`/api/v1/lessons/${lessonId}/review`, { rating, text });
+            if (rating === 5) setTimeout(() => void askForStoreReview(), 1500);
+            return res;
+          })
+        }
       />
     </Card>
   );

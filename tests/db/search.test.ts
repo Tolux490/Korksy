@@ -260,6 +260,16 @@ describe("find_contact_info (SQL, te same przypadki co TS)", () => {
   });
 });
 
+describe("search_tutors: szukanie po tekście", () => {
+  it("każde słowo musi pasować do imienia, opisu albo przedmiotów; wielkość liter bez znaczenia", async () => {
+    expect(await search({ query: "fizyka" })).toEqual(["piotr"]);
+    expect(await search({ query: "ANNA" })).toEqual(["anna"]);
+    expect(await search({ query: "matematyka piotr" })).toEqual(["piotr"]);
+    expect(await search({ query: "matematyka kraków" })).toEqual([]);
+    expect(await search({ query: "   " })).toEqual(["anna", "ola", "piotr"]);
+  });
+});
+
 describe("storage: zdjęcia korepetytorów", () => {
   it("korepetytor zapisuje tylko do własnego folderu", async () => {
     await as(db, "authenticated", ids.anna, (tx) =>

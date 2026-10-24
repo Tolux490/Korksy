@@ -259,6 +259,8 @@ export interface BookingResponse {
   checkoutUrl: string | null;
   /** lekcja zapisana bez płatności (bezpłatna próbna, z pakietu, z salda) */
   lessonId: string | null;
+  /** rezerwacja czekająca na płatność (zamknięcie okna płatności: POST /bookings/<id>/abandon) */
+  bookingId: string | null;
 }
 
 export interface ActionResponse {

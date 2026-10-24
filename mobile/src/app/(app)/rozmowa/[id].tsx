@@ -1,4 +1,5 @@
 import type { ChatMessageItem, ConversationDetail } from '@korki/api-types';
+import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
@@ -23,10 +24,13 @@ import { AppText, Button, Chip, ErrorBox, Loading } from '@/components/ui';
 import { Radius, Spacing, useColors } from '@/constants/theme';
 import { apiGet, apiPost, errorMessage } from '@/lib/api';
 import { type LocalFile, MAX_FILES, pickDocuments, pickPhotos, type UploadedFile, uploadFile } from '@/lib/attachments';
+import { useBadges } from '@/lib/badges';
+import { supabase } from '@/lib/supabase';
 import { PermissionError, permissionDenied } from '@/lib/permissions';
 import { useSession } from '@/lib/session';
 import { isoToLocal, shortDateTime } from '@/lib/dates';
 
+/** Zapas, gdy połączenie na żywo (Realtime) nie działa: dociągamy co tyle. */
 const POLL_MS = 4000;
 /** Treść wiadomości wysłanej bez tekstu (serwer: ATTACHMENT_ONLY_BODY) — wtedy pokazujemy same pliki. */
 const ATTACHMENT_ONLY_BODY = 'Załącznik';
@@ -59,6 +63,7 @@ export default function ConversationScreen() {
   const [reported, setReported] = useState<Set<string>>(new Set());
   const scrollRef = useRef<ScrollViewInstance>(null);
   const latest = useRef<string | null>(null);
+  const { refresh: refreshBadges } = useBadges();
 
   const fetchMessages = useCallback(async () => {
     try {
@@ -76,13 +81,27 @@ export default function ConversationScreen() {
     }
   }, [id]);
 
-  // na ekranie: od razu i co kilka sekund; po wyjściu odpytywanie się zatrzymuje
+  // na ekranie: nowe wiadomości na żywo (Supabase Realtime, RLS tokenem użytkownika, jak na stronie);
+  // po zdarzeniu dociągamy przez API (podpisane linki do zdjęć, oznaczenie jako przeczytane).
+  // Gdy połączenie na żywo nie działa, odpytujemy co kilka sekund. Po wyjściu wszystko się zatrzymuje.
   useFocusEffect(
     useCallback(() => {
+      let live = false;
       void fetchMessages();
-      const timer = setInterval(() => void fetchMessages(), POLL_MS);
-      return () => clearInterval(timer);
-    }, [fetchMessages]),
+      const channel = supabase
+        .channel(`messages:${id}`)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${id}` }, () => void fetchMessages())
+        .subscribe((status) => {
+          live = status === 'SUBSCRIBED';
+          if (live) void fetchMessages();
+        });
+      const timer = setInterval(() => !live && void fetchMessages(), POLL_MS);
+      return () => {
+        clearInterval(timer);
+        void supabase.removeChannel(channel);
+        refreshBadges();
+      };
+    }, [fetchMessages, id, refreshBadges]),
   );
 
   async function attach(pick: () => Promise<LocalFile[]>) {
@@ -113,6 +132,7 @@ export default function ConversationScreen() {
         body,
         attachments: files,
       });
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
       setText('');
       setFiles([]);
       setNotice(res.notice);

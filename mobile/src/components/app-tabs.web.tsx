@@ -3,12 +3,14 @@ import { TabList, TabSlot, Tabs, TabTrigger, type TabTriggerSlotProps } from 'ex
 import { Pressable, StyleSheet, Text, View, type PressableProps } from 'react-native';
 
 import { Radius, Spacing, useColors } from '@/constants/theme';
+import { useBadges } from '@/lib/badges';
 
 import { tabLabels, tabVisible } from './tab-labels';
 
 /** W przeglądarce nie ma natywnego paska zakładek: prosty pasek na dole (tylko do podglądu podczas pracy). */
-export function AppTabs({ role }: { role: ApiRole; unread?: boolean }) {
+export function AppTabs({ role }: { role: ApiRole }) {
   const c = useColors();
+  const { badges } = useBadges();
   const labels = tabLabels(role);
   const visible = tabVisible(role);
   return (
@@ -22,10 +24,10 @@ export function AppTabs({ role }: { role: ApiRole; unread?: boolean }) {
           <TabButton>{labels.szukaj}</TabButton>
         </TabTrigger>
         <TabTrigger name="wiadomosci" href="/wiadomosci" asChild style={visible.wiadomosci ? undefined : { display: 'none' }}>
-          <TabButton>{labels.wiadomosci}</TabButton>
+          <TabButton>{badges.messages ? `${labels.wiadomosci} (${badges.messages})` : labels.wiadomosci}</TabButton>
         </TabTrigger>
         <TabTrigger name="konto" href="/konto" asChild>
-          <TabButton>{labels.konto}</TabButton>
+          <TabButton>{badges.notifications ? `${labels.konto} (${badges.notifications})` : labels.konto}</TabButton>
         </TabTrigger>
       </TabList>
     </Tabs>

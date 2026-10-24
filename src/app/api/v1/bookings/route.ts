@@ -21,6 +21,8 @@ const schema = z.object({
   address: z.string().trim().max(200).optional(),
   notes: z.string().trim().max(2000).optional(),
   useWallet: z.boolean().optional(),
+  /** adres aplikacji, do którego Stripe wraca po płatności (korki://… / exp://…) */
+  appReturnUrl: z.string().max(300).optional(),
 });
 
 /**
@@ -38,5 +40,5 @@ export async function POST(request: NextRequest) {
   const result = await startBooking(asCurrentUser(auth.user), body);
   if (!result.ok) return apiError(422, "rejected", result.error);
   const external = /^https?:\/\//.test(result.redirectTo);
-  return apiJson<BookingResponse>({ checkoutUrl: external ? result.redirectTo : null, lessonId: null });
+  return apiJson<BookingResponse>({ checkoutUrl: external ? result.redirectTo : null, lessonId: null, bookingId: result.bookingId ?? null });
 }

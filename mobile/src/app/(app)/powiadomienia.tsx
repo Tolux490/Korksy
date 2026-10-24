@@ -7,6 +7,7 @@ import { Icon, type IconName } from '@/components/icon';
 import { AppText, Button, Card, ErrorBox, Loading, Screen } from '@/components/ui';
 import { Radius, Spacing, useColors } from '@/constants/theme';
 import { apiPost, useApi } from '@/lib/api';
+import { useBadges } from '@/lib/badges';
 import { isoToLocal, shortDateTime } from '@/lib/dates';
 
 const ICONS: Record<string, IconName> = {
@@ -31,12 +32,15 @@ const DEFAULT_ICON: IconName = { ios: 'bell', md: 'notifications' };
 export default function NotificationsScreen() {
   const c = useColors();
   const { data, error, refreshing, reload } = useApi<NotificationsData>('/api/v1/notifications');
+  const { refresh: refreshBadges } = useBadges();
 
   useFocusEffect(
     useCallback(() => {
       // kropki „nowe” zostają na ekranie do następnego wejścia
-      void apiPost('/api/v1/notifications', {}).catch(() => {});
-    }, []),
+      void apiPost('/api/v1/notifications', {})
+        .then(refreshBadges)
+        .catch(() => {});
+    }, [refreshBadges]),
   );
 
   if (error && !data) return <Screen><ErrorBox message={error} onRetry={reload} /></Screen>;

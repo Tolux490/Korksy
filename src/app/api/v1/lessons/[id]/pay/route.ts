@@ -9,8 +9,9 @@ import { asCurrentUser } from "@/lib/mobile";
 export async function POST(request: NextRequest, ctx: RouteContext<"/api/v1/lessons/[id]/pay">) {
   const auth = await apiAuth(request, ["parent", "adult_student"]);
   if (!("user" in auth)) return auth;
-  const result = await payLessonNow(asCurrentUser(auth.user), z.uuid().parse((await ctx.params).id));
+  const body = (await request.json().catch(() => ({}))) as { appReturnUrl?: unknown };
+  const result = await payLessonNow(asCurrentUser(auth.user), z.uuid().parse((await ctx.params).id), typeof body.appReturnUrl === "string" ? body.appReturnUrl : undefined);
   if (!result.ok) return apiError(422, "rejected", result.error);
   const external = /^https?:\/\//.test(result.redirectTo);
-  return apiJson<BookingResponse>({ checkoutUrl: external ? result.redirectTo : null, lessonId: external ? null : (await ctx.params).id });
+  return apiJson<BookingResponse>({ checkoutUrl: external ? result.redirectTo : null, lessonId: external ? null : (await ctx.params).id, bookingId: null });
 }

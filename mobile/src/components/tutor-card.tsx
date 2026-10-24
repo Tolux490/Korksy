@@ -1,4 +1,5 @@
 import type { TutorCard } from '@korki/api-types';
+import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Image, Pressable, StyleSheet, View } from 'react-native';
@@ -23,6 +24,7 @@ export function HeartButton({ slug, saved, onChange, size = 22 }: { slug: string
   async function toggle() {
     const next = !on;
     setOn(next);
+    Haptics.selectionAsync().catch(() => {});
     try {
       await apiPut(`/api/v1/favorites/${slug}`, { saved: next });
       onChange?.(next);

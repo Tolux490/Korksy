@@ -2,6 +2,7 @@ import type { ApiErrorBody } from '@korki/api-types';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { readCache, setOffline, writeCache } from './cache';
 import { supabase } from './supabase';
 
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'https://korki-six.vercel.app').replace(/\/$/, '');
@@ -34,8 +35,10 @@ async function request<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: strin
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
+    setOffline(true);
     throw new ApiError(0, 'network', 'Brak połączenia z internetem.');
   }
+  setOffline(false);
   if (!res.ok) {
     const err = (await res.json().catch(() => null)) as ApiErrorBody | null;
     throw new ApiError(res.status, err?.error ?? 'error', err?.message ?? 'Coś poszło nie tak. Spróbuj ponownie.');
@@ -50,9 +53,12 @@ export const apiDelete = <T>(path: string, body: unknown) => request<T>('DELETE'
 
 export const errorMessage = (e: unknown) => (e instanceof Error ? e.message : 'Coś poszło nie tak. Spróbuj ponownie.');
 
-/** Dane z API, odświeżane przy każdym wejściu na ekran; reload() np. do przeciągnięcia w dół. */
+/**
+ * Dane z API, odświeżane przy każdym wejściu na ekran; reload() np. do przeciągnięcia w dół.
+ * Od razu pokazuje ostatnio pobraną wersję (także bez internetu), potem podmienia na świeżą.
+ */
 export function useApi<T>(path: string | null) {
-  const [data, setData] = useState<T | null>(null);
+  const [data, setData] = useState<T | null>(() => (path ? readCache<T>(path) : null));
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const current = useRef(path);
@@ -67,8 +73,12 @@ export function useApi<T>(path: string | null) {
       if (current.current !== path) return;
       setData(next);
       setError(null);
+      writeCache(path, next);
     } catch (e) {
-      if (current.current === path) setError(errorMessage(e));
+      if (current.current !== path) return;
+      setError(errorMessage(e));
+      // bez internetu: ostatnia zapisana wersja zamiast pustego ekranu
+      if (e instanceof ApiError && e.code === 'network') setData((d) => d ?? readCache<T>(path));
     }
   }, [path]);
 

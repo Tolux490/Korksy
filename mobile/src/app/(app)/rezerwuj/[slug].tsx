@@ -1,12 +1,13 @@
 import type { BookingResponse, LessonMode, SlotDay, StudentItem, TutorDetail } from '@korki/api-types';
+import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText, Button, Card, Chip, ErrorBox, Field, Loading, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { apiPost, errorMessage, useApi } from '@/lib/api';
+import { checkoutReturnUrl, payInApp } from '@/lib/checkout';
 import { dayOfMonth, lessonsCount, pln, shortDateTime, weekdayShort } from '@/lib/dates';
 
 type Kind = 'lesson' | 'series' | 'package4' | 'package8' | 'from_package';
@@ -108,12 +109,30 @@ function BookingForm({ tutor, students }: { tutor: TutorDetail; students: Studen
         useWallet: walletCovers && useWallet ? true : undefined,
         address: mode === 'at_student' ? address.trim() : undefined,
         notes: notes.trim() || undefined,
+        appReturnUrl: checkoutReturnUrl(),
       });
       if (res.checkoutUrl) {
-        // płatność w przeglądarce; po powrocie lekcja jest w zakładce Lekcje (potwierdzenie przychodzi z webhooka Stripe)
-        await WebBrowser.openBrowserAsync(res.checkoutUrl);
-        Alert.alert('Sprawdź lekcję', 'Jeśli płatność się udała, lekcja jest już w zakładce Lekcje. Termin trzymamy przez 30 minut.');
+        const outcome = await payInApp(res.checkoutUrl, res.bookingId);
+        if (outcome.status === 'cancelled') {
+          // nic nie pobrane, termin wolny: zostajemy w formularzu, można spróbować jeszcze raz
+          Alert.alert('Płatność przerwana', 'Nie pobraliśmy pieniędzy, termin jest znowu wolny.');
+          return;
+        }
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        Alert.alert(
+          outcome.status === 'confirmed' ? 'Lekcja zarezerwowana' : outcome.status === 'conflict' ? 'Termin zajęty' : 'Płatność w toku',
+          outcome.status === 'confirmed'
+            ? 'Zapłacone. Przypomnimy Ci o lekcji dzień wcześniej.'
+            : outcome.status === 'conflict'
+              ? 'Ktoś zajął ten termin w trakcie płatności. Pieniądze wracają w całości.'
+              : 'Bank jeszcze potwierdza płatność. Lekcja pojawi się w zakładce Lekcje za chwilę.',
+        );
+        if (outcome.lessonId && outcome.status === 'confirmed') {
+          router.replace({ pathname: '/lekcja/[id]', params: { id: outcome.lessonId } });
+          return;
+        }
       } else {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         Alert.alert('Zarezerwowano', effectiveKind === 'series' ? 'Lekcje są w zakładce Lekcje.' : 'Lekcja jest w zakładce Lekcje.');
       }
       router.replace('/');

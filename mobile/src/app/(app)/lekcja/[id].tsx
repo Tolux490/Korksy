@@ -1,6 +1,5 @@
 import type { ActionResponse, BookingResponse, LessonDetail } from '@korki/api-types';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Alert, Linking, StyleSheet, View } from 'react-native';
 
@@ -8,6 +7,7 @@ import { DisputeCard, RescheduleCard, RescheduleDecision, ReviewCard } from '@/c
 import { AppText, Badge, Button, Card, Chip, ErrorBox, Loading, Screen } from '@/components/ui';
 import { Radius, Spacing, useColors } from '@/constants/theme';
 import { apiPost, errorMessage, useApi } from '@/lib/api';
+import { checkoutReturnUrl, payInApp } from '@/lib/checkout';
 import { longDate, pln, shortDateTime } from '@/lib/dates';
 
 /** Lekcja: gdzie, z kim, co przerobić, notatka i akcje zależne od roli (te same zasady co na stronie). */
@@ -54,9 +54,10 @@ export default function LessonScreen() {
 
   const pay = () =>
     act('pay', async () => {
-      const res = await apiPost<BookingResponse>(`/api/v1/lessons/${l.id}/pay`);
-      if (res.checkoutUrl) await WebBrowser.openBrowserAsync(res.checkoutUrl);
-      return null;
+      const res = await apiPost<BookingResponse>(`/api/v1/lessons/${l.id}/pay`, { appReturnUrl: checkoutReturnUrl() });
+      if (!res.checkoutUrl) return null;
+      const outcome = await payInApp(res.checkoutUrl, null);
+      return outcome.status === 'confirmed' ? 'Zapłacone. Lekcja jest potwierdzona.' : outcome.status === 'cancelled' ? null : 'Płatność w toku, za chwilę zobaczysz potwierdzenie.';
     });
 
   const payWallet = () => act('wallet', async () => (await apiPost<ActionResponse>(`/api/v1/lessons/${l.id}/pay-wallet`)).message);

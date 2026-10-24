@@ -1,11 +1,11 @@
-import type { DayPlan } from '@korki/api-types';
+import type { DayPlan, TutorProfileData } from '@korki/api-types';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Radius, Spacing, useColors } from '@/constants/theme';
-import { apiGet } from '@/lib/api';
+import { apiGet, useApi } from '@/lib/api';
 import { addDays, dayOfMonth, lessonsCount, localToday, longDate, weekdayShort } from '@/lib/dates';
 
 import { DayTimeline } from './day-timeline';
@@ -77,6 +77,7 @@ export function TutorToday() {
           />
         }
       >
+        <ProfileChecklist />
         <View style={styles.header}>
           <Button size="sm" variant="outline" title="‹" accessibilityLabel="Poprzedni dzień" onPress={() => setDate(addDays(date, -1))} />
           <View style={styles.headerText}>
@@ -187,3 +188,25 @@ const styles = StyleSheet.create({
   otherRow: { flexDirection: 'row', justifyContent: 'space-between' },
   strike: { textDecorationLine: 'line-through' },
 });
+
+/** Nowy korepetytor: co jeszcze brakuje do publikacji profilu (znika, gdy profil jest widoczny w wyszukiwarce). */
+function ProfileChecklist() {
+  const c = useColors();
+  const { data } = useApi<TutorProfileData>('/api/v1/tutor/profile');
+  if (!data || data.status === 'active') return null;
+  return (
+    <Card style={{ borderColor: c.primary }}>
+      <AppText variant="heading">Dokończ profil, żeby rodzice Cię znaleźli</AppText>
+      {data.progress.missing.length > 0 ? (
+        data.progress.missing.map((m) => (
+          <AppText key={m} variant="small">
+            • {m}
+          </AppText>
+        ))
+      ) : (
+        <AppText variant="muted">Wszystko gotowe. Zostało opublikować profil.</AppText>
+      )}
+      <Button title={data.progress.missing.length ? 'Uzupełnij profil' : 'Opublikuj profil'} onPress={() => router.push('/profil')} />
+    </Card>
+  );
+}

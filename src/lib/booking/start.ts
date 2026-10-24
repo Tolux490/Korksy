@@ -13,6 +13,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { formatLessonTime } from "@/lib/time";
 import { toWarsaw } from "@/lib/warsaw-time";
 import { walletBalance } from "@/lib/wallet";
+import { isAppReturnUrl } from "./app-return";
 
 export type BookingKind = "single" | "trial" | "series" | "package4" | "package8" | "from_package";
 
@@ -31,9 +32,11 @@ export interface StartBookingInput {
   notes?: string;
   /** Zapłać saldem, jeśli wystarczy (pojedyncza lekcja i próbna). */
   useWallet?: boolean;
+  /** Aplikacja mobilna: po płatności Stripe wraca tu (korki://… albo exp://…), a nie na stronę www. */
+  appReturnUrl?: string;
 }
 
-export type StartBookingResult = { ok: true; redirectTo: string } | { ok: false; error: string };
+export type StartBookingResult = { ok: true; redirectTo: string; bookingId?: string } | { ok: false; error: string };
 
 const DB_ERRORS: Record<string, string> = {
   trial_already_used: "Lekcja próbna u tego korepetytora została już wykorzystana.",
@@ -76,6 +79,7 @@ export async function planSeries(tutorId: string, start: string, weeks: number, 
 export async function startBooking(user: CurrentUser, input: StartBookingInput): Promise<StartBookingResult> {
   const db = createAdminClient();
   const settings = await getSettings();
+  const appReturnUrl = isAppReturnUrl(input.appReturnUrl) ? input.appReturnUrl : undefined;
 
   const { data: offering } = await db
     .from("tutor_offerings")
@@ -138,6 +142,7 @@ export async function startBooking(user: CurrentUser, input: StartBookingInput):
       name: `Pakiet ${lessons} lekcji: ${description}`,
       detail: `1. lekcja: ${when} · ważny ${settings.package_validity_days} dni`,
       sessionMinutes: settings.checkout_session_minutes,
+      appReturnUrl,
       saveCard: false,
     });
   }
@@ -170,6 +175,7 @@ export async function startBooking(user: CurrentUser, input: StartBookingInput):
       name: upfront ? `Seria ${available.length} lekcji: ${description}` : `Lekcja 1 z ${available.length} (seria): ${description}`,
       detail: upfront ? `Co tydzień od ${when}` : `${when} · kolejne lekcje z zapisanej karty 72 h przed`,
       sessionMinutes: settings.checkout_session_minutes,
+      appReturnUrl,
       saveCard: !upfront,
     });
   }
@@ -221,8 +227,22 @@ export async function startBooking(user: CurrentUser, input: StartBookingInput):
     name: `Lekcja${type === "trial" ? " próbna" : ""}: ${description}`,
     detail: when,
     sessionMinutes: settings.checkout_session_minutes,
+    appReturnUrl,
     saveCard: false,
   });
+}
+
+/**
+ * Dokąd Stripe wraca po płatności: strona www (zalogowany w przeglądarce) albo, z aplikacji,
+ * /api/v1/checkout/return, który potwierdza płatność bez logowania i przekierowuje do aplikacji.
+ */
+function checkoutReturnUrls(appUrl: string, appReturnUrl: string | undefined, web: { success: string; cancel: string }) {
+  if (!appReturnUrl) return { success_url: `${appUrl}${web.success}`, cancel_url: `${appUrl}${web.cancel}` };
+  const back = `&r=${encodeURIComponent(appReturnUrl)}`;
+  return {
+    success_url: `${appUrl}/api/v1/checkout/return?session_id={CHECKOUT_SESSION_ID}${back}`,
+    cancel_url: `${appUrl}/api/v1/checkout/return?cancelled=1${back}`,
+  };
 }
 
 interface CheckoutArgs {
@@ -234,6 +254,7 @@ interface CheckoutArgs {
   sessionMinutes: number;
   /** Seria "co tydzień": zapis karty do obciążeń off-session (BLIK/P24 nie są wtedy oferowane). */
   saveCard: boolean;
+  appReturnUrl?: string;
 }
 
 /** Sesja Checkout; gdy Stripe zawiedzie, blokada nie ma sensu — zwalniamy termin od razu. */
@@ -266,14 +287,16 @@ async function checkoutOrRelease(user: CurrentUser, bookingId: string, a: Checko
         metadata: { booking_id: bookingId, lesson_ids: a.lessonIds.join(",").slice(0, 490) },
         // Stripe wymaga ≥ 30 min; +1 min zapasu. Blokada held trwa dłużej (settings.hold_minutes).
         expires_at: Math.floor(Date.now() / 1000) + a.sessionMinutes * 60 + 60,
-        success_url: `${appUrl}/rezerwacja/sukces?session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${appUrl}/rezerwacja/anulowano?rezerwacja=${bookingId}`,
+        ...checkoutReturnUrls(appUrl, a.appReturnUrl, {
+          success: `/rezerwacja/sukces?session_id={CHECKOUT_SESSION_ID}`,
+          cancel: `/rezerwacja/anulowano?rezerwacja=${bookingId}`,
+        }),
       },
       { idempotencyKey: `checkout_${bookingId}` },
     );
     await createAdminClient().from("payments").update({ stripe_checkout_session_id: session.id }).eq("id", a.paymentId);
     if (!session.url) throw new Error("Checkout bez URL");
-    return { ok: true, redirectTo: session.url };
+    return { ok: true, redirectTo: session.url, bookingId };
   } catch (e) {
     await createAdminClient().rpc("fail_booking_payment", { p_booking_id: bookingId, p_reason: "checkout_create_failed" });
     console.error("Stripe checkout:", e);
@@ -293,7 +316,7 @@ export async function payLessonWithWallet(user: CurrentUser, lessonId: string): 
 }
 
 /** "Opłać" jedną lekcję serii (brak zapisanej karty albo nieudane obciążenie). */
-export async function payLessonNow(user: CurrentUser, lessonId: string): Promise<StartBookingResult> {
+export async function payLessonNow(user: CurrentUser, lessonId: string, appReturnUrl?: string): Promise<StartBookingResult> {
   const db = createAdminClient();
   const { data: lesson } = await db
     .from("lessons")
@@ -330,8 +353,10 @@ export async function payLessonNow(user: CurrentUser, lessonId: string): Promise
       payment_intent_data: { transfer_group: `booking_${lesson.booking_id}`, metadata: { lesson_id: lessonId } },
       metadata: { kind: "series_lesson", lesson_id: lessonId, booking_id: lesson.booking_id },
       expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
-      success_url: `${appUrl}/rezerwacja/sukces?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${appUrl}/panel/lekcje/${lessonId}`,
+      ...checkoutReturnUrls(appUrl, isAppReturnUrl(appReturnUrl) ? appReturnUrl : undefined, {
+        success: `/rezerwacja/sukces?session_id={CHECKOUT_SESSION_ID}`,
+        cancel: `/panel/lekcje/${lessonId}`,
+      }),
     },
     { idempotencyKey: `checkout_lesson_${paymentId}` },
   );
