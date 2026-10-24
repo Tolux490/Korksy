@@ -90,7 +90,7 @@ export default async function AccountPage() {
       )}
 
       {categories.length > 0 && (
-        <section className="flex flex-col gap-3">
+        <section id="powiadomienia" className="flex scroll-mt-20 flex-col gap-3">
           <h2 className="font-medium">Powiadomienia</h2>
           <p className="text-muted-foreground text-sm">
             Co ma przychodzić e-mailem i w aplikacji na telefonie. E-maili o rezerwacjach i płatnościach nie da się wyłączyć: to potwierdzenia.

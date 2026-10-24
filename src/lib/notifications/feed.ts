@@ -24,6 +24,17 @@ function appPath(type: string, payload: Record<string, unknown>, isTutor: boolea
   return null;
 }
 
+/** Strona www dla tego samego powiadomienia (dzwonek w nagłówku strony). */
+function webPath(type: string, payload: Record<string, unknown>, isTutor: boolean): string | null {
+  if (type === "dispute_opened") return "/admin/spory";
+  if (str(payload.lesson_id)) return `/${isTutor ? "tutor" : "panel"}/lekcje/${str(payload.lesson_id)}`;
+  if (str(payload.conversation_id)) return `/wiadomosci/${str(payload.conversation_id)}`;
+  if (type === "payout_sent") return "/tutor/finanse";
+  if (type === "package_ending") return "/panel";
+  if (type === "verification_decision") return "/tutor/weryfikacja";
+  return null;
+}
+
 export async function notificationFeed(
   supabase: SupabaseClient<Database>,
   user: { id: string; role: string; fullName: string },
@@ -71,7 +82,17 @@ export async function notificationFeed(
     };
     const email = renderEmail(r.type, ctx);
     if (!email) return [];
-    return [{ id: r.id, type: r.type, title: email.subject, createdAt: r.scheduled_for, read: !!r.read_at, path: appPath(r.type, payload, isTutor) }];
+    return [
+      {
+        id: r.id,
+        type: r.type,
+        title: email.subject,
+        createdAt: r.scheduled_for,
+        read: !!r.read_at,
+        path: appPath(r.type, payload, isTutor),
+        webPath: webPath(r.type, payload, isTutor),
+      },
+    ];
   });
   return { items, unread: items.filter((n) => !n.read).length };
 }

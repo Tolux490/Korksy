@@ -138,6 +138,8 @@ export interface NotificationItem {
   read: boolean;
   /** ekran w aplikacji po stuknięciu (lekcja, rozmowa, zarobki...) */
   path: string | null;
+  /** ta sama rzecz na stronie www */
+  webPath: string | null;
 }
 
 export interface NotificationsData {

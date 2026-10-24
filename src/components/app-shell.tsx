@@ -1,6 +1,7 @@
 import { AccountMenu } from "@/components/account-menu";
 import { AppNav } from "@/components/app-nav";
 import { Logo } from "@/components/logo";
+import { NotificationBell } from "@/components/notification-bell";
 import type { CurrentUser } from "@/lib/auth";
 import { homePathFor, ROLE_LABELS } from "@/lib/roles";
 
@@ -15,7 +16,8 @@ export function AppShell({ user, children }: { user: CurrentUser; children: Reac
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-4 px-4">
           <Logo href={homePathFor(user.role)} />
           <AppNav role={user.role} variant="top" />
-          <div className="ml-auto flex items-center">
+          <div className="ml-auto flex items-center gap-1">
+            <NotificationBell user={user} />
             <AccountMenu name={user.fullName} email={user.email} role={user.role} roleLabel={ROLE_LABELS[user.role]} />
           </div>
         </div>

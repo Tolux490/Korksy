@@ -11,8 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatLessonTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { addDays, minutesToHhmm, mondayOf, toWarsaw, warsawToUtc } from "@/lib/warsaw-time";
-import { deleteExceptions } from "./actions";
-import { ExceptionForm } from "./exception-form";
+import { ExceptionsPanel } from "./exception-form";
 import { ExternalCalendars } from "./external-calendars";
 import { IcalCard } from "./ical-card";
 
@@ -211,12 +210,7 @@ export default async function TutorCalendarPage({ searchParams }: PageProps<"/tu
         })}
       </ul>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <ExceptionForm today={today} />
-        <UpcomingExceptions
-          exceptions={(exceptions ?? []).filter((e) => e.date >= today)}
-        />
-      </div>
+      <ExceptionsPanel today={today} exceptions={(exceptions ?? []).filter((e) => e.date >= today)} />
 
       <ExternalCalendars
         calendars={(calendars ?? []).map((c) => ({
@@ -230,63 +224,5 @@ export default async function TutorCalendarPage({ searchParams }: PageProps<"/tu
 
       {tutor && <IcalCard url={`${publicEnv().NEXT_PUBLIC_APP_URL}/api/ical/${tutor.ical_token}.ics`} />}
     </div>
-  );
-}
-
-type ExceptionRow = { id: string; date: string; type: "blocked" | "extra"; start_time: string | null; end_time: string | null };
-
-/** Nadchodzące wyjątki; kolejne dni urlopu łączymy w jeden wpis "urlop 1–7 lis". */
-function UpcomingExceptions({ exceptions }: { exceptions: ExceptionRow[] }) {
-  const items: { ids: string[]; label: string; kind: string }[] = [];
-  for (const e of exceptions) {
-    const last = items.at(-1);
-    if (e.type === "blocked" && !e.start_time) {
-      if (last?.kind === "urlop" && last.label.endsWith(`|${addDays(e.date, -1)}`)) {
-        last.ids.push(e.id);
-        last.label = `${last.label.split("|")[0]}|${e.date}`;
-        continue;
-      }
-      items.push({ ids: [e.id], label: `${e.date}|${e.date}`, kind: "urlop" });
-    } else {
-      items.push({
-        ids: [e.id],
-        label: `${fmt(e.date, shortFormat)}, ${e.start_time?.slice(0, 5)}–${e.end_time?.slice(0, 5)}`,
-        kind: e.type === "blocked" ? "blokada" : "dodatkowe godziny",
-      });
-    }
-  }
-
-  return (
-    <section className="flex flex-col gap-3 rounded-xl border p-4">
-      <h2 className="font-medium">Nadchodzące zmiany</h2>
-      {items.length === 0 ? (
-        <p className="text-muted-foreground text-sm">Brak urlopów i zmian w grafiku.</p>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {items.map((item) => {
-            const [from, to] = item.label.split("|");
-            const label =
-              item.kind === "urlop"
-                ? from === to
-                  ? fmt(from, shortFormat)
-                  : `${fmt(from, shortFormat)} – ${fmt(to, shortFormat)}`
-                : item.label;
-            return (
-              <li key={item.ids[0]} className="flex items-center justify-between gap-2 text-sm">
-                <span>
-                  <span className="text-muted-foreground">{item.kind}:</span> {label}
-                </span>
-                <form action={deleteExceptions}>
-                  <input type="hidden" name="ids" value={item.ids.join(",")} />
-                  <button type="submit" className="text-muted-foreground hover:text-destructive text-xs underline">
-                    usuń
-                  </button>
-                </form>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </section>
   );
 }

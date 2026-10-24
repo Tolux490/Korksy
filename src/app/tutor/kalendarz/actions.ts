@@ -3,64 +3,30 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { StepState } from "@/app/onboarding/tutor/actions";
-import { todayInWarsaw } from "@/lib/availability";
 import { normalizeCalendarUrl } from "@/lib/calendar-parse";
 import { syncCalendar, syncCalendars } from "@/lib/calendar-sync";
 import { requireRole } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { exceptionSchema, MAX_VACATION_DAYS } from "@/lib/tutor-forms";
-import { addDays } from "@/lib/warsaw-time";
+import { addException as addExceptionRows, replaceException } from "@/lib/schedule-exceptions";
 
 export async function addException(_prev: StepState, formData: FormData): Promise<StepState> {
   const user = await requireRole(["tutor"]);
-  const parsed = exceptionSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { error: parsed.error.issues[0].message };
-  const x = parsed.data;
-  const today = todayInWarsaw();
-
-  let rows: { tutor_id: string; date: string; type: "blocked" | "extra"; start_time: string | null; end_time: string | null }[];
-  if (x.kind === "urlop") {
-    if (x.to < x.from) return { error: "Koniec urlopu musi być po początku." };
-    if (x.from < today) return { error: "Urlop nie może zaczynać się w przeszłości." };
-    const dates: string[] = [];
-    for (let d = x.from; d <= x.to; d = addDays(d, 1)) dates.push(d);
-    if (dates.length > MAX_VACATION_DAYS) return { error: `Urlop może trwać najwyżej ${MAX_VACATION_DAYS} dni naraz.` };
-    rows = dates.map((d) => ({ tutor_id: user.id, date: d, type: "blocked", start_time: null, end_time: null }));
-  } else {
-    if (x.end <= x.start) return { error: "Koniec musi być po początku." };
-    if (x.date < today) return { error: "Data nie może być w przeszłości." };
-    rows = [
-      {
-        tutor_id: user.id,
-        date: x.date,
-        type: x.kind === "blokada" ? "blocked" : "extra",
-        start_time: x.start,
-        end_time: x.end,
-      },
-    ];
-  }
-
-  const supabase = await createClient();
-  if (x.kind === "urlop") {
-    // dni już zablokowanych w całości pomijamy (unikalny indeks częściowy w bazie)
-    const { data: existing } = await supabase
-      .from("availability_exceptions")
-      .select("date")
-      .eq("tutor_id", user.id)
-      .eq("type", "blocked")
-      .is("start_time", null)
-      .gte("date", x.from)
-      .lte("date", x.to);
-    const taken = new Set((existing ?? []).map((e) => e.date));
-    rows = rows.filter((r) => !taken.has(r.date));
-    if (rows.length === 0) return { message: "Te dni są już oznaczone jako urlop." };
-  }
-  const { error } = await supabase.from("availability_exceptions").insert(rows);
-  if (error) return { error: "Nie udało się zapisać. Spróbuj ponownie." };
-
+  const result = await addExceptionRows(await createClient(), user.id, Object.fromEntries(formData));
+  if ("error" in result) return { error: result.error };
   revalidatePath("/tutor/kalendarz");
-  return { message: x.kind === "urlop" ? `Dodano urlop (${rows.length} dni).` : "Zapisano." };
+  return result;
+}
+
+/** Zmiana urlopu / blokady / dodatkowych godzin (pole ids: wszystkie dni tej pozycji). */
+export async function updateException(_prev: StepState, formData: FormData): Promise<StepState> {
+  const user = await requireRole(["tutor"]);
+  const ids = z.array(z.uuid()).min(1).max(100).safeParse(String(formData.get("ids") ?? "").split(","));
+  if (!ids.success) return { error: "Nie znaleziono tej zmiany w grafiku." };
+  const result = await replaceException(await createClient(), user.id, ids.data, Object.fromEntries(formData));
+  if ("error" in result) return { error: result.error };
+  revalidatePath("/tutor/kalendarz");
+  return result;
 }
 
 export async function deleteExceptions(formData: FormData) {
