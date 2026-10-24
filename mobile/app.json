@@ -46,7 +46,8 @@
         "expo-image-picker",
         {
           "photosPermission": "Korki potrzebuje dostępu do zdjęć, żeby wysłać zdjęcie notatek lub zadania w wiadomości.",
-          "cameraPermission": "Korki potrzebuje aparatu, żeby zrobić zdjęcie notatek lub zadania i wysłać je w wiadomości."
+          "cameraPermission": "Korki potrzebuje aparatu, żeby zrobić zdjęcie notatek lub zadania i wysłać je w wiadomości.",
+          "microphonePermission": false
         }
       ],
       [

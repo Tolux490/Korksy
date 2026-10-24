@@ -5,6 +5,8 @@ import { useState } from 'react';
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { permissionDenied } from '@/lib/permissions';
+
 export interface ViewerImage {
   url: string;
   name: string;
@@ -24,7 +26,7 @@ export function ImageViewer({ image, onClose }: { image: ViewerImage | null; onC
     try {
       const permission = await requestPermissionsAsync(true, ['photo']);
       if (!permission.granted) {
-        Alert.alert('Brak dostępu', 'Zezwól aplikacji na dodawanie zdjęć w Ustawieniach telefonu.');
+        permissionDenied('dodawanie zdjęć do aplikacji Zdjęcia');
         return;
       }
       const folder = new Directory(Paths.cache, `zdjecia-${Date.now()}`);

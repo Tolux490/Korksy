@@ -1,9 +1,12 @@
 import type { NotificationSettingsData } from '@korki/api-types';
-import { Alert, StyleSheet, Switch, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Alert, Linking, StyleSheet, Switch, View } from 'react-native';
 
-import { AppText, Card, ErrorBox, Loading, Screen } from '@/components/ui';
+import { AppText, Button, Card, ErrorBox, Loading, Screen } from '@/components/ui';
 import { Spacing, useColors } from '@/constants/theme';
 import { apiPut, errorMessage, useApi } from '@/lib/api';
+import { pushStatus, registerForPush, type PushStatus } from '@/lib/push';
 
 type Category = NotificationSettingsData['categories'][number];
 
@@ -11,6 +14,13 @@ type Category = NotificationSettingsData['categories'][number];
 export default function NotificationSettingsScreen() {
   const c = useColors();
   const { data, error, reload, setData } = useApi<NotificationSettingsData>('/api/v1/me/notifications');
+  const [phone, setPhone] = useState<PushStatus | null>(null);
+  // po powrocie z ustawień telefonu stan mógł się zmienić
+  useFocusEffect(
+    useCallback(() => {
+      void pushStatus().then(setPhone);
+    }, []),
+  );
   if (error && !data) return <Screen><ErrorBox message={error} onRetry={reload} /></Screen>;
   if (!data) return <Loading />;
 
@@ -30,6 +40,17 @@ export default function NotificationSettingsScreen() {
 
   return (
     <Screen>
+      {(phone === 'denied' || phone === 'undetermined') && (
+        <Card style={{ borderColor: c.destructive }}>
+          <AppText variant="heading">Powiadomienia w telefonie są wyłączone</AppText>
+          <AppText variant="muted">Bez nich nie dowiesz się od razu o wiadomości, rezerwacji ani odwołanej lekcji.</AppText>
+          {phone === 'undetermined' ? (
+            <Button title="Włącz powiadomienia" onPress={async () => setPhone(await registerForPush({ fromSettings: true }))} />
+          ) : (
+            <Button title="Otwórz ustawienia telefonu" onPress={() => void Linking.openSettings()} />
+          )}
+        </Card>
+      )}
       <AppText variant="muted">
         Powiadomienia w telefonie możesz też wyłączyć całkiem w ustawieniach telefonu. E-maili o rezerwacjach i płatnościach nie da się wyłączyć: to potwierdzenia.
       </AppText>

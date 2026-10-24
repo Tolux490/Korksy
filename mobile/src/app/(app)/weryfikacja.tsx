@@ -7,6 +7,7 @@ import { Alert, View } from 'react-native';
 import { AppText, Badge, Button, Card, ErrorBox, Loading, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { apiPost, errorMessage, useApi } from '@/lib/api';
+import { permissionDenied } from '@/lib/permissions';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 
@@ -51,7 +52,7 @@ export default function VerificationScreen() {
 
   async function fromCamera() {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
-    if (!permission.granted) return Alert.alert('Brak dostępu', 'Zezwól aplikacji na dostęp do aparatu w Ustawieniach telefonu.');
+    if (!permission.granted) return permissionDenied('aparat');
     const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.9 });
     if (!result.canceled) await upload({ uri: result.assets[0].uri, name: 'dokument.jpg', type: 'image/jpeg' });
   }

@@ -2,6 +2,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 
 import { ApiError, apiPost } from './api';
+import { PermissionError } from './permissions';
 import { supabase } from './supabase';
 
 /** Te same zasady co na serwerze (src/lib/chat.ts): typy, 10 MB, najwyżej 3 pliki w wiadomości. */
@@ -41,7 +42,7 @@ const typeOf = (name: string, mime?: string | null) => {
 export async function pickPhotos(source: 'camera' | 'library', limit: number): Promise<LocalFile[]> {
   if (source === 'camera') {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
-    if (!permission.granted) throw new ApiError(0, 'permission', 'Zezwól aplikacji na dostęp do aparatu w Ustawieniach telefonu.');
+    if (!permission.granted) throw new PermissionError('aparat');
   }
   const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.9 };
   const result =

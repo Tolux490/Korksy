@@ -23,6 +23,7 @@ import { AppText, Button, Chip, ErrorBox, Loading } from '@/components/ui';
 import { Radius, Spacing, useColors } from '@/constants/theme';
 import { apiGet, apiPost, errorMessage } from '@/lib/api';
 import { type LocalFile, MAX_FILES, pickDocuments, pickPhotos, type UploadedFile, uploadFile } from '@/lib/attachments';
+import { PermissionError, permissionDenied } from '@/lib/permissions';
 import { useSession } from '@/lib/session';
 import { isoToLocal, shortDateTime } from '@/lib/dates';
 
@@ -96,7 +97,8 @@ export default function ConversationScreen() {
         setFiles((current) => [...current, uploaded].slice(0, MAX_FILES));
       }
     } catch (e) {
-      setNotice(errorMessage(e));
+      if (e instanceof PermissionError) permissionDenied(e.what);
+      else setNotice(errorMessage(e));
     } finally {
       setUploading(false);
     }
