@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aboutSchema, offeringSchema, ruleSchema } from "./tutor-forms";
+import { aboutSchema, offeringSchema, offeringUpdateSchema, ruleSchema } from "./tutor-forms";
 
 const bio = "Uczę matematyki od dziesięciu lat. Przygotowuję do egzaminu ósmoklasisty i matury, tłumaczę spokojnie i na przykładach. Po każdej lekcji uczeń dostaje krótką notatkę i zadania.";
 
@@ -14,6 +14,13 @@ describe("formularze korepetytora", () => {
     const ok = offeringSchema.safeParse({ subjectId: 1, levels: ["liceum"], modes: ["online"], price45: "", price60: "79,50", price90: "", package4: 5, package8: 10 });
     expect(ok.success && ok.data.price60).toBe(7950);
     expect(offeringSchema.safeParse({ subjectId: 1, levels: ["liceum"], modes: ["online"], price45: "", price60: "", price90: "", package4: 0, package8: 0 }).success).toBe(false);
+  });
+
+  it("zmiana przedmiotu: bez subjectId, nadal wymaga choć jednej ceny", () => {
+    const ok = offeringUpdateSchema.safeParse({ levels: ["liceum"], modes: ["online"], price45: "", price60: "85", price90: "", package4: 5, package8: 10 });
+    expect(ok.success && ok.data.price60).toBe(8500);
+    expect(ok.success && "subjectId" in ok.data).toBe(false);
+    expect(offeringUpdateSchema.safeParse({ levels: ["liceum"], modes: ["online"], price45: "", price60: "", price90: "", package4: 0, package8: 0 }).success).toBe(false);
   });
 
   it("przedział godzin: koniec po początku", () => {

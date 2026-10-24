@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
     package4_discount_pct: o.package4,
     package8_discount_pct: o.package8,
   });
-  if (error?.code === "23505") return apiError(422, "rejected", "Ten przedmiot jest już na liście. Usuń go, żeby zmienić ceny.");
+  if (error?.code === "23505") return apiError(422, "rejected", "Ten przedmiot jest już na liście. Zmień go tam.");
   if (error) return apiError(422, "rejected", "Nie udało się dodać przedmiotu.");
   return apiJson({ message: "Dodano przedmiot." });
 }

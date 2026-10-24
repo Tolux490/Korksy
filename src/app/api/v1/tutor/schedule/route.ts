@@ -97,6 +97,28 @@ export async function POST(request: NextRequest) {
   return apiJson({ message: x.kind === "urlop" ? `Dodano urlop (${rows.length} dni).` : "Zapisano." });
 }
 
+const updateRuleSchema = z.object({ ruleId: z.uuid(), weekday: z.number(), start: z.string(), end: z.string() });
+
+/** PUT /api/v1/tutor/schedule {ruleId, weekday, start, end} — zmiana przedziału godzin pracy (bez nachodzenia na inne). */
+export async function PUT(request: NextRequest) {
+  const auth = await apiAuth(request, ["tutor"]);
+  if (!("user" in auth)) return auth;
+  const body = await apiBody(request, updateRuleSchema);
+  if (isResponse(body)) return body;
+  const fail = (message: string) => apiError(422, "rejected", message);
+  const parsed = ruleSchema.safeParse(body);
+  if (!parsed.success) return fail(parsed.error.issues[0].message);
+  const { data: rules } = await auth.supabase.from("availability_rules").select("id, weekday, start_time, end_time").eq("tutor_id", auth.user.id);
+  if (!rules?.some((r) => r.id === body.ruleId)) return apiError(404, "not_found", "Nie znaleziono przedziału.");
+  if (overlapsExisting(rules.filter((r) => r.id !== body.ruleId), parsed.data)) return fail("Ten przedział nachodzi na inny w tym samym dniu.");
+  const { error } = await auth.supabase
+    .from("availability_rules")
+    .update({ weekday: parsed.data.weekday, start_time: parsed.data.start, end_time: parsed.data.end })
+    .eq("id", body.ruleId)
+    .eq("tutor_id", auth.user.id);
+  return error ? fail("Nie udało się zapisać zmian.") : apiJson({ message: "Zapisano godziny pracy." });
+}
+
 const deleteSchema = z.object({ ruleId: z.uuid().optional(), exceptionIds: z.array(z.uuid()).max(100).optional() });
 
 /** DELETE /api/v1/tutor/schedule {ruleId} albo {exceptionIds} — usunięcie (RLS: tylko własne). */

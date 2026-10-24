@@ -37,23 +37,26 @@ export const noContact = (label: string) =>
       }
     });
 
-export const offeringSchema = z
-  .object({
-    subjectId: z.coerce.number().int().positive({ error: "Wybierz przedmiot." }),
-    levels: z.array(z.enum(LEVEL_VALUES)).min(1, { error: "Zaznacz co najmniej jeden poziom." }),
-    modes: z
-      .array(z.enum(["online", "at_tutor", "at_student"]))
-      .min(1, { error: "Zaznacz co najmniej jedną formę zajęć." }),
-    price45: zlotyToGrosze,
-    price60: zlotyToGrosze,
-    price90: zlotyToGrosze,
-    package4: z.coerce.number().int().min(0).max(50),
-    package8: z.coerce.number().int().min(0).max(50),
-  })
-  .refine((o) => o.price45 ?? o.price60 ?? o.price90, {
-    error: "Podaj cenę dla co najmniej jednej długości lekcji.",
-    path: ["price60"],
-  });
+const offeringFields = z.object({
+  subjectId: z.coerce.number().int().positive({ error: "Wybierz przedmiot." }),
+  levels: z.array(z.enum(LEVEL_VALUES)).min(1, { error: "Zaznacz co najmniej jeden poziom." }),
+  modes: z
+    .array(z.enum(["online", "at_tutor", "at_student"]))
+    .min(1, { error: "Zaznacz co najmniej jedną formę zajęć." }),
+  price45: zlotyToGrosze,
+  price60: zlotyToGrosze,
+  price90: zlotyToGrosze,
+  package4: z.coerce.number().int().min(0).max(50),
+  package8: z.coerce.number().int().min(0).max(50),
+});
+
+const hasPrice = (o: { price45: number | null; price60: number | null; price90: number | null }) => o.price45 ?? o.price60 ?? o.price90;
+const NO_PRICE = { error: "Podaj cenę dla co najmniej jednej długości lekcji.", path: ["price60"] };
+
+export const offeringSchema = offeringFields.refine(hasPrice, NO_PRICE);
+
+/** Zmiana przedmiotu w ofercie: wszystko poza samym przedmiotem (ten zostaje). */
+export const offeringUpdateSchema = offeringFields.omit({ subjectId: true }).refine(hasPrice, NO_PRICE);
 
 export const locationSchema = z.object({
   address: z.string().trim().max(200),

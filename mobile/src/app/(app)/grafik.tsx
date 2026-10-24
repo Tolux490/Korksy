@@ -71,13 +71,34 @@ export default function ScheduleScreen() {
   );
 }
 
+/** Godziny pracy: stuknięcie w przedział wpisuje go do formularza i pozwala zmienić dzień i godziny albo go usunąć. */
 function RulesCard({ rules, onChange }: { rules: ScheduleData['rules']; onChange: () => void }) {
+  const [editing, setEditing] = useState<ScheduleData['rules'][number] | null>(null);
   const [weekday, setWeekday] = useState(1);
   const [start, setStart] = useState('16:00');
   const [end, setEnd] = useState('20:00');
+
+  const edit = (r: ScheduleData['rules'][number]) => {
+    setEditing(r);
+    setWeekday(r.weekday);
+    setStart(r.start);
+    setEnd(r.end);
+  };
+  const reset = () => {
+    setEditing(null);
+    setStart('16:00');
+    setEnd('20:00');
+  };
+  const done = () => {
+    reset();
+    onChange();
+  };
+  const [from, to] = [parseTime(start), parseTime(end)];
+
   return (
     <Card>
       <AppText variant="heading">Godziny pracy (co tydzień)</AppText>
+      {rules.length > 0 && <AppText variant="muted">Stuknij godziny, żeby je zmienić.</AppText>}
       {WEEKDAYS.map((name, i) => {
         const day = rules.filter((r) => r.weekday === i + 1);
         if (!day.length) return null;
@@ -88,23 +109,14 @@ function RulesCard({ rules, onChange }: { rules: ScheduleData['rules']; onChange
             </AppText>
             <View style={styles.wrap}>
               {day.map((r) => (
-                <Chip
-                  key={r.id}
-                  label={`${r.start}–${r.end}  ✕`}
-                  onPress={() =>
-                    Alert.alert('Usunąć przedział?', `${name}, ${r.start}–${r.end}`, [
-                      { text: 'Anuluj', style: 'cancel' },
-                      { text: 'Usuń', style: 'destructive', onPress: () => send(() => apiDelete('/api/v1/tutor/schedule', { ruleId: r.id }), onChange) },
-                    ])
-                  }
-                />
+                <Chip key={r.id} label={`${r.start}–${r.end}`} selected={editing?.id === r.id} onPress={() => edit(r)} />
               ))}
             </View>
           </View>
         );
       })}
       {rules.length === 0 && <AppText variant="muted">Dodaj godziny, w których przyjmujesz lekcje.</AppText>}
-      <AppText variant="label">Dodaj przedział</AppText>
+      <AppText variant="label">{editing ? `Zmień: ${WEEKDAYS[editing.weekday - 1]}, ${editing.start}–${editing.end}` : 'Dodaj przedział'}</AppText>
       <View style={styles.wrap}>
         {WEEKDAYS.map((name, i) => (
           <Chip key={name} label={name.slice(0, 3)} selected={weekday === i + 1} onPress={() => setWeekday(i + 1)} />
@@ -118,11 +130,32 @@ function RulesCard({ rules, onChange }: { rules: ScheduleData['rules']; onChange
           <TimeField label="Do" value={end} onChange={setEnd} />
         </View>
       </View>
-      <Button
-        title="Dodaj godziny"
-        disabled={!parseTime(start) || !parseTime(end)}
-        onPress={() => send(() => apiPost('/api/v1/tutor/schedule', { add: 'rule', weekday, start: parseTime(start), end: parseTime(end) }), onChange)}
-      />
+      {editing ? (
+        <>
+          <Button
+            title="Zapisz zmiany"
+            disabled={!from || !to}
+            onPress={() => send(() => apiPut('/api/v1/tutor/schedule', { ruleId: editing.id, weekday, start: from, end: to }), done)}
+          />
+          <Button
+            variant="ghost"
+            title="Usuń ten przedział"
+            onPress={() =>
+              Alert.alert('Usunąć przedział?', `${WEEKDAYS[editing.weekday - 1]}, ${editing.start}–${editing.end}`, [
+                { text: 'Anuluj', style: 'cancel' },
+                { text: 'Usuń', style: 'destructive', onPress: () => send(() => apiDelete('/api/v1/tutor/schedule', { ruleId: editing.id }), done) },
+              ])
+            }
+          />
+          <Button variant="ghost" title="Anuluj" onPress={reset} />
+        </>
+      ) : (
+        <Button
+          title="Dodaj godziny"
+          disabled={!from || !to}
+          onPress={() => send(() => apiPost('/api/v1/tutor/schedule', { add: 'rule', weekday, start: from, end: to }), onChange)}
+        />
+      )}
     </Card>
   );
 }
