@@ -1,5 +1,5 @@
 import type { DayPlan } from '@korki/api-types';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,6 +16,14 @@ import { AppText, Button, Card } from './ui';
 export function TutorToday() {
   const c = useColors();
   const [date, setDate] = useState(localToday);
+  // dzień wybrany w widoku tygodnia (t: żeby ten sam dzień wybrany drugi raz też zadziałał)
+  const picked = useLocalSearchParams<{ dzien?: string; t?: string }>();
+  const [pickedKey, setPickedKey] = useState('');
+  const key = `${picked.dzien ?? ''}|${picked.t ?? ''}`;
+  if (picked.dzien && key !== pickedKey) {
+    setPickedKey(key);
+    setDate(picked.dzien);
+  }
   const [plan, setPlan] = useState<DayPlan | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);

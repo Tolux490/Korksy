@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Icon } from '@/components/icon';
 import { AppText, Badge, Button, Card, ErrorBox, Loading, Screen } from '@/components/ui';
 import { Spacing, useColors } from '@/constants/theme';
 import { useApi } from '@/lib/api';
@@ -42,30 +43,42 @@ export default function WeekScreen() {
       </View>
 
       {data.days.map((d) => (
-        <Card key={d.date} style={d.date === today ? { borderColor: c.primary } : undefined}>
-          <AppText style={{ fontWeight: '600' }}>
-            {longDate(d.date)}
-            {d.date === today ? '  · dziś' : ''}
-          </AppText>
-          {d.lessons.length === 0 && <AppText variant="muted">Brak lekcji</AppText>}
-          {d.lessons.map((l) => (
-            <Pressable
-              key={l.id}
-              onPress={() => router.push({ pathname: '/lekcja/[id]', params: { id: l.id } })}
-              style={({ pressed }) => [styles.lesson, { backgroundColor: c.muted, opacity: pressed ? 0.7 : 1 }]}
-            >
-              <View style={{ flex: 1 }}>
-                <AppText variant="small" style={{ fontWeight: '600' }}>
-                  {l.start}–{l.end} · {l.studentName}
-                </AppText>
-                <AppText variant="muted">
-                  {l.subject} · {l.mode === 'online' ? 'online' : l.mode === 'at_tutor' ? 'u Ciebie' : 'u ucznia'}
-                </AppText>
-              </View>
-              <Badge label={l.statusLabel} tone={l.statusTone} />
-            </Pressable>
-          ))}
-        </Card>
+        // stuknięcie w dzień: plan tego dnia (oś czasu na zakładce Dziś)
+        <Pressable
+          key={d.date}
+          accessibilityRole="button"
+          accessibilityLabel={`Plan dnia: ${longDate(d.date)}`}
+          onPress={() => router.dismissTo({ pathname: '/', params: { dzien: d.date, t: String(Date.now()) } })}
+          style={({ pressed }) => pressed && { opacity: 0.7 }}
+        >
+          <Card style={d.date === today ? { borderColor: c.primary } : undefined}>
+            <View style={styles.dayHeader}>
+              <AppText style={{ fontWeight: '600', flex: 1 }}>
+                {longDate(d.date)}
+                {d.date === today ? '  · dziś' : ''}
+              </AppText>
+              <Icon name={{ ios: 'chevron.right', md: 'chevron_right' }} size={14} color={c.textMuted} />
+            </View>
+            {d.lessons.length === 0 && <AppText variant="muted">Brak lekcji</AppText>}
+            {d.lessons.map((l) => (
+              <Pressable
+                key={l.id}
+                onPress={() => router.push({ pathname: '/lekcja/[id]', params: { id: l.id } })}
+                style={({ pressed }) => [styles.lesson, { backgroundColor: c.muted, opacity: pressed ? 0.7 : 1 }]}
+              >
+                <View style={{ flex: 1 }}>
+                  <AppText variant="small" style={{ fontWeight: '600' }}>
+                    {l.start}–{l.end} · {l.studentName}
+                  </AppText>
+                  <AppText variant="muted">
+                    {l.subject} · {l.mode === 'online' ? 'online' : l.mode === 'at_tutor' ? 'u Ciebie' : 'u ucznia'}
+                  </AppText>
+                </View>
+                <Badge label={l.statusLabel} tone={l.statusTone} />
+              </Pressable>
+            ))}
+          </Card>
+        </Pressable>
       ))}
     </Screen>
   );
@@ -73,5 +86,6 @@ export default function WeekScreen() {
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  dayHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   lesson: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, borderRadius: 10, padding: Spacing.md },
 });
