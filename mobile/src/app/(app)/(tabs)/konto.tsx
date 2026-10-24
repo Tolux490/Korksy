@@ -1,4 +1,4 @@
-import type { TutorProfileData } from '@korki/api-types';
+import type { NotificationsData, TutorProfileData } from '@korki/api-types';
 import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -20,6 +20,7 @@ const ROLE_LABELS: Record<string, string> = {
   admin: 'Administrator',
 };
 
+const FAVORITES: MenuItem = { icon: { ios: 'heart', md: 'favorite_border' }, title: 'Ulubieni', href: '/ulubieni' };
 const PAYMENTS: MenuItem = { icon: { ios: 'creditcard', md: 'credit_card' }, title: 'Płatności i saldo', href: '/platnosci' };
 
 /** Konto jako menu: nagłówek ze zdjęciem (edycja profilu), sekcje z ikonami, wylogowanie, wersja aplikacji. */
@@ -30,6 +31,7 @@ export default function AccountScreen() {
   const role = user?.role;
   const { data: me } = useApi<{ fullName: string }>('/api/v1/me/profile');
   const { data: tutor } = useApi<TutorProfileData>(role === 'tutor' ? '/api/v1/tutor/profile' : null);
+  const { data: notifications } = useApi<NotificationsData>(role === 'admin' ? null : '/api/v1/notifications');
 
   const mine: MenuItem[] =
     role === 'tutor'
@@ -46,9 +48,9 @@ export default function AccountScreen() {
           { icon: { ios: 'checkmark.shield', md: 'verified_user' }, title: 'Weryfikacja', href: '/weryfikacja' },
         ]
       : role === 'parent'
-        ? [{ icon: { ios: 'figure.and.child.holdinghands', md: 'family_restroom' }, title: 'Dzieci', href: '/dzieci' }, PAYMENTS]
+        ? [FAVORITES, { icon: { ios: 'figure.and.child.holdinghands', md: 'family_restroom' }, title: 'Dzieci', href: '/dzieci' }, PAYMENTS]
         : role === 'adult_student'
-          ? [PAYMENTS]
+          ? [FAVORITES, PAYMENTS]
           : [];
 
   // Stripe i plan Pro zostają na stronie (formularz Stripe; subskrypcji nie sprzedajemy w aplikacji)
@@ -62,6 +64,7 @@ export default function AccountScreen() {
 
   const settings: MenuItem[] = [
     { icon: { ios: 'person.text.rectangle', md: 'badge' }, title: 'Dane i hasło', href: '/dane' },
+    { icon: { ios: 'bell', md: 'notifications' }, title: 'Powiadomienia', href: '/ustawienia-powiadomien' },
     { icon: { ios: 'paintpalette', md: 'palette' }, title: 'Wygląd', value: THEME_LABELS[mode], href: '/wyglad' },
     ...(role !== 'admin' ? [{ icon: { ios: 'calendar.badge.plus', md: 'event_available' }, title: 'Kalendarz w telefonie', href: '/kalendarz' } as MenuItem] : []),
     { icon: { ios: 'lock.shield', md: 'shield_person' }, title: 'Twoje dane i konto', href: '/prywatnosc' },
@@ -74,7 +77,12 @@ export default function AccountScreen() {
 
   return (
     <Screen edges={['top']}>
-      <AppText variant="title">Konto</AppText>
+      <View style={styles.titleRow}>
+        <AppText variant="title" style={{ flex: 1 }}>
+          Konto
+        </AppText>
+        {role !== 'admin' && <Bell unread={notifications?.unread ?? 0} />}
+      </View>
       <ProfileHeader
         name={me?.fullName ?? user?.fullName ?? ''}
         subtitle={role === 'tutor' ? tutorStatus(tutor) : role ? ROLE_LABELS[role] : ''}
@@ -94,6 +102,27 @@ export default function AccountScreen() {
         Wersja {Constants.expoConfig?.version ?? '1.0.0'}
       </AppText>
     </Screen>
+  );
+}
+
+/** Dzwonek jak w Fiverrze: lista powiadomień, czerwona kropka z liczbą nieprzeczytanych. */
+function Bell({ unread }: { unread: number }) {
+  const c = useColors();
+  return (
+    <Pressable
+      onPress={() => router.push('/powiadomienia')}
+      accessibilityRole="button"
+      accessibilityLabel={unread ? `Powiadomienia, nowe: ${unread}` : 'Powiadomienia'}
+      hitSlop={8}
+      style={({ pressed }) => [styles.bell, { backgroundColor: c.muted }, pressed && { opacity: 0.7 }]}
+    >
+      <Icon name={{ ios: 'bell', md: 'notifications' }} size={20} color={c.text} />
+      {unread > 0 && (
+        <View style={[styles.badge, { backgroundColor: c.destructive }]}>
+          <AppText style={styles.badgeText}>{unread > 9 ? '9+' : unread}</AppText>
+        </View>
+      )}
+    </Pressable>
   );
 }
 
@@ -159,6 +188,10 @@ function ProfileHeader({
 }
 
 const styles = StyleSheet.create({
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  bell: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { color: '#fff', fontSize: 11, fontWeight: '700', lineHeight: 14 },
   header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, padding: Spacing.lg, borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.lg },
   avatar: { width: 64, height: 64, borderRadius: 32 },
   edit: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },

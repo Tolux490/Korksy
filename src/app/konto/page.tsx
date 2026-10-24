@@ -11,17 +11,22 @@ import { ROLE_LABELS, USER_ROLES, type UserRole } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/time";
 import { AccountForm } from "./account-form";
-import { deleteMyAccount } from "./actions";
+import { deleteMyAccount, updateNotificationPrefs } from "./actions";
+import { CATEGORIES, parsePrefs } from "@/lib/notifications/categories";
 import { PasswordForm } from "./haslo/password-form";
 
 export const metadata: Metadata = { title: "Moje konto" };
 
 const SHORTCUTS: Partial<Record<UserRole, { href: string; title: string; description: string }[]>> = {
   parent: [
+    { href: "/panel/ulubieni", title: "Ulubieni", description: "Zapisani korepetytorzy" },
     { href: "/panel/dzieci", title: "Dzieci", description: "Profile uczniów: imię, poziom, cele" },
     { href: "/panel/platnosci", title: "Płatności", description: "Historia i potwierdzenia do pobrania" },
   ],
-  adult_student: [{ href: "/panel/platnosci", title: "Płatności", description: "Historia i potwierdzenia do pobrania" }],
+  adult_student: [
+    { href: "/panel/ulubieni", title: "Ulubieni", description: "Zapisani korepetytorzy" },
+    { href: "/panel/platnosci", title: "Płatności", description: "Historia i potwierdzenia do pobrania" },
+  ],
   tutor: [
     { href: "/tutor/profil", title: "Profil korepetytora", description: "Opis, przedmioty, ceny, zdjęcie" },
     { href: "/tutor/finanse", title: "Finanse", description: "Zarobki, wypłaty, CSV" },
@@ -35,12 +40,14 @@ export default async function AccountPage() {
   const supabase = await createClient();
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, phone, city, marketing_consent, created_at")
+    .select("full_name, phone, city, marketing_consent, created_at, notification_prefs")
     .eq("id", user.id)
     .single();
   const shortcuts = SHORTCUTS[user.role] ?? [];
   const canDelete = ["parent", "adult_student", "tutor"].includes(user.role);
   const blockers = canDelete ? await deletionBlockers(user.id) : [];
+  const prefs = parsePrefs(profile?.notification_prefs);
+  const categories = user.role === "admin" ? [] : CATEGORIES.filter((c) => (user.role === "tutor" ? c.forTutor : c.forPayer));
 
   return (
     <div className="flex max-w-2xl flex-col gap-8">
@@ -80,6 +87,53 @@ export default async function AccountPage() {
             </li>
           ))}
         </ul>
+      )}
+
+      {categories.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="font-medium">Powiadomienia</h2>
+          <p className="text-muted-foreground text-sm">
+            Co ma przychodzić e-mailem i w aplikacji na telefonie. E-maili o rezerwacjach i płatnościach nie da się wyłączyć: to potwierdzenia.
+          </p>
+          <ActionForm action={updateNotificationPrefs} className="flex flex-col gap-3">
+            <div className="overflow-x-auto rounded-xl border">
+              <table className="w-full text-sm">
+                <thead className="text-muted-foreground text-xs">
+                  <tr className="border-b">
+                    <th className="px-4 py-2 text-left font-normal">Rodzaj</th>
+                    <th className="px-2 py-2 font-normal">E-mail</th>
+                    <th className="px-2 py-2 font-normal">Telefon</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {categories.map((c) => (
+                    <tr key={c.id}>
+                      <td className="px-4 py-2">
+                        <span className="block font-medium">{c.title}</span>
+                        <span className="text-muted-foreground block text-xs">{c.description}</span>
+                      </td>
+                      <td className="px-2 py-2 text-center">
+                        <input
+                          type="checkbox"
+                          name={`${c.id}.email`}
+                          aria-label={`${c.title}: e-mail`}
+                          defaultChecked={c.lockedEmail || (prefs[c.id]?.email ?? true)}
+                          disabled={c.lockedEmail}
+                        />
+                      </td>
+                      <td className="px-2 py-2 text-center">
+                        <input type="checkbox" name={`${c.id}.push`} aria-label={`${c.title}: w telefonie`} defaultChecked={prefs[c.id]?.push ?? true} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Button type="submit" variant="outline" className="self-start">
+              Zapisz powiadomienia
+            </Button>
+          </ActionForm>
+        </section>
       )}
 
       <section className="flex max-w-sm flex-col gap-4">

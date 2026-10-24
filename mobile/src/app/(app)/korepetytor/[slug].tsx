@@ -3,6 +3,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Image, StyleSheet, View } from 'react-native';
 
+import { HeartButton } from '@/components/tutor-card';
 import { AppText, Button, Card, ErrorBox, Loading, Screen } from '@/components/ui';
 import { Spacing, useColors } from '@/constants/theme';
 import { apiPost, errorMessage, useApi } from '@/lib/api';
@@ -37,7 +38,7 @@ export default function TutorScreen() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: t.name }} />
+      <Stack.Screen options={{ title: t.name, headerRight: canBook ? () => <HeartButton slug={t.slug} saved={t.saved} size={24} /> : undefined }} />
       <View style={styles.header}>
         {t.photoUrl ? (
           <Image source={{ uri: t.photoUrl }} style={styles.photo} />

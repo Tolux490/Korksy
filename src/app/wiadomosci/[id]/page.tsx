@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { markConversationRead, MESSAGE_COLUMNS, toChatMessage } from "@/lib/chat";
 import { createClient } from "@/lib/supabase/server";
+import { BlockButton } from "./block-button";
 import { ChatThread } from "./chat-thread";
 
 export const metadata: Metadata = { title: "Rozmowa" };
@@ -22,7 +23,8 @@ export default async function ConversationPage({ params }: PageProps<"/wiadomosc
   if (!conv) notFound();
 
   const isTutor = user.id === conv.tutor_id;
-  const [{ data: messages }, { data: tutor }, { data: names }] = await Promise.all([
+  const partnerId = isTutor ? conv.parent_id : conv.tutor_id;
+  const [{ data: messages }, { data: tutor }, { data: names }, { data: block }] = await Promise.all([
     supabase
       .from("messages")
       .select(MESSAGE_COLUMNS)
@@ -31,6 +33,7 @@ export default async function ConversationPage({ params }: PageProps<"/wiadomosc
       .limit(200),
     supabase.from("public_tutors").select("display_name, slug").eq("id", conv.tutor_id).maybeSingle(),
     isTutor ? supabase.rpc("conversation_partner_names") : Promise.resolve({ data: [] as { conversation_id: string; first_name: string }[] }),
+    supabase.from("user_blocks").select("blocked_id").eq("blocker_id", user.id).eq("blocked_id", partnerId).maybeSingle(),
   ]);
   await markConversationRead(user, id);
 
@@ -45,11 +48,14 @@ export default async function ConversationPage({ params }: PageProps<"/wiadomosc
       </Link>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">{partner}</h1>
-        {!isTutor && tutor?.slug && (
-          <Link href={`/korepetytor/${tutor.slug}#terminy`} className="text-sm underline underline-offset-4">
-            Zarezerwuj lekcję
-          </Link>
-        )}
+        <div className="flex items-center gap-3">
+          {!isTutor && tutor?.slug && (
+            <Link href={`/korepetytor/${tutor.slug}#terminy`} className="text-sm underline underline-offset-4">
+              Zarezerwuj lekcję
+            </Link>
+          )}
+          <BlockButton conversationId={id} blocked={!!block} partner={partner} />
+        </div>
       </div>
       {!conv.contact_unlocked && (
         <p className="bg-muted text-muted-foreground inline-flex items-start gap-2 rounded-lg px-3 py-2 text-xs">
@@ -57,7 +63,7 @@ export default async function ConversationPage({ params }: PageProps<"/wiadomosc
           Do pierwszej opłaconej lekcji ukrywamy numery telefonów, e-maile i linki. Gdy płacisz w aplikacji, oddajemy pieniądze, jeśli korepetytor odwoła lekcję, i pomagamy, gdy coś pójdzie nie tak.
         </p>
       )}
-      <ChatThread conversationId={id} userId={user.id} initialMessages={(messages ?? []).map(toChatMessage)} canAttach={conv.contact_unlocked} />
+      <ChatThread conversationId={id} userId={user.id} initialMessages={(messages ?? []).map(toChatMessage)} canAttach={conv.contact_unlocked} blocked={!!block} />
     </div>
   );
 }

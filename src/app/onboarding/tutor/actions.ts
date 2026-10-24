@@ -16,6 +16,7 @@ import {
   calendarSettingsSchema,
   locationSchema,
   offeringSchema,
+  offeringUpdateSchema,
   publishSchema,
   ruleSchema,
 } from "@/lib/tutor-forms";
@@ -126,11 +127,44 @@ export async function addOffering(_prev: StepState, formData: FormData): Promise
     package4_discount_pct: o.package4,
     package8_discount_pct: o.package8,
   });
-  if (error?.code === "23505") return { error: "Ten przedmiot jest już na liście. Usuń go, żeby zmienić ceny." };
+  if (error?.code === "23505") return { error: "Ten przedmiot jest już na liście. Kliknij „Zmień” przy nim." };
   if (error) return { error: "Nie udało się dodać przedmiotu." };
 
   refresh();
   return { message: "Dodano przedmiot." };
+}
+
+/** Zmiana poziomów, form, cen i rabatów istniejącego przedmiotu (przedmiot zostaje; zarezerwowane lekcje mają swoją cenę). */
+export async function updateOffering(_prev: StepState, formData: FormData): Promise<StepState> {
+  const user = await requireRole(["tutor"]);
+  const id = z.uuid().safeParse(formData.get("id"));
+  if (!id.success) return { error: "Nie znaleziono przedmiotu." };
+  const parsed = offeringUpdateSchema.safeParse({
+    ...Object.fromEntries(formData),
+    levels: formData.getAll("levels"),
+    modes: formData.getAll("modes"),
+  });
+  if (!parsed.success) return fieldErrors(parsed.error);
+  const o = parsed.data;
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("tutor_offerings")
+    .update({
+      levels: o.levels,
+      modes: o.modes,
+      price_45: o.price45,
+      price_60: o.price60,
+      price_90: o.price90,
+      package4_discount_pct: o.package4,
+      package8_discount_pct: o.package8,
+    })
+    .eq("id", id.data)
+    .eq("tutor_id", user.id);
+  if (error) return { error: "Nie udało się zapisać zmian." };
+
+  refresh();
+  return { message: "Zapisano zmiany." };
 }
 
 export async function deleteOffering(formData: FormData) {
@@ -215,6 +249,30 @@ export async function addRule(_prev: StepState, formData: FormData): Promise<Ste
 
   refresh();
   return { message: "Dodano." };
+}
+
+/** Zmiana dnia i godzin istniejącego przedziału (bez nachodzenia na inne w tym dniu). */
+export async function updateRule(_prev: StepState, formData: FormData): Promise<StepState> {
+  const user = await requireRole(["tutor"]);
+  const id = z.uuid().safeParse(formData.get("id"));
+  if (!id.success) return { error: "Nie znaleziono przedziału." };
+  const parsed = ruleSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return fieldErrors(parsed.error);
+
+  const supabase = await createClient();
+  const { data: rules } = await supabase.from("availability_rules").select("id, weekday, start_time, end_time").eq("tutor_id", user.id);
+  if (overlapsExisting((rules ?? []).filter((r) => r.id !== id.data), parsed.data)) {
+    return { error: "Ten przedział nachodzi na inny w tym samym dniu." };
+  }
+  const { error } = await supabase
+    .from("availability_rules")
+    .update({ weekday: parsed.data.weekday, start_time: parsed.data.start, end_time: parsed.data.end })
+    .eq("id", id.data)
+    .eq("tutor_id", user.id);
+  if (error) return { error: "Nie udało się zapisać zmian." };
+
+  refresh();
+  return { message: "Zapisano." };
 }
 
 export async function deleteRule(formData: FormData) {

@@ -34,6 +34,8 @@ const EXPORT: { table: Table; key: string; by?: string | string[] }[] = [
   { table: "subscriptions", key: "abonament", by: "tutor_id" },
   { table: "verifications", key: "weryfikacja", by: "tutor_id" },
   { table: "tutor_external_calendars", key: "podpiete_kalendarze", by: "tutor_id" },
+  { table: "favorite_tutors", key: "ulubieni_korepetytorzy", by: "user_id" },
+  { table: "user_blocks", key: "zablokowane_osoby", by: "blocker_id" },
 ];
 
 /** Wszystkie dane użytkownika (klient z jego uprawnieniami, RLS) — strona i aplikacja. */

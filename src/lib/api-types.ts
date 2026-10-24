@@ -130,6 +130,33 @@ export interface LessonListItem {
   mode: LessonMode;
 }
 
+export interface NotificationItem {
+  id: string;
+  type: string;
+  title: string;
+  createdAt: string;
+  read: boolean;
+  /** ekran w aplikacji po stuknięciu (lekcja, rozmowa, zarobki...) */
+  path: string | null;
+}
+
+export interface NotificationsData {
+  items: NotificationItem[];
+  unread: number;
+}
+
+export interface NotificationSettingsData {
+  categories: {
+    id: string;
+    title: string;
+    description: string;
+    /** e-maila nie da się wyłączyć (rezerwacje, płatności) */
+    lockedEmail: boolean;
+    push: boolean;
+    email: boolean;
+  }[];
+}
+
 export interface ConversationItem {
   id: string;
   partnerName: string;
@@ -151,6 +178,8 @@ export interface ConversationDetail {
   id: string;
   partnerName: string;
   contactUnlocked: boolean;
+  /** zablokowałem tę osobę: nikt w tej rozmowie nie może pisać, dopóki nie odblokuję */
+  blockedByMe: boolean;
   tutorSlug: string | null;
   messages: ChatMessageItem[];
 }
@@ -174,6 +203,8 @@ export interface TutorCard {
   modes: LessonMode[];
   verified: boolean;
   nextSlot: string | null; // ISO
+  /** w ulubionych użytkownika (serduszko) */
+  saved: boolean;
 }
 
 export interface TutorDetail {
@@ -188,6 +219,8 @@ export interface TutorDetail {
   rating: number | null;
   ratingCount: number;
   verified: boolean;
+  /** w ulubionych zalogowanego płacącego */
+  saved: boolean;
   trialPricePct: number | null;
   /** dzieci zalogowanego płacącego, które miały już lekcję próbną u tego korepetytora */
   trialUsedBy: string[];

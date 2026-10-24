@@ -4,6 +4,7 @@ import { buildCalendar } from "@/lib/ical";
 import { BRAND_NAME } from "@/lib/brand";
 import { sendPush } from "@/lib/push";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { parsePrefs, wants } from "./categories";
 import { type EmailContext, type RenderedEmail, renderEmail } from "./templates";
 
 /**
@@ -31,7 +32,7 @@ async function lessonContext(admin: Admin, lessonId: string) {
 
 async function buildContext(admin: Admin, userId: string, type: string, payload: Payload) {
   const [{ data: profile }, { data: user }] = await Promise.all([
-    admin.from("profiles").select("full_name, role").eq("id", userId).maybeSingle(),
+    admin.from("profiles").select("full_name, role, notification_prefs").eq("id", userId).maybeSingle(),
     admin.auth.admin.getUserById(userId),
   ]);
   const email = user?.user?.email;
@@ -71,7 +72,7 @@ async function buildContext(admin: Admin, userId: string, type: string, payload:
       .maybeSingle();
     ctx.subject = pkg?.booking?.offering?.subject?.name;
   }
-  return { email, ctx, lesson };
+  return { email, ctx, lesson, prefs: parsePrefs(profile?.notification_prefs) };
 }
 
 function icsFor(lesson: NonNullable<Awaited<ReturnType<typeof lessonContext>>>, ctx: EmailContext): string {
@@ -138,9 +139,10 @@ export async function sendDueNotifications(limit = 50): Promise<SendResult> {
         continue;
       }
       const ics = email.attachIcs && built.lesson ? icsFor(built.lesson, built.ctx) : undefined;
-      const result = await deliver(built.email, email, ics);
+      // wyłączone w ustawieniach: nie wysyłamy, ale wpis zostaje na liście powiadomień w aplikacji
+      const result = wants(built.prefs, n.type, "email") ? await deliver(built.email, email, ics) : { via: "muted" };
       // push w aplikacji; wiadomości z czatu idą pushem od razu przy wysyłce (lib/chat.ts)
-      if (n.type !== "new_message") {
+      if (n.type !== "new_message" && wants(built.prefs, n.type, "push")) {
         await sendPush([n.user_id], {
           title: BRAND_NAME,
           body: email.subject,

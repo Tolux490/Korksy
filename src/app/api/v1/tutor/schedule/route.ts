@@ -63,49 +63,101 @@ export async function POST(request: NextRequest) {
     return error ? fail("Nie udało się dodać przedziału.") : apiJson({ message: "Dodano godziny pracy." });
   }
 
-  const parsed = exceptionSchema.safeParse(body);
-  if (!parsed.success) return fail(parsed.error.issues[0].message);
-  const x = parsed.data;
-  const today = todayInWarsaw();
-  type Row = { tutor_id: string; date: string; type: "blocked" | "extra"; start_time: string | null; end_time: string | null };
-  let rows: Row[];
-  if (x.kind === "urlop") {
-    if (x.to < x.from) return fail("Koniec urlopu musi być po początku.");
-    if (x.from < today) return fail("Urlop nie może zaczynać się w przeszłości.");
-    const dates: string[] = [];
-    for (let d = x.from; d <= x.to; d = addDays(d, 1)) dates.push(d);
-    if (dates.length > MAX_VACATION_DAYS) return fail(`Urlop może trwać najwyżej ${MAX_VACATION_DAYS} dni naraz.`);
-    // dni już zablokowanych w całości pomijamy (unikalny indeks częściowy w bazie)
-    const { data: existing } = await auth.supabase
-      .from("availability_exceptions")
-      .select("date")
-      .eq("tutor_id", auth.user.id)
-      .eq("type", "blocked")
-      .is("start_time", null)
-      .gte("date", x.from)
-      .lte("date", x.to);
-    const taken = new Set((existing ?? []).map((e) => e.date));
-    rows = dates.filter((d) => !taken.has(d)).map((d) => ({ tutor_id: auth.user.id, date: d, type: "blocked", start_time: null, end_time: null }));
-    if (rows.length === 0) return apiJson({ message: "Te dni są już oznaczone jako urlop." });
-  } else {
-    if (x.end <= x.start) return fail("Koniec musi być po początku.");
-    if (x.date < today) return fail("Data nie może być w przeszłości.");
-    rows = [{ tutor_id: auth.user.id, date: x.date, type: x.kind === "blokada" ? "blocked" : "extra", start_time: x.start, end_time: x.end }];
-  }
-  const { error } = await auth.supabase.from("availability_exceptions").insert(rows);
+  const built = await exceptionRows(auth.supabase, auth.user.id, body, new Set());
+  if ("error" in built) return fail(built.error);
+  if (built.rows.length === 0) return apiJson({ message: "Te dni są już oznaczone jako urlop." });
+  const { error } = await auth.supabase.from("availability_exceptions").insert(built.rows);
   if (error) return fail("Nie udało się zapisać. Spróbuj ponownie.");
-  return apiJson({ message: x.kind === "urlop" ? `Dodano urlop (${rows.length} dni).` : "Zapisano." });
+  return apiJson({ message: built.kind === "urlop" ? `Dodano urlop (${built.rows.length} dni).` : "Zapisano." });
 }
 
-const updateRuleSchema = z.object({ ruleId: z.uuid(), weekday: z.number(), start: z.string(), end: z.string() });
+type ExceptionRow = { tutor_id: string; date: string; type: "blocked" | "extra"; start_time: string | null; end_time: string | null };
 
-/** PUT /api/v1/tutor/schedule {ruleId, weekday, start, end} — zmiana przedziału godzin pracy (bez nachodzenia na inne). */
+/**
+ * Wiersze availability_exceptions z formularza (urlop = jeden wiersz na dzień). replacing: id wierszy, które ta zmiana
+ * zastąpi (przy edycji), żeby ich dni nie liczyły się jako „już zajęte”.
+ */
+async function exceptionRows(
+  supabase: Extract<Awaited<ReturnType<typeof apiAuth>>, { user: unknown }>["supabase"],
+  tutorId: string,
+  body: unknown,
+  replacing: Set<string>,
+): Promise<{ error: string } | { kind: string; rows: ExceptionRow[] }> {
+  const parsed = exceptionSchema.safeParse(body);
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const x = parsed.data;
+  const today = todayInWarsaw();
+  if (x.kind !== "urlop") {
+    if (x.end <= x.start) return { error: "Koniec musi być po początku." };
+    if (x.date < today) return { error: "Data nie może być w przeszłości." };
+    return { kind: x.kind, rows: [{ tutor_id: tutorId, date: x.date, type: x.kind === "blokada" ? "blocked" : "extra", start_time: x.start, end_time: x.end }] };
+  }
+  if (x.to < x.from) return { error: "Koniec urlopu musi być po początku." };
+  if (x.from < today) return { error: "Urlop nie może zaczynać się w przeszłości." };
+  const dates: string[] = [];
+  for (let d = x.from; d <= x.to; d = addDays(d, 1)) dates.push(d);
+  if (dates.length > MAX_VACATION_DAYS) return { error: `Urlop może trwać najwyżej ${MAX_VACATION_DAYS} dni naraz.` };
+  // dni już zablokowanych w całości pomijamy (unikalny indeks częściowy w bazie)
+  const { data: existing } = await supabase
+    .from("availability_exceptions")
+    .select("id, date")
+    .eq("tutor_id", tutorId)
+    .eq("type", "blocked")
+    .is("start_time", null)
+    .gte("date", x.from)
+    .lte("date", x.to);
+  const taken = new Set((existing ?? []).filter((e) => !replacing.has(e.id)).map((e) => e.date));
+  return {
+    kind: x.kind,
+    rows: dates.filter((d) => !taken.has(d)).map((d) => ({ tutor_id: tutorId, date: d, type: "blocked", start_time: null, end_time: null })),
+  };
+}
+
+const updateSchema = z.union([
+  z.object({ ruleId: z.uuid(), weekday: z.number(), start: z.string(), end: z.string() }),
+  z.object({
+    exceptionIds: z.array(z.uuid()).min(1).max(100),
+    kind: z.string(),
+    from: z.string().optional(),
+    to: z.string().optional(),
+    date: z.string().optional(),
+    start: z.string().optional(),
+    end: z.string().optional(),
+  }),
+]);
+
+/**
+ * PUT /api/v1/tutor/schedule — zmiana przedziału godzin pracy {ruleId, weekday, start, end} (bez nachodzenia na inne)
+ * albo urlopu / blokady / dodatkowych godzin {exceptionIds, kind, ...jak w POST}: stare dni zastępują nowe.
+ */
 export async function PUT(request: NextRequest) {
   const auth = await apiAuth(request, ["tutor"]);
   if (!("user" in auth)) return auth;
-  const body = await apiBody(request, updateRuleSchema);
+  const body = await apiBody(request, updateSchema);
   if (isResponse(body)) return body;
   const fail = (message: string) => apiError(422, "rejected", message);
+
+  if ("exceptionIds" in body) {
+    const { data: old } = await auth.supabase
+      .from("availability_exceptions")
+      .select("id, tutor_id, date, type, start_time, end_time")
+      .eq("tutor_id", auth.user.id)
+      .in("id", body.exceptionIds);
+    if (!old?.length || old.length !== body.exceptionIds.length) return apiError(404, "not_found", "Nie znaleziono tej zmiany w grafiku.");
+    const built = await exceptionRows(auth.supabase, auth.user.id, body, new Set(body.exceptionIds));
+    if ("error" in built) return fail(built.error);
+    await auth.supabase.from("availability_exceptions").delete().in("id", body.exceptionIds).eq("tutor_id", auth.user.id);
+    if (built.rows.length) {
+      const { error } = await auth.supabase.from("availability_exceptions").insert(built.rows);
+      if (error) {
+        // przywracamy poprzednią wersję, żeby nic nie zniknęło
+        await auth.supabase.from("availability_exceptions").insert(old.map((o) => ({ tutor_id: o.tutor_id, date: o.date, type: o.type, start_time: o.start_time, end_time: o.end_time })));
+        return fail("Nie udało się zapisać zmian. Spróbuj ponownie.");
+      }
+    }
+    return apiJson({ message: "Zapisano zmiany." });
+  }
+
   const parsed = ruleSchema.safeParse(body);
   if (!parsed.success) return fail(parsed.error.issues[0].message);
   const { data: rules } = await auth.supabase.from("availability_rules").select("id, weekday, start_time, end_time").eq("tutor_id", auth.user.id);

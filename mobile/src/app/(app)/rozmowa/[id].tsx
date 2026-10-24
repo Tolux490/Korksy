@@ -5,6 +5,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -16,6 +17,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Icon } from '@/components/icon';
 import { ImageViewer, type ViewerImage } from '@/components/image-viewer';
 import { AppText, Button, Chip, ErrorBox, Loading } from '@/components/ui';
 import { Radius, Spacing, useColors } from '@/constants/theme';
@@ -53,6 +55,7 @@ export default function ConversationScreen() {
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [viewing, setViewing] = useState<ViewerImage | null>(null);
+  const [reported, setReported] = useState<Set<string>>(new Set());
   const scrollRef = useRef<ScrollViewInstance>(null);
   const latest = useRef<string | null>(null);
 
@@ -122,6 +125,56 @@ export default function ConversationScreen() {
     }
   }
 
+  async function setBlocked(blocked: boolean) {
+    try {
+      const res = await apiPost<{ message: string }>(`/api/v1/conversations/${id}/block`, { blocked });
+      setNotice(res.message);
+      await fetchMessages();
+    } catch (e) {
+      Alert.alert('Nie udało się', errorMessage(e));
+    }
+  }
+
+  async function report(messageId: string, alsoBlock: boolean) {
+    try {
+      const res = await apiPost<{ message: string }>(`/api/v1/messages/${messageId}/report`, {});
+      setReported((current) => new Set(current).add(messageId));
+      if (alsoBlock) await setBlocked(true);
+      Alert.alert('Zgłoszono', res.message);
+    } catch (e) {
+      Alert.alert('Nie udało się', errorMessage(e));
+    }
+  }
+
+  // wymóg App Store: zgłoszenie treści i zablokowanie osoby
+  function askReport(m: ChatMessageItem) {
+    if (m.mine || reported.has(m.id)) return;
+    Alert.alert('Zgłosić wiadomość?', 'Sprawdzimy ją w ciągu 24 godzin. Osoba nie dowie się, kto zgłosił.', [
+      { text: 'Anuluj', style: 'cancel' },
+      { text: 'Zgłoś', onPress: () => void report(m.id, false) },
+      { text: 'Zgłoś i zablokuj', style: 'destructive', onPress: () => void report(m.id, true) },
+    ]);
+  }
+
+  function openMenu() {
+    if (!conv) return;
+    Alert.alert(conv.partnerName, 'Żeby zgłosić wiadomość, przytrzymaj ją palcem.', [
+      ...(conv.tutorSlug ? [{ text: 'Profil korepetytora', onPress: () => router.push({ pathname: '/korepetytor/[slug]', params: { slug: conv.tutorSlug! } }) }] : []),
+      conv.blockedByMe
+        ? { text: 'Odblokuj', onPress: () => void setBlocked(false) }
+        : {
+            text: 'Zablokuj',
+            style: 'destructive' as const,
+            onPress: () =>
+              Alert.alert(`Zablokować: ${conv.partnerName}?`, 'Nie będziecie mogli do siebie pisać. Zarezerwowane lekcje zostają. Możesz odblokować w każdej chwili.', [
+                { text: 'Anuluj', style: 'cancel' },
+                { text: 'Zablokuj', style: 'destructive', onPress: () => void setBlocked(true) },
+              ]),
+          },
+      { text: 'Zamknij', style: 'cancel' },
+    ]);
+  }
+
   if (!conv && error) return <ErrorBox message={error} onRetry={fetchMessages} />;
   if (!conv) return <Loading />;
   const room = MAX_FILES - files.length;
@@ -131,9 +184,11 @@ export default function ConversationScreen() {
       <Stack.Screen
         options={{
           title: conv.partnerName,
-          headerRight: conv.tutorSlug
-            ? () => <Button size="sm" variant="ghost" title="Profil" onPress={() => router.push({ pathname: '/korepetytor/[slug]', params: { slug: conv.tutorSlug! } })} />
-            : undefined,
+          headerRight: () => (
+            <Pressable onPress={openMenu} accessibilityRole="button" accessibilityLabel="Więcej: profil, zablokuj" hitSlop={10} style={{ paddingHorizontal: 6 }}>
+              <Icon name={{ ios: 'ellipsis.circle', md: 'more_horiz' }} size={24} color={c.text} />
+            </Pressable>
+          ),
         }}
       />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
@@ -156,7 +211,13 @@ export default function ConversationScreen() {
             const at = isoToLocal(m.createdAt);
             const onlyFiles = m.body === ATTACHMENT_ONLY_BODY && m.attachments.length > 0;
             return (
-              <View key={m.id} style={[styles.bubbleWrap, m.mine ? styles.mine : styles.theirs]}>
+              <Pressable
+                key={m.id}
+                onLongPress={() => askReport(m)}
+                delayLongPress={350}
+                accessibilityHint={m.mine ? undefined : 'Przytrzymaj, żeby zgłosić'}
+                style={[styles.bubbleWrap, m.mine ? styles.mine : styles.theirs]}
+              >
                 {m.attachments
                   .filter((a) => a.type.startsWith('image/') && a.url)
                   .map((a) => (
@@ -180,8 +241,9 @@ export default function ConversationScreen() {
                 )}
                 <AppText variant="muted" style={{ fontSize: 11 }}>
                   {shortDateTime(at.date, at.time)}
+                  {reported.has(m.id) ? ' · zgłoszono' : ''}
                 </AppText>
-              </View>
+              </Pressable>
             );
           })}
         </ScrollView>
@@ -222,29 +284,38 @@ export default function ConversationScreen() {
           </View>
         )}
 
-        <View style={[styles.composer, { borderColor: c.border }]}>
-          {conv.contactUnlocked && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Dodaj zdjęcie lub plik"
-              disabled={uploading || room <= 0}
-              onPress={() => setMenuOpen((open) => !open)}
-              style={({ pressed }) => [styles.plus, { borderColor: c.border, opacity: uploading || room <= 0 ? 0.4 : pressed ? 0.7 : 1 }]}
-            >
-              <AppText variant="heading">{menuOpen ? '✕' : '+'}</AppText>
-            </Pressable>
-          )}
-          <TextInput
-            value={text}
-            onChangeText={setText}
-            placeholder={files.length ? 'Dodaj opis (opcjonalnie)…' : 'Napisz wiadomość…'}
-            placeholderTextColor={c.textMuted}
-            multiline
-            maxLength={4000}
-            style={[styles.input, { borderColor: c.border, color: c.text, backgroundColor: c.card }]}
-          />
-          <Button title="Wyślij" onPress={send} loading={sending} disabled={uploading || (!text.trim() && files.length === 0)} />
-        </View>
+        {conv.blockedByMe ? (
+          <View style={[styles.blocked, { borderColor: c.border }]}>
+            <AppText variant="muted" style={{ flex: 1 }}>
+              Zablokowano. Nie możecie do siebie pisać.
+            </AppText>
+            <Button size="sm" variant="outline" title="Odblokuj" onPress={() => void setBlocked(false)} />
+          </View>
+        ) : (
+          <View style={[styles.composer, { borderColor: c.border }]}>
+            {conv.contactUnlocked && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Dodaj zdjęcie lub plik"
+                disabled={uploading || room <= 0}
+                onPress={() => setMenuOpen((open) => !open)}
+                style={({ pressed }) => [styles.plus, { borderColor: c.border, opacity: uploading || room <= 0 ? 0.4 : pressed ? 0.7 : 1 }]}
+              >
+                <AppText variant="heading">{menuOpen ? '✕' : '+'}</AppText>
+              </Pressable>
+            )}
+            <TextInput
+              value={text}
+              onChangeText={setText}
+              placeholder={files.length ? 'Dodaj opis (opcjonalnie)…' : 'Napisz wiadomość…'}
+              placeholderTextColor={c.textMuted}
+              multiline
+              maxLength={4000}
+              style={[styles.input, { borderColor: c.border, color: c.text, backgroundColor: c.card }]}
+            />
+            <Button title="Wyślij" onPress={send} loading={sending} disabled={uploading || (!text.trim() && files.length === 0)} />
+          </View>
+        )}
       </KeyboardAvoidingView>
       <ImageViewer image={viewing} onClose={() => setViewing(null)} />
     </SafeAreaView>
@@ -262,6 +333,7 @@ const styles = StyleSheet.create({
   pending: { paddingHorizontal: Spacing.md, gap: 6 },
   pendingItem: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: 8 },
   menu: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, paddingHorizontal: Spacing.md, paddingTop: Spacing.sm },
+  blocked: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, padding: Spacing.md, borderTopWidth: StyleSheet.hairlineWidth },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.sm, padding: Spacing.md, borderTopWidth: StyleSheet.hairlineWidth },
   plus: { width: 46, height: 46, borderRadius: 23, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   input: { flex: 1, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: 10, maxHeight: 120, fontSize: 16 },

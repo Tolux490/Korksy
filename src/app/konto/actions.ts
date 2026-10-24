@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { FormState } from "@/app/(auth)/actions";
 import { DELETION_BLOCKERS, requestAccountDeletion } from "@/lib/account-deletion";
 import { requireRole } from "@/lib/auth";
+import { CATEGORIES } from "@/lib/notifications/categories";
 import { allow, TOO_MANY } from "@/lib/rate-limit";
 import { USER_ROLES } from "@/lib/roles";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -63,4 +64,17 @@ export async function deleteMyAccount(_prev: FormState, formData: FormData): Pro
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect("/konto-usuniete");
+}
+
+/** Ustawienia powiadomień z formularza (pola "<kategoria>.push" / "<kategoria>.email"; grant kolumnowy: notification_prefs). */
+export async function updateNotificationPrefs(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireRole(USER_ROLES);
+  const prefs = Object.fromEntries(
+    CATEGORIES.map((c) => [c.id, { push: formData.get(`${c.id}.push`) === "on", email: c.lockedEmail || formData.get(`${c.id}.email`) === "on" }]),
+  );
+  const supabase = await createClient();
+  const { error } = await supabase.from("profiles").update({ notification_prefs: prefs }).eq("id", user.id);
+  if (error) return { error: "Nie udało się zapisać ustawień." };
+  revalidatePath("/konto");
+  return { message: "Zapisano ustawienia powiadomień." };
 }

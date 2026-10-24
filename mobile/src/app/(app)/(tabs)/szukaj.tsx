@@ -1,12 +1,12 @@
 import type { SubjectItem, TutorCard } from '@korki/api-types';
-import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { TutorListCard } from '@/components/tutor-card';
 import { AppText, Button, Chip, ErrorBox, Screen } from '@/components/ui';
 import { Radius, Spacing, useColors } from '@/constants/theme';
 import { useApi } from '@/lib/api';
-import { isoToLocal, pln, shortDateTime } from '@/lib/dates';
+import { useSession } from '@/lib/session';
 
 const MODES = [
   { value: '', label: 'Każda forma' },
@@ -29,6 +29,8 @@ interface SearchResponse {
 /** Wyszukiwarka: te same filtry, parametry i ranking co /szukaj na stronie. */
 export default function SearchScreen() {
   const c = useColors();
+  const { user } = useSession();
+  const payer = user?.role === 'parent' || user?.role === 'adult_student';
   const [subject, setSubject] = useState<string>('');
   const [mode, setMode] = useState<string>('');
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -132,43 +134,9 @@ export default function SearchScreen() {
         </AppText>
       )}
 
-      {data?.tutors.map((t) => {
-        const next = t.nextSlot ? isoToLocal(t.nextSlot) : null;
-        return (
-          <Pressable
-            key={t.slug}
-            onPress={() => router.push({ pathname: '/korepetytor/[slug]', params: { slug: t.slug } })}
-            style={({ pressed }) => [styles.card, { borderColor: c.border, backgroundColor: c.card, opacity: pressed ? 0.8 : 1 }]}
-          >
-            <View style={styles.row}>
-              {t.photoUrl ? (
-                <Image source={{ uri: t.photoUrl }} style={styles.photo} />
-              ) : (
-                <View style={[styles.photo, styles.initial, { backgroundColor: c.muted }]}>
-                  <AppText variant="heading">{t.name.charAt(0)}</AppText>
-                </View>
-              )}
-              <View style={{ flex: 1, gap: 2 }}>
-                <AppText variant="heading">
-                  {t.name}
-                  {t.verified ? '  ✓' : ''}
-                </AppText>
-                <AppText variant="muted" numberOfLines={1}>
-                  {t.subjects.join(', ')}
-                </AppText>
-                <AppText variant="small">
-                  {t.rating ? `★ ${t.rating.toFixed(1)} (${t.ratingCount})` : 'Nowy'}
-                  {t.priceFrom ? ` · od ${pln(t.priceFrom)} / 60 min` : ''}
-                </AppText>
-              </View>
-            </View>
-            <AppText variant="muted">
-              {[t.city, t.district].filter(Boolean).join(', ')}
-              {next ? ` · najbliższy termin: ${shortDateTime(next.date, next.time)}` : ''}
-            </AppText>
-          </Pressable>
-        );
-      })}
+      {data?.tutors.map((t) => (
+        <TutorListCard key={t.slug} tutor={t} showHeart={payer} />
+      ))}
     </Screen>
   );
 }
@@ -177,8 +145,4 @@ const styles = StyleSheet.create({
   chips: { gap: Spacing.sm, paddingRight: Spacing.lg },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
   filters: { borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.sm },
-  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.sm },
-  row: { flexDirection: 'row', gap: Spacing.md, alignItems: 'center' },
-  photo: { width: 56, height: 56, borderRadius: 28 },
-  initial: { alignItems: 'center', justifyContent: 'center' },
 });

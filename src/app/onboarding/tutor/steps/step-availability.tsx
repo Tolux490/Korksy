@@ -1,18 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { FormMessage } from "@/components/form-message";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { WEEKDAYS } from "@/lib/search-params";
 import type { OwnTutor } from "@/lib/tutor-self";
-import { addRule, deleteRule, saveCalendarSettings, type StepState } from "../actions";
+import { addRule, deleteRule, saveCalendarSettings, type StepState, updateRule } from "../actions";
 import { Field } from "./field";
 
+type Rule = OwnTutor["rules"][number];
+
 export function StepAvailability({ own }: { own: OwnTutor }) {
-  const [state, action, pending] = useActionState<StepState, FormData>(addRule, {});
+  const [editing, setEditing] = useState<Rule | null>(null);
 
   return (
     <div className="flex flex-col gap-6">
@@ -29,16 +31,16 @@ export function StepAvailability({ own }: { own: OwnTutor }) {
               <div className="flex flex-1 flex-wrap justify-end gap-1.5">
                 {rules.length === 0 && <span className="text-muted-foreground">brak</span>}
                 {rules.map((r) => (
-                  <form key={r.id} action={deleteRule}>
-                    <input type="hidden" name="id" value={r.id} />
-                    <button
-                      type="submit"
-                      className="bg-muted hover:bg-destructive/10 hover:text-destructive rounded-full px-2.5 py-0.5 text-xs"
-                      title="Usuń przedział"
-                    >
-                      {r.start_time.slice(0, 5)}–{r.end_time.slice(0, 5)} ×
-                    </button>
-                  </form>
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => setEditing(r)}
+                    aria-pressed={editing?.id === r.id}
+                    className="bg-muted hover:bg-muted/70 aria-pressed:bg-primary aria-pressed:text-primary-foreground rounded-full px-2.5 py-0.5 text-xs"
+                    title="Zmień albo usuń przedział"
+                  >
+                    {r.start_time.slice(0, 5)}–{r.end_time.slice(0, 5)}
+                  </button>
                 ))}
               </div>
             </li>
@@ -46,30 +48,8 @@ export function StepAvailability({ own }: { own: OwnTutor }) {
         })}
       </ul>
 
-      <form action={action} className="flex flex-col gap-3 rounded-xl border p-4">
-        <h2 className="font-medium">Dodaj przedział</h2>
-        <div className="grid grid-cols-3 gap-2">
-          <Field label="Dzień" htmlFor="weekday">
-            <NativeSelect id="weekday" name="weekday" defaultValue="1">
-              {WEEKDAYS.map((d) => (
-                <option key={d.value} value={d.value}>
-                  {d.label}
-                </option>
-              ))}
-            </NativeSelect>
-          </Field>
-          <Field label="Od" htmlFor="start" error={state.fieldErrors?.start}>
-            <Input id="start" name="start" type="time" step={900} defaultValue="16:00" required />
-          </Field>
-          <Field label="Do" htmlFor="end" error={state.fieldErrors?.end}>
-            <Input id="end" name="end" type="time" step={900} defaultValue="20:00" required />
-          </Field>
-        </div>
-        <FormMessage error={state.error} />
-        <Button type="submit" variant="secondary" disabled={pending}>
-          Dodaj
-        </Button>
-      </form>
+      {/* key: po wybraniu innego przedziału formularz startuje z jego wartościami */}
+      <RuleForm key={editing?.id ?? "new"} rule={editing} onDone={() => setEditing(null)} />
 
       <CalendarSettings tutor={own.tutor} />
 
@@ -83,6 +63,59 @@ export function StepAvailability({ own }: { own: OwnTutor }) {
       >
         Dalej
       </Link>
+    </div>
+  );
+}
+
+/** Nowy przedział albo zmiana wybranego (wtedy także „Usuń”). */
+function RuleForm({ rule, onDone }: { rule: Rule | null; onDone: () => void }) {
+  const [state, action, pending] = useActionState<StepState, FormData>(rule ? updateRule : addRule, {});
+  useEffect(() => {
+    if (rule && state.message) onDone();
+  }, [state, rule, onDone]);
+
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border p-4">
+      <h2 className="font-medium">{rule ? "Zmień przedział" : "Dodaj przedział"}</h2>
+      <form action={action} className="flex flex-col gap-3">
+        {rule && <input type="hidden" name="id" value={rule.id} />}
+        <div className="grid grid-cols-3 gap-2">
+          <Field label="Dzień" htmlFor="weekday">
+            <NativeSelect id="weekday" name="weekday" defaultValue={String(rule?.weekday ?? 1)}>
+              {WEEKDAYS.map((d) => (
+                <option key={d.value} value={d.value}>
+                  {d.label}
+                </option>
+              ))}
+            </NativeSelect>
+          </Field>
+          <Field label="Od" htmlFor="start" error={state.fieldErrors?.start}>
+            <Input id="start" name="start" type="time" step={900} defaultValue={rule?.start_time.slice(0, 5) ?? "16:00"} required />
+          </Field>
+          <Field label="Do" htmlFor="end" error={state.fieldErrors?.end}>
+            <Input id="end" name="end" type="time" step={900} defaultValue={rule?.end_time.slice(0, 5) ?? "20:00"} required />
+          </Field>
+        </div>
+        <FormMessage error={state.error} />
+        <div className="flex gap-2">
+          <Button type="submit" variant="secondary" disabled={pending}>
+            {rule ? "Zapisz zmiany" : "Dodaj"}
+          </Button>
+          {rule && (
+            <Button type="button" variant="ghost" onClick={onDone}>
+              Anuluj
+            </Button>
+          )}
+        </div>
+      </form>
+      {rule && (
+        <form action={deleteRule} onSubmit={() => setTimeout(onDone, 0)}>
+          <input type="hidden" name="id" value={rule.id} />
+          <Button type="submit" variant="ghost" size="sm" className="text-destructive">
+            Usuń ten przedział
+          </Button>
+        </form>
+      )}
     </div>
   );
 }

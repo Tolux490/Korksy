@@ -4,13 +4,14 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 
+import { setMonitoringUser, withMonitoring } from '@/lib/monitoring';
 import { pathFromNotification } from '@/lib/push';
 import { SessionProvider, useSession } from '@/lib/session';
 import { ThemeModeProvider, useScheme } from '@/lib/theme-mode';
 
 SplashScreen.preventAutoHideAsync();
 
-export default function RootLayout() {
+function RootLayout() {
   return (
     <ThemeModeProvider>
       <NavigationTheme>
@@ -21,6 +22,8 @@ export default function RootLayout() {
     </ThemeModeProvider>
   );
 }
+
+export default withMonitoring(RootLayout);
 
 function NavigationTheme({ children }: { children: ReactNode }) {
   const scheme = useScheme();
@@ -34,6 +37,10 @@ function NavigationTheme({ children }: { children: ReactNode }) {
 function RootNavigator() {
   const { loading, user } = useSession();
   const ready = !!user && !user.signupIncomplete;
+
+  useEffect(() => {
+    setMonitoringUser(user ? { id: user.id, role: user.role } : null);
+  }, [user]);
 
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync();

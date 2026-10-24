@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { FormMessage } from "@/components/form-message";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,47 +10,59 @@ import { LEVELS, levelLabel } from "@/lib/levels";
 import { formatPLN } from "@/lib/money/split";
 import { MODES } from "@/lib/search-params";
 import type { OwnTutor } from "@/lib/tutor-self";
-import { addOffering, deleteOffering, saveLocation, type StepState } from "../actions";
+import { addOffering, deleteOffering, saveLocation, type StepState, updateOffering } from "../actions";
 import { Field } from "./field";
 
 export function StepOfferings({ own, subjects }: { own: OwnTutor; subjects: { id: number; name: string }[] }) {
   const taken = new Set(own.offerings.map((o) => o.subject_id));
   const needsAddress = own.offerings.some((o) => o.modes.includes("at_tutor"));
   const needsRadius = own.offerings.some((o) => o.modes.includes("at_student"));
+  const [editing, setEditing] = useState<string | null>(null);
 
   return (
     <div className="flex flex-col gap-6">
       {own.offerings.length > 0 && (
         <ul className="flex flex-col gap-2">
-          {own.offerings.map((o) => (
-            <li key={o.id} className="flex items-start justify-between gap-3 rounded-xl border p-3">
-              <div className="min-w-0 text-sm">
-                <p className="font-medium">{o.subject?.name}</p>
-                <p className="text-muted-foreground text-xs">
-                  {o.levels.map(levelLabel).join(", ")} · {o.modes.map((m) => MODES.find((x) => x.value === m)?.label).join(", ")}
-                </p>
-                <p className="mt-1 text-xs">
-                  {[
-                    o.price_45 && `45 min: ${formatPLN(o.price_45)}`,
-                    o.price_60 && `60 min: ${formatPLN(o.price_60)}`,
-                    o.price_90 && `90 min: ${formatPLN(o.price_90)}`,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-              </div>
-              <form action={deleteOffering}>
-                <input type="hidden" name="id" value={o.id} />
-                <Button type="submit" variant="ghost" size="sm">
-                  Usuń
-                </Button>
-              </form>
-            </li>
-          ))}
+          {own.offerings.map((o) =>
+            editing === o.id ? (
+              <li key={o.id}>
+                <OfferingForm subjects={[]} initial={o} onDone={() => setEditing(null)} />
+              </li>
+            ) : (
+              <li key={o.id} className="flex items-start justify-between gap-3 rounded-xl border p-3">
+                <div className="min-w-0 text-sm">
+                  <p className="font-medium">{o.subject?.name}</p>
+                  <p className="text-muted-foreground text-xs">
+                    {o.levels.map(levelLabel).join(", ")} · {o.modes.map((m) => MODES.find((x) => x.value === m)?.label).join(", ")}
+                  </p>
+                  <p className="mt-1 text-xs">
+                    {[
+                      o.price_45 && `45 min: ${formatPLN(o.price_45)}`,
+                      o.price_60 && `60 min: ${formatPLN(o.price_60)}`,
+                      o.price_90 && `90 min: ${formatPLN(o.price_90)}`,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                </div>
+                <div className="flex shrink-0 gap-1">
+                  <Button type="button" variant="outline" size="sm" onClick={() => setEditing(o.id)}>
+                    Zmień
+                  </Button>
+                  <form action={deleteOffering}>
+                    <input type="hidden" name="id" value={o.id} />
+                    <Button type="submit" variant="ghost" size="sm">
+                      Usuń
+                    </Button>
+                  </form>
+                </div>
+              </li>
+            ),
+          )}
         </ul>
       )}
 
-      <AddOfferingForm subjects={subjects.filter((s) => !taken.has(s.id))} />
+      <OfferingForm subjects={subjects.filter((s) => !taken.has(s.id))} />
 
       {(needsAddress || needsRadius) && (
         <LocationForm
@@ -75,40 +87,50 @@ export function StepOfferings({ own, subjects }: { own: OwnTutor; subjects: { id
   );
 }
 
-function AddOfferingForm({ subjects }: { subjects: { id: number; name: string }[] }) {
-  const [state, action, pending] = useActionState<StepState, FormData>(addOffering, {});
+type OwnOffering = OwnTutor["offerings"][number];
+
+/** Nowy przedmiot albo zmiana istniejącego (initial): przedmiot zostaje, reszta do poprawienia bez usuwania. */
+function OfferingForm({ subjects, initial, onDone }: { subjects: { id: number; name: string }[]; initial?: OwnOffering; onDone?: () => void }) {
+  const [state, action, pending] = useActionState<StepState, FormData>(initial ? updateOffering : addOffering, {});
   const formRef = useRef<HTMLFormElement>(null);
   const errors = state.fieldErrors ?? {};
+  const zloty = (grosze: number | null) => (grosze == null ? "" : String(grosze / 100).replace(".", ","));
+  const id = initial ? `-${initial.id}` : "";
 
   useEffect(() => {
-    if (state.message) formRef.current?.reset();
-  }, [state]);
+    if (!state.message) return;
+    if (initial) onDone?.();
+    else formRef.current?.reset();
+  }, [state, initial, onDone]);
 
-  if (subjects.length === 0) return null;
+  if (!initial && subjects.length === 0) return null;
 
   return (
     <form ref={formRef} action={action} className="flex flex-col gap-4 rounded-xl border p-4">
-      <h2 className="font-medium">Dodaj przedmiot</h2>
+      <h2 className="font-medium">{initial ? `Zmień: ${initial.subject?.name ?? "przedmiot"}` : "Dodaj przedmiot"}</h2>
+      {initial && <input type="hidden" name="id" value={initial.id} />}
 
-      <Field label="Przedmiot" htmlFor="subjectId" error={errors.subjectId}>
-        <NativeSelect id="subjectId" name="subjectId" defaultValue="" required>
-          <option value="" disabled>
-            Wybierz…
-          </option>
-          {subjects.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
+      {!initial && (
+        <Field label="Przedmiot" htmlFor="subjectId" error={errors.subjectId}>
+          <NativeSelect id="subjectId" name="subjectId" defaultValue="" required>
+            <option value="" disabled>
+              Wybierz…
             </option>
-          ))}
-        </NativeSelect>
-      </Field>
+            {subjects.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </NativeSelect>
+        </Field>
+      )}
 
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-medium">Poziomy</legend>
         <div className="grid grid-cols-2 gap-2 text-sm">
           {LEVELS.map((l) => (
             <label key={l.value} className="flex items-center gap-2">
-              <input type="checkbox" name="levels" value={l.value} className="accent-primary" />
+              <input type="checkbox" name="levels" value={l.value} defaultChecked={initial?.levels.includes(l.value)} className="accent-primary" />
               {l.label}
             </label>
           ))}
@@ -121,7 +143,7 @@ function AddOfferingForm({ subjects }: { subjects: { id: number; name: string }[
         <div className="flex flex-wrap gap-4 text-sm">
           {MODES.map((m) => (
             <label key={m.value} className="flex items-center gap-2">
-              <input type="checkbox" name="modes" value={m.value} className="accent-primary" />
+              <input type="checkbox" name="modes" value={m.value} defaultChecked={initial?.modes.includes(m.value)} className="accent-primary" />
               {m.label}
             </label>
           ))}
@@ -134,10 +156,16 @@ function AddOfferingForm({ subjects }: { subjects: { id: number; name: string }[
         <div className="grid grid-cols-3 gap-2">
           {(["45", "60", "90"] as const).map((min) => (
             <div key={min} className="flex flex-col gap-1">
-              <label htmlFor={`price${min}`} className="text-muted-foreground text-xs">
+              <label htmlFor={`price${min}${id}`} className="text-muted-foreground text-xs">
                 {min} min
               </label>
-              <Input id={`price${min}`} name={`price${min}`} inputMode="decimal" placeholder="np. 80" />
+              <Input
+                id={`price${min}${id}`}
+                name={`price${min}`}
+                inputMode="decimal"
+                placeholder="np. 80"
+                defaultValue={initial ? zloty(initial[`price_${min}`]) : undefined}
+              />
             </div>
           ))}
         </div>
@@ -150,24 +178,32 @@ function AddOfferingForm({ subjects }: { subjects: { id: number; name: string }[
         <legend className="mb-2 text-sm font-medium">Rabat na pakiety (%)</legend>
         <div className="grid grid-cols-2 gap-2">
           <div className="flex flex-col gap-1">
-            <label htmlFor="package4" className="text-muted-foreground text-xs">
+            <label htmlFor={`package4${id}`} className="text-muted-foreground text-xs">
               4 lekcje
             </label>
-            <Input id="package4" name="package4" type="number" min={0} max={50} defaultValue={5} />
+            <Input id={`package4${id}`} name="package4" type="number" min={0} max={50} defaultValue={initial?.package4_discount_pct ?? 5} />
           </div>
           <div className="flex flex-col gap-1">
-            <label htmlFor="package8" className="text-muted-foreground text-xs">
+            <label htmlFor={`package8${id}`} className="text-muted-foreground text-xs">
               8 lekcji
             </label>
-            <Input id="package8" name="package8" type="number" min={0} max={50} defaultValue={10} />
+            <Input id={`package8${id}`} name="package8" type="number" min={0} max={50} defaultValue={initial?.package8_discount_pct ?? 10} />
           </div>
         </div>
       </fieldset>
 
       <FormMessage error={state.error} message={state.message} />
-      <Button type="submit" variant="secondary" disabled={pending}>
-        {pending ? "Dodawanie…" : "Dodaj przedmiot"}
-      </Button>
+      {initial && <p className="text-muted-foreground text-xs">Nowe ceny dotyczą kolejnych rezerwacji. Zarezerwowane lekcje i kupione pakiety zostają po starej cenie.</p>}
+      <div className="flex gap-2">
+        <Button type="submit" variant="secondary" disabled={pending}>
+          {initial ? (pending ? "Zapisywanie…" : "Zapisz zmiany") : pending ? "Dodawanie…" : "Dodaj przedmiot"}
+        </Button>
+        {initial && (
+          <Button type="button" variant="ghost" onClick={onDone}>
+            Anuluj
+          </Button>
+        )}
+      </div>
     </form>
   );
 }

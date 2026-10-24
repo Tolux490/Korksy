@@ -245,15 +245,18 @@ export async function getConversation(supabase: Db, user: ApiUser, id: string, a
     .order("created_at", { ascending: false })
     .limit(200);
   if (after) query = query.gt("created_at", after);
-  const [{ data: messages }, nameOf, { data: tutor }] = await Promise.all([
+  const partnerId = user.id === conv.tutor_id ? conv.parent_id : conv.tutor_id;
+  const [{ data: messages }, nameOf, { data: tutor }, { data: block }] = await Promise.all([
     query,
     partnerNames(supabase, user, [conv]),
     supabase.from("public_tutors").select("slug").eq("id", conv.tutor_id).maybeSingle(),
+    supabase.from("user_blocks").select("blocked_id").eq("blocker_id", user.id).eq("blocked_id", partnerId).maybeSingle(),
   ]);
   return {
     id: conv.id,
     partnerName: nameOf(conv),
     contactUnlocked: conv.contact_unlocked,
+    blockedByMe: !!block,
     tutorSlug: user.role === "tutor" ? null : (tutor?.slug ?? null),
     messages: await toChatItems(user, (messages ?? []).reverse()),
   };

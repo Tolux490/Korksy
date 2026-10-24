@@ -1,44 +1,15 @@
 import type { ScheduleData, TutorProfileData } from '@korki/api-types';
 import { useState } from 'react';
-import { Alert, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Switch, View } from 'react-native';
 
+import { Icon } from '@/components/icon';
+import { DatePickerField, TimePickerField } from '@/components/picker-field';
 import { AppText, Button, Card, Chip, ErrorBox, Field, Loading, Screen } from '@/components/ui';
-import { Spacing, useColors } from '@/constants/theme';
+import { Radius, Spacing, useColors } from '@/constants/theme';
 import { apiDelete, apiPost, apiPut, errorMessage, useApi } from '@/lib/api';
-import { localToday, longDate, parseDate, parseTime, plDate } from '@/lib/dates';
+import { addDays, localToday, longDate, parseDate, parseTime, plDate } from '@/lib/dates';
 
 const WEEKDAYS = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'];
-
-/** Godzina: wystarczy "13" albo "930"; po wyjściu z pola pokazuje się "13:00". */
-function TimeField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
-  return (
-    <Field
-      label={label}
-      value={value}
-      onChangeText={onChange}
-      placeholder="np. 13 albo 13:30"
-      keyboardType="numbers-and-punctuation"
-      onBlur={() => onChange(parseTime(value) ?? value)}
-    />
-  );
-}
-
-/** Data: "24.10", "24.10.2026" albo "2026-10-24"; po wyjściu z pola pokazuje się "24.10.2026". */
-function DateField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
-  return (
-    <Field
-      label={label}
-      value={value}
-      onChangeText={onChange}
-      placeholder="np. 24.10"
-      keyboardType="numbers-and-punctuation"
-      onBlur={() => {
-        const date = parseDate(value);
-        onChange(date ? plDate(date) : value);
-      }}
-    />
-  );
-}
 
 async function send(run: () => Promise<{ message: string }>, onDone: () => void) {
   try {
@@ -124,10 +95,10 @@ function RulesCard({ rules, onChange }: { rules: ScheduleData['rules']; onChange
       </View>
       <View style={styles.pair}>
         <View style={{ flex: 1 }}>
-          <TimeField label="Od" value={start} onChange={setStart} />
+          <TimePickerField label="Od" value={start} onChange={setStart} />
         </View>
         <View style={{ flex: 1 }}>
-          <TimeField label="Do" value={end} onChange={setEnd} />
+          <TimePickerField label="Do" value={end} onChange={setEnd} />
         </View>
       </View>
       {editing ? (
@@ -160,68 +131,133 @@ function RulesCard({ rules, onChange }: { rules: ScheduleData['rules']; onChange
   );
 }
 
+type Kind = 'urlop' | 'blokada' | 'dodatkowe';
+/** Pozycja na liście: urlop zebrany w zakres kolejnych dni (w bazie jest wiersz na każdy dzień) albo jedna blokada / dodatkowe godziny. */
+type ExceptionItem = { ids: string[]; kind: Kind; from: string; to: string; start: string | null; end: string | null };
+
+function groupExceptions(exceptions: ScheduleData['exceptions']): ExceptionItem[] {
+  const items: ExceptionItem[] = [];
+  for (const e of [...exceptions].sort((a, b) => a.date.localeCompare(b.date) || (a.start ?? '').localeCompare(b.start ?? ''))) {
+    const kind: Kind = e.type === 'extra' ? 'dodatkowe' : e.start ? 'blokada' : 'urlop';
+    const last = items[items.length - 1];
+    if (kind === 'urlop' && last?.kind === 'urlop' && addDays(last.to, 1) === e.date) {
+      last.ids.push(e.id);
+      last.to = e.date;
+    } else {
+      items.push({ ids: [e.id], kind, from: e.date, to: e.date, start: e.start, end: e.end });
+    }
+  }
+  return items;
+}
+
+const describe = (x: ExceptionItem) =>
+  x.kind === 'urlop'
+    ? x.from === x.to
+      ? `Urlop: ${longDate(x.from)}`
+      : `Urlop: ${longDate(x.from)} – ${longDate(x.to)}`
+    : `${x.kind === 'blokada' ? 'Blokada' : 'Dodatkowe godziny'}: ${longDate(x.from)}, ${x.start}–${x.end}`;
+
+/** Urlopy, blokady i dodatkowe godziny: stuknięcie w pozycję otwiera ją do zmiany (albo usunięcia). */
 function ExceptionsCard({ exceptions, onChange }: { exceptions: ScheduleData['exceptions']; onChange: () => void }) {
-  const [kind, setKind] = useState<'urlop' | 'blokada' | 'dodatkowe'>('urlop');
+  const c = useColors();
+  const [editing, setEditing] = useState<ExceptionItem | null>(null);
+  const [kind, setKind] = useState<Kind>('urlop');
   const [from, setFrom] = useState(plDate(localToday()));
   const [to, setTo] = useState(plDate(localToday()));
   const [start, setStart] = useState('16:00');
   const [end, setEnd] = useState('18:00');
   const [dateFrom, dateTo, timeStart, timeEnd] = [parseDate(from), parseDate(to), parseTime(start), parseTime(end)];
   const valid = kind === 'urlop' ? !!dateFrom && !!dateTo : !!dateFrom && !!timeStart && !!timeEnd;
+  const items = groupExceptions(exceptions);
+
+  const edit = (x: ExceptionItem) => {
+    setEditing(x);
+    setKind(x.kind);
+    setFrom(plDate(x.from));
+    setTo(plDate(x.to));
+    setStart(x.start ?? '16:00');
+    setEnd(x.end ?? '18:00');
+  };
+  const reset = () => {
+    setEditing(null);
+    setFrom(plDate(localToday()));
+    setTo(plDate(localToday()));
+  };
+  const done = () => {
+    reset();
+    onChange();
+  };
+  const fields = kind === 'urlop' ? { kind, from: dateFrom, to: dateTo } : { kind, date: dateFrom, start: timeStart, end: timeEnd };
 
   return (
     <Card>
       <AppText variant="heading">Urlopy i zmiany</AppText>
-      {exceptions.length === 0 && <AppText variant="muted">Brak urlopów i zmian w grafiku.</AppText>}
-      {exceptions.map((e) => (
-        <View key={e.id} style={styles.line}>
+      {items.length === 0 && <AppText variant="muted">Brak urlopów i zmian w grafiku.</AppText>}
+      {items.map((x) => (
+        <Pressable
+          key={x.ids[0]}
+          onPress={() => edit(x)}
+          accessibilityRole="button"
+          accessibilityLabel={`Zmień: ${describe(x)}`}
+          style={({ pressed }) => [
+            styles.exception,
+            { borderColor: editing?.ids[0] === x.ids[0] ? c.primary : c.border },
+            pressed && { opacity: 0.7 },
+          ]}
+        >
           <AppText variant="small" style={{ flex: 1 }}>
-            {longDate(e.date)}: {e.type === 'extra' ? 'dodatkowe' : e.start ? 'blokada' : 'urlop'}
-            {e.start ? ` ${e.start}–${e.end}` : ''}
+            {describe(x)}
           </AppText>
-          <Button size="sm" variant="ghost" title="Usuń" onPress={() => send(() => apiDelete('/api/v1/tutor/schedule', { exceptionIds: [e.id] }), onChange)} />
-        </View>
+          <Icon name={{ ios: 'pencil', md: 'edit' }} size={14} color={c.textMuted} />
+        </Pressable>
       ))}
+      <AppText variant="label">{editing ? 'Zmień' : 'Dodaj'}</AppText>
       <View style={styles.wrap}>
         <Chip label="Urlop (całe dni)" selected={kind === 'urlop'} onPress={() => setKind('urlop')} />
         <Chip label="Blokada godzin" selected={kind === 'blokada'} onPress={() => setKind('blokada')} />
         <Chip label="Dodatkowe godziny" selected={kind === 'dodatkowe'} onPress={() => setKind('dodatkowe')} />
       </View>
       {kind === 'urlop' ? (
-        <View style={styles.pair}>
-          <View style={{ flex: 1 }}>
-            <DateField label="Od" value={from} onChange={setFrom} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <DateField label="Do (włącznie)" value={to} onChange={setTo} />
-          </View>
-        </View>
+        <>
+          <DatePickerField label="Od" value={from} onChange={setFrom} />
+          <DatePickerField label="Do (włącznie)" value={to} onChange={setTo} />
+        </>
       ) : (
         <>
-          <DateField label="Dzień" value={from} onChange={setFrom} />
+          <DatePickerField label="Dzień" value={from} onChange={setFrom} />
           <View style={styles.pair}>
             <View style={{ flex: 1 }}>
-              <TimeField label="Od" value={start} onChange={setStart} />
+              <TimePickerField label="Od" value={start} onChange={setStart} />
             </View>
             <View style={{ flex: 1 }}>
-              <TimeField label="Do" value={end} onChange={setEnd} />
+              <TimePickerField label="Do" value={end} onChange={setEnd} />
             </View>
           </View>
         </>
       )}
       <AppText variant="muted">Zmiana nie odwołuje zarezerwowanych lekcji. Jeśli nie możesz ich poprowadzić, odwołaj je, a uczeń dostanie pełny zwrot.</AppText>
-      <Button
-        title="Zapisz"
-        disabled={!valid}
-        onPress={() =>
-          send(
-            () => apiPost('/api/v1/tutor/schedule', kind === 'urlop'
-                ? { add: 'exception', kind, from: dateFrom, to: dateTo }
-                : { add: 'exception', kind, date: dateFrom, start: timeStart, end: timeEnd }),
-            onChange,
-          )
-        }
-      />
+      {editing ? (
+        <>
+          <Button
+            title="Zapisz zmiany"
+            disabled={!valid}
+            onPress={() => send(() => apiPut('/api/v1/tutor/schedule', { exceptionIds: editing.ids, ...fields }), done)}
+          />
+          <Button
+            variant="ghost"
+            title="Usuń"
+            onPress={() =>
+              Alert.alert('Usunąć?', describe(editing), [
+                { text: 'Anuluj', style: 'cancel' },
+                { text: 'Usuń', style: 'destructive', onPress: () => send(() => apiDelete('/api/v1/tutor/schedule', { exceptionIds: editing.ids }), done) },
+              ])
+            }
+          />
+          <Button variant="ghost" title="Anuluj" onPress={reset} />
+        </>
+      ) : (
+        <Button title="Zapisz" disabled={!valid} onPress={() => send(() => apiPost('/api/v1/tutor/schedule', { add: 'exception', ...fields }), onChange)} />
+      )}
     </Card>
   );
 }
@@ -331,4 +367,5 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
   line: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   pair: { flexDirection: 'row', gap: Spacing.sm },
+  exception: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.md, padding: Spacing.md },
 });

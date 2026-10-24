@@ -1039,6 +1039,7 @@ export type Database = {
           id: string
           is_suspended: boolean
           marketing_consent: boolean
+          notification_prefs: Json
           phone: string | null
           role: Database["public"]["Enums"]["user_role"]
           signup_completed_at: string | null
@@ -1055,6 +1056,7 @@ export type Database = {
           id: string
           is_suspended?: boolean
           marketing_consent?: boolean
+          notification_prefs?: Json
           phone?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           signup_completed_at?: string | null
@@ -1071,6 +1073,7 @@ export type Database = {
           id?: string
           is_suspended?: boolean
           marketing_consent?: boolean
+          notification_prefs?: Json
           phone?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           signup_completed_at?: string | null
@@ -1078,6 +1081,72 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      favorite_tutors: {
+        Row: {
+          created_at: string
+          tutor_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          tutor_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          tutor_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "favorite_tutors_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
+            referencedRelation: "tutors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "favorite_tutors_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_blocks: {
+        Row: {
+          blocked_id: string
+          blocker_id: string
+          created_at: string
+        }
+        Insert: {
+          blocked_id: string
+          blocker_id: string
+          created_at?: string
+        }
+        Update: {
+          blocked_id?: string
+          blocker_id?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_blocks_blocked_id_fkey"
+            columns: ["blocked_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_blocks_blocker_id_fkey"
+            columns: ["blocker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       push_tokens: {
         Row: {

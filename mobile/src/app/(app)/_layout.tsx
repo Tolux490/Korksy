@@ -33,6 +33,9 @@ export default function AppStack() {
       <Stack.Screen name="wyglad" options={{ title: 'Wygląd' }} />
       <Stack.Screen name="kalendarz" options={{ title: 'Kalendarz w telefonie' }} />
       <Stack.Screen name="prywatnosc" options={{ title: 'Twoje dane i konto' }} />
+      <Stack.Screen name="ulubieni" options={{ title: 'Ulubieni' }} />
+      <Stack.Screen name="powiadomienia" options={{ title: 'Powiadomienia' }} />
+      <Stack.Screen name="ustawienia-powiadomien" options={{ title: 'Ustawienia powiadomień' }} />
       <Stack.Screen name="weryfikacja" options={{ title: 'Weryfikacja' }} />
     </Stack>
   );

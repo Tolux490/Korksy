@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { apiAuth, apiJson } from "@/lib/api";
 import type { SubjectItem, TutorCard } from "@/lib/api-types";
+import { savedTutorIds } from "@/lib/favorites";
 import { CITIES } from "@/lib/geo";
 import { LEVELS } from "@/lib/levels";
 import { parseSearchParams, SORTS } from "@/lib/search-params";
@@ -14,7 +15,11 @@ export async function GET(request: NextRequest) {
   const auth = await apiAuth(request);
   if (!("user" in auth)) return auth;
   const params = Object.fromEntries(request.nextUrl.searchParams);
-  const [{ results, total }, subjects] = await Promise.all([searchTutors(parseSearchParams(params)), getSubjects()]);
+  const [{ results, total }, subjects, saved] = await Promise.all([
+    searchTutors(parseSearchParams(params)),
+    getSubjects(),
+    savedTutorIds(auth.supabase, auth.user.id),
+  ]);
   return apiJson({
     total,
     subjects: subjects.map((s): SubjectItem => ({ id: s.id, name: s.name, slug: s.slug })),
@@ -36,6 +41,7 @@ export async function GET(request: NextRequest) {
         modes: t.modes ?? [],
         verified: !!t.is_verified,
         nextSlot: t.next_slot,
+        saved: saved.has(t.id),
       }),
     ),
   });

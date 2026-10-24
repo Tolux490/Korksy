@@ -14,6 +14,9 @@ import { MODES } from "@/lib/search-params";
 import { trialLabel } from "@/lib/trial";
 import { getTutorProfile, type Offering } from "@/lib/tutors";
 import { openConversation } from "@/app/wiadomosci/actions";
+import { getCurrentUser } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { FavoriteButton } from "./favorite-button";
 import { ReviewReport } from "./review-report";
 import { SlotPicker } from "./slot-picker";
 
@@ -46,6 +49,12 @@ export default async function TutorProfilePage({ params, searchParams }: PagePro
   const initialSlots = durations.length
     ? await getAvailableSlots(tutor.id, { durationMin: defaultDuration, fromDate: today, days: 7 })
     : null;
+  // serduszko tylko dla zalogowanego rodzica / ucznia 18+
+  const user = await getCurrentUser();
+  const payer = user?.role === "parent" || user?.role === "adult_student";
+  const saved = payer
+    ? !!(await (await createClient()).from("favorite_tutors").select("tutor_id").eq("user_id", user!.id).eq("tutor_id", tutor.id).maybeSingle()).data
+    : false;
 
   return (
     <>
@@ -59,8 +68,11 @@ export default async function TutorProfilePage({ params, searchParams }: PagePro
           )}
           <section className="flex items-start gap-4">
             <TutorAvatar name={name} photoUrl={tutor.photo_url} size="lg" />
-            <div className="flex min-w-0 flex-col gap-2">
-              <h1 className="text-2xl font-semibold">{name}</h1>
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <h1 className="text-2xl font-semibold">{name}</h1>
+                {payer && <FavoriteButton tutorId={tutor.id} saved={saved} />}
+              </div>
               <div className="flex flex-wrap gap-1.5">
                 {tutor.is_verified && (
                   <Badge variant="secondary" className="gap-1">

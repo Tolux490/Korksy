@@ -2,6 +2,7 @@ import "server-only";
 import type { CurrentUser } from "@/lib/auth";
 import type { Json } from "@/lib/database.types";
 import { maskContactInfo } from "@/lib/contact-info";
+import { parsePrefs, wants } from "@/lib/notifications/categories";
 import { sendPush } from "@/lib/push";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -106,15 +107,20 @@ export async function sendMessage(
     p_masked: masked,
     p_attachments: attachments as unknown as Json,
   });
-  if (error) return { ok: false, error: "Nie udało się wysłać wiadomości." };
+  if (error) {
+    return { ok: false, error: error.message.includes("blocked") ? "Nie możesz pisać w tej rozmowie." : "Nie udało się wysłać wiadomości." };
+  }
   const { data: message } = await db.from("messages").select(MESSAGE_COLUMNS).eq("id", id!).maybeSingle();
   // push do drugiej strony od razu (e-mail o nowej wiadomości idzie z kolejki powiadomień)
   const recipient = user.id === conv.tutor_id ? conv.parent_id : conv.tutor_id;
-  await sendPush([recipient], {
-    title: user.fullName.split(" ")[0] || "Nowa wiadomość",
-    body: finalText,
-    path: `/rozmowa/${conversationId}`,
-  });
+  const { data: recipientProfile } = await db.from("profiles").select("notification_prefs").eq("id", recipient).maybeSingle();
+  if (wants(parsePrefs(recipientProfile?.notification_prefs), "new_message", "push")) {
+    await sendPush([recipient], {
+      title: user.fullName.split(" ")[0] || "Nowa wiadomość",
+      body: finalText,
+      path: `/rozmowa/${conversationId}`,
+    });
+  }
   return { ok: true, value: { masked, message: message ? toChatMessage(message) : null } };
 }
 

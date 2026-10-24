@@ -42,11 +42,14 @@ export function ChatThread({
   userId,
   initialMessages,
   canAttach,
+  blocked = false,
 }: {
   conversationId: string;
   userId: string;
   initialMessages: Message[];
   canAttach: boolean;
+  /** zablokowałem drugą osobę: zamiast pola wiadomości informacja */
+  blocked?: boolean;
 }) {
   const [messages, setMessages] = useState(initialMessages);
   const [files, setFiles] = useState<ChatAttachment[]>([]);
@@ -235,51 +238,57 @@ export function ChatThread({
         </ul>
       )}
 
-      <form ref={formRef} action={action} className="flex items-end gap-2">
-        <input type="hidden" name="conversationId" value={conversationId} />
-        <input type="hidden" name="attachments" value={JSON.stringify(files)} />
-        {canAttach && (
-          <>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept={ACCEPT}
-              multiple
-              className="sr-only"
-              tabIndex={-1}
-              onChange={(e) => void upload(e.target.files)}
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="icon-lg"
-              disabled={uploading || files.length >= MAX_FILES}
-              aria-label="Dołącz plik"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              {uploading ? <Loader2 className="animate-spin" /> : <Paperclip />}
-            </Button>
-          </>
-        )}
-        <Textarea
-          name="body"
-          rows={2}
-          required={files.length === 0}
-          maxLength={4000}
-          placeholder="Napisz wiadomość…"
-          aria-label="Treść wiadomości"
-          className="flex-1"
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              e.currentTarget.form?.requestSubmit();
-            }
-          }}
-        />
-        <Button type="submit" size="icon-lg" disabled={pending || uploading} aria-label="Wyślij">
-          <Send />
-        </Button>
-      </form>
+      {blocked ? (
+        <p className="bg-muted text-muted-foreground rounded-lg px-3 py-2 text-sm">
+          Zablokowano tę osobę. Nie możecie do siebie pisać. Możesz ją odblokować przyciskiem u góry.
+        </p>
+      ) : (
+        <form ref={formRef} action={action} className="flex items-end gap-2">
+          <input type="hidden" name="conversationId" value={conversationId} />
+          <input type="hidden" name="attachments" value={JSON.stringify(files)} />
+          {canAttach && (
+            <>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept={ACCEPT}
+                multiple
+                className="sr-only"
+                tabIndex={-1}
+                onChange={(e) => void upload(e.target.files)}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-lg"
+                disabled={uploading || files.length >= MAX_FILES}
+                aria-label="Dołącz plik"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                {uploading ? <Loader2 className="animate-spin" /> : <Paperclip />}
+              </Button>
+            </>
+          )}
+          <Textarea
+            name="body"
+            rows={2}
+            required={files.length === 0}
+            maxLength={4000}
+            placeholder="Napisz wiadomość…"
+            aria-label="Treść wiadomości"
+            className="flex-1"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                e.currentTarget.form?.requestSubmit();
+              }
+            }}
+          />
+          <Button type="submit" size="icon-lg" disabled={pending || uploading} aria-label="Wyślij">
+            <Send />
+          </Button>
+        </form>
+      )}
       {uploadError && <FormMessage error={uploadError} />}
       <FormMessage {...state} />
       {!canAttach && <p className="text-muted-foreground text-xs">Pliki (PDF, zdjęcia, DOCX) można wysyłać po pierwszej opłaconej lekcji.</p>}

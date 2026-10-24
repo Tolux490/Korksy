@@ -33,7 +33,14 @@ export async function requestAccountDeletion(userId: string): Promise<{ ok: true
   }
   // konto rodzica i konta jego dzieci: bez logowania i bez powiadomień od teraz
   await Promise.all((ids ?? []).map((id) => db.auth.admin.updateUserById(id, { ban_duration: BAN })));
-  if (ids?.length) await db.from("push_tokens").delete().in("user_id", ids);
+  if (ids?.length) {
+    await Promise.all([
+      db.from("push_tokens").delete().in("user_id", ids),
+      // listy prywatne użytkownika (blokady innych wobec niego zostają, żeby nie mógł pisać po powrocie)
+      db.from("favorite_tutors").delete().in("user_id", ids),
+      db.from("user_blocks").delete().in("blocker_id", ids),
+    ]);
+  }
   return { ok: true };
 }
 

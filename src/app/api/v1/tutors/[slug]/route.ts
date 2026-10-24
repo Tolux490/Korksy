@@ -15,7 +15,7 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/v1/tutor
   const t = profile.tutor;
   const payer = auth.user.role === "parent" || auth.user.role === "adult_student";
   // RLS: płacący widzi tylko własne rezerwacje i pakiety, więc to dane jego dzieci
-  const [{ data: trials }, { data: packages }, balance] = await Promise.all([
+  const [{ data: trials }, { data: packages }, balance, { data: fav }] = await Promise.all([
     auth.supabase.from("bookings").select("student_id").eq("tutor_id", t.id).eq("type", "trial").not("status", "in", "(cancelled,expired)"),
     payer
       ? auth.supabase
@@ -27,6 +27,7 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/v1/tutor
           .gt("valid_until", new Date().toISOString())
       : Promise.resolve({ data: [] }),
     payer ? walletBalance(auth.user.id) : Promise.resolve(0),
+    auth.supabase.from("favorite_tutors").select("tutor_id").eq("user_id", auth.user.id).eq("tutor_id", t.id).maybeSingle(),
   ]);
   return apiJson<TutorDetail>({
     slug: t.slug,
@@ -40,6 +41,7 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/v1/tutor
     rating: t.rating_avg,
     ratingCount: t.rating_count ?? 0,
     verified: !!t.is_verified,
+    saved: !!fav,
     trialPricePct: t.trial_price_pct,
     trialUsedBy: [...new Set((trials ?? []).map((b) => b.student_id))],
     cancellationWindowH: t.cancellation_window_h ?? 24,
