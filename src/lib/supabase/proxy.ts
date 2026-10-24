@@ -3,7 +3,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { publicEnv } from "@/lib/env";
 
 /** Ścieżki wymagające zalogowania (role sprawdzają layouty tych sekcji). */
-const PROTECTED_PREFIXES = ["/panel", "/tutor", "/admin", "/onboarding", "/wiadomosci", "/rezerwacja", "/konto"];
+const PROTECTED_PREFIXES = ["/panel", "/tutor", "/admin", "/onboarding", "/wiadomosci", "/rezerwacja", "/konto", "/stale-terminy"];
 
 function isProtected(pathname: string) {
   return PROTECTED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
