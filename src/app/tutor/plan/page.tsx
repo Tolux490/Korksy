@@ -5,12 +5,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth";
-import { computeSplit, formatPLN } from "@/lib/money/split";
+import { computeSplit, formatPLN, introEndsAt } from "@/lib/money/split";
 import { getSettings } from "@/lib/settings";
 import { stripeConfigured } from "@/lib/stripe/server";
 import { refreshTutorSubscriptions } from "@/lib/stripe/subscriptions";
 import { createClient } from "@/lib/supabase/server";
-import { formatLessonTime } from "@/lib/time";
+import { formatDate, formatLessonTime } from "@/lib/time";
 import { manageSubscription, subscribePro } from "./actions";
 
 export const metadata: Metadata = { title: "Plan" };
@@ -27,7 +27,7 @@ export default async function TutorPlanPage({ searchParams }: PageProps<"/tutor/
 
   const supabase = await createClient();
   const [{ data: tutor }, settings] = await Promise.all([
-    supabase.from("tutors").select("plan, plan_renews_at").eq("id", user.id).single(),
+    supabase.from("tutors").select("plan, plan_renews_at, intro_started_at").eq("id", user.id).single(),
     getSettings(),
   ]);
   const { data: priceRow } = await supabase.from("settings").select("value").eq("key", "pro_monthly_price_grosze").single();
@@ -41,9 +41,12 @@ export default async function TutorPlanPage({ searchParams }: PageProps<"/tutor/
   const breakEven = savingPerLesson > 0 ? Math.ceil(proPrice / savingPerLesson) : null;
   const breakEvenOwn = savingOwn > 0 ? Math.ceil(proPrice / savingOwn) : null;
   const pct = (bps: number) => `${(bps / 100).toString().replace(".", ",")}%`;
+  const cost = settings.stripe_fee_estimate;
+  const costLabel = `${pct(cost.rate_bps)} + ${formatPLN(cost.fixed_grosze)}`;
+  const introEnd = introEndsAt(tutor?.intro_started_at ?? null, settings.intro_offer);
   const benefits = [
     `prowizja ${pct(settings.fees.pro_marketplace.rate_bps)} zamiast ${pct(settings.fees.free_marketplace.rate_bps)} od uczniów z wyszukiwarki`,
-    `własni uczniowie bez prowizji, tylko ${formatPLN(settings.fees.pro_own.fixed_grosze)} za płatność`,
+    `własni uczniowie bez prowizji, tylko koszt płatności (${pct(settings.fees.pro_own.rate_bps)} + ${formatPLN(settings.fees.pro_own.fixed_grosze)})`,
     "wyróżnienie w wynikach wyszukiwania",
     "faktury za abonament w panelu Stripe",
   ];
@@ -61,6 +64,16 @@ export default async function TutorPlanPage({ searchParams }: PageProps<"/tutor/
         <h1 className="text-2xl font-semibold">Plan</h1>
         <Badge variant={isPro ? "default" : "secondary"}>{isPro ? "Pro" : "Free"}</Badge>
       </div>
+
+      {introEnd && (
+        <div className="rounded-xl border border-emerald-600/30 bg-emerald-500/10 p-4 text-sm">
+          <p className="font-medium">Okres startowy: bez prowizji do {formatDate(introEnd.toISOString())}</p>
+          <p className="text-muted-foreground mt-1">
+            Za lekcje zarezerwowane do tego dnia płacisz tylko koszt płatności ({costLabel} od lekcji), w planie Free i Pro. Plan Pro
+            ma sens dopiero po okresie startowym.
+          </p>
+        </div>
+      )}
 
       {sukces === "1" && isPro && <FormMessage message="Masz plan Pro. Niższe opłaty obowiązują dla lekcji opłaconych od teraz." />}
       {!configured && <FormMessage error="Płatności są chwilowo niedostępne." />}

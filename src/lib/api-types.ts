@@ -326,6 +326,8 @@ export interface EarningsData {
   paidOut: number;
   quarterRevenue: number;
   quarterLimit: number;
+  /** okres startowy: do tej daty tylko koszt płatności zamiast prowizji (rate_bps / 100 = %, fixed w groszach) */
+  intro: { endsAt: string; rateBps: number; fixedGrosze: number } | null;
   rows: { id: string; date: string; start: string; student: string; subject: string; status: string; tutorNet: number; payoutAt: string | null }[];
 }
 

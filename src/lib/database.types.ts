@@ -1728,6 +1728,7 @@ export type Database = {
           education: string | null
           experience: string | null
           ical_token: string
+          intro_started_at: string | null
           id: string
           is_super: boolean
           is_verified: boolean
@@ -1770,6 +1771,7 @@ export type Database = {
           education?: string | null
           experience?: string | null
           ical_token?: string
+          intro_started_at?: string | null
           id: string
           is_super?: boolean
           is_verified?: boolean
@@ -1812,6 +1814,7 @@ export type Database = {
           education?: string | null
           experience?: string | null
           ical_token?: string
+          intro_started_at?: string | null
           id?: string
           is_super?: boolean
           is_verified?: boolean

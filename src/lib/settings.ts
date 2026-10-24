@@ -14,6 +14,8 @@ const settingsSchema = z.object({
   default_cancellation_window_h: z.number().int(),
   package_validity_days: z.number().int().min(1),
   series_charge_before_h: z.number().int().min(25),
+  intro_offer: z.object({ days: z.number().int().min(0), until: z.string().nullable() }).default({ days: 0, until: null }),
+  stripe_fee_estimate: feeRule.default({ rate_bps: 150, fixed_grosze: 100 }),
 });
 
 export type AppSettings = z.infer<typeof settingsSchema>;

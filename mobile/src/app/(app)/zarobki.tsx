@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppText, Button, Card, ErrorBox, Loading, Screen } from '@/components/ui';
 import { Radius, Spacing, useColors } from '@/constants/theme';
 import { API_URL, useApi } from '@/lib/api';
-import { pln, shortDateTime } from '@/lib/dates';
+import { isoToLocal, longDate, pln, shortDateTime } from '@/lib/dates';
 
 /** Zarobki korepetytora (jak /tutor/finanse): ten miesiąc, do wypłaty, wstrzymane, limit działalności nierejestrowanej. */
 export default function EarningsScreen() {
@@ -24,6 +24,15 @@ export default function EarningsScreen() {
 
   return (
     <Screen refreshing={refreshing} onRefresh={reload}>
+      {data.intro && (
+        <Card style={{ borderColor: c.primary }}>
+          <AppText variant="heading">Okres startowy: bez prowizji</AppText>
+          <AppText variant="small">
+            Do {longDate(isoToLocal(data.intro.endsAt).date).split(', ').pop()} płacisz tylko koszt płatności ({String(data.intro.rateBps / 100).replace('.', ',')}% +{' '}
+            {pln(data.intro.fixedGrosze)} od lekcji). Dotyczy lekcji zarezerwowanych w tym czasie.
+          </AppText>
+        </Card>
+      )}
       <View style={styles.grid}>
         {tiles.map((t) => (
           <View key={t.label} style={[styles.tile, { borderColor: c.border, backgroundColor: c.card }]}>

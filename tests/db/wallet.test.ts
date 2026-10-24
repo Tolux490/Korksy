@@ -43,13 +43,13 @@ beforeAll(async () => {
 });
 
 describe("nowy cennik", () => {
-  it("Pro: 8% od ucznia z wyszukiwarki, 1 zł od własnego; Free: 15% i 5% + 1 zł", async () => {
+  it("Pro: 8% od ucznia z wyszukiwarki, od własnego tylko koszt płatności (1,5% + 1 zł); Free: 15% i 5% + 1 zł", async () => {
     const fee = async (plan: string, source: string) =>
       (await db.query<{ fee: number }>("select public.compute_platform_fee(8000, $1, $2) as fee", [plan, source])).rows[0].fee;
     expect(await fee("free", "marketplace")).toBe(1200);
     expect(await fee("free", "own")).toBe(500);
     expect(await fee("pro", "marketplace")).toBe(640);
-    expect(await fee("pro", "own")).toBe(100);
+    expect(await fee("pro", "own")).toBe(220);
     const price = await db.query<{ value: number }>("select value from public.settings where key = 'pro_monthly_price_grosze'");
     expect(Number(price.rows[0].value)).toBe(12900);
   });

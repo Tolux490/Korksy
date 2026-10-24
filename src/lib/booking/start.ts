@@ -5,7 +5,7 @@ import { type Duration, lessonPrice, packagePrice } from "@/lib/booking/pricing"
 import { splitByAvailability, weeklyStarts } from "@/lib/booking/series";
 import { BRAND_NAME } from "@/lib/brand";
 import { publicEnv } from "@/lib/env";
-import { computeSplit } from "@/lib/money/split";
+import { computeSplit, introActive } from "@/lib/money/split";
 import { getSettings } from "@/lib/settings";
 import { getStripe, stripeConfigured } from "@/lib/stripe/server";
 import { ensureCustomer } from "@/lib/stripe/subscriptions";
@@ -83,7 +83,7 @@ export async function startBooking(user: CurrentUser, input: StartBookingInput):
 
   const { data: offering } = await db
     .from("tutor_offerings")
-    .select("*, subject:subjects(name), tutor:tutors!inner(id, slug, display_name, status, plan, trial_price_pct)")
+    .select("*, subject:subjects(name), tutor:tutors!inner(id, slug, display_name, status, plan, trial_price_pct, intro_started_at)")
     .eq("id", input.offeringId)
     .single();
   if (!offering || offering.tutor.slug !== input.tutorSlug || offering.tutor.status !== "active") {
@@ -191,7 +191,8 @@ export async function startBooking(user: CurrentUser, input: StartBookingInput):
     .eq("tutor_id", tutorId)
     .eq("student_id", input.studentId)
     .maybeSingle();
-  const split = computeSplit(price, offering.tutor.plan, link?.source ?? "marketplace", settings.fees);
+  const intro = introActive(offering.tutor.intro_started_at, settings.intro_offer);
+  const split = computeSplit(price, offering.tutor.plan, link?.source ?? "marketplace", settings.fees, intro ? settings.stripe_fee_estimate : undefined);
   const freeTrial = type === "trial" && price === 0;
 
   const { data: held, error } = await db.rpc("create_booking_hold", {
