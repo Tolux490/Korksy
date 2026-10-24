@@ -21,6 +21,7 @@ import { AppText, Button, Chip, ErrorBox, Loading } from '@/components/ui';
 import { Radius, Spacing, useColors } from '@/constants/theme';
 import { apiGet, apiPost, errorMessage } from '@/lib/api';
 import { type LocalFile, MAX_FILES, pickDocuments, pickPhotos, type UploadedFile, uploadFile } from '@/lib/attachments';
+import { useSession } from '@/lib/session';
 import { isoToLocal, shortDateTime } from '@/lib/dates';
 
 const POLL_MS = 4000;
@@ -40,6 +41,7 @@ const fileSize = (bytes: number) => (bytes >= 1_048_576 ? `${(bytes / 1_048_576)
  */
 export default function ConversationScreen() {
   const c = useColors();
+  const { user } = useSession();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [conv, setConv] = useState<Omit<ConversationDetail, 'messages'> | null>(null);
   const [messages, setMessages] = useState<ChatMessageItem[]>([]);
@@ -139,8 +141,9 @@ export default function ConversationScreen() {
           {!conv.contactUnlocked && (
             <View style={[styles.info, { backgroundColor: c.muted }]}>
               <AppText variant="muted">
-                Do pierwszej opłaconej lekcji ukrywamy numery telefonów, e-maile i linki, a zdjęcia i pliki można wysyłać dopiero po niej. Płacąc w
-                aplikacji, masz zwrot, gdy korepetytor odwoła lekcję.
+                {user?.role === 'tutor'
+                  ? 'Do pierwszej opłaconej lekcji z tym uczniem ukrywamy numery telefonów, e-maile i linki. Zdjęcia i pliki (np. notatki) odblokują się po niej, u Ciebie i u ucznia.'
+                  : 'Do pierwszej opłaconej lekcji ukrywamy numery telefonów, e-maile i linki, a zdjęcia i pliki można wysyłać dopiero po niej. Płacąc w aplikacji, masz zwrot, gdy korepetytor odwoła lekcję.'}
               </AppText>
             </View>
           )}

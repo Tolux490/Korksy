@@ -9,6 +9,13 @@ import { isNight, nextSunChange } from './sun';
 export type ThemeMode = 'system' | 'light' | 'dark' | 'sun';
 export type Scheme = 'light' | 'dark';
 
+export const THEME_LABELS: Record<ThemeMode, string> = {
+  system: 'Jak w telefonie',
+  light: 'Jasny',
+  dark: 'Ciemny',
+  sun: 'Według pory dnia',
+};
+
 const KEY = 'korki.themeMode';
 const MODES: ThemeMode[] = ['system', 'light', 'dark', 'sun'];
 const MAX_TIMER = 60 * 60_000;
