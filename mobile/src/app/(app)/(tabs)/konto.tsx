@@ -1,17 +1,19 @@
+import type { TutorProfileData } from '@korki/api-types';
 import { File, Paths } from 'expo-file-system';
+import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
 import * as Sharing from 'expo-sharing';
+import { SymbolView } from 'expo-symbols';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { Alert, Linking, Pressable, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Button, Card, Field, Screen } from '@/components/ui';
 import { Radius, Spacing, useColors } from '@/constants/theme';
-import { API_URL, apiGet, apiPost, apiPut, errorMessage, useApi } from '@/lib/api';
+import { API_URL, apiGet, apiPost, errorMessage, useApi } from '@/lib/api';
 import { isoToLocal } from '@/lib/dates';
 import { useSession } from '@/lib/session';
 import { sunTimes } from '@/lib/sun';
-import { supabase } from '@/lib/supabase';
 import { useThemeMode, type ThemeMode } from '@/lib/theme-mode';
 
 const ROLE_LABELS: Record<string, string> = {
@@ -22,28 +24,23 @@ const ROLE_LABELS: Record<string, string> = {
   admin: 'Administrator',
 };
 
-interface Profile {
-  fullName: string;
-  email: string | null;
-  phone: string | null;
-  city: string | null;
-  marketing: boolean;
-}
+type MenuLink = { title: string; description: string; href: Href };
 
-/** Konto: skróty do sekcji według roli, dane, hasło, kalendarz, dane osobowe i usunięcie konta (wymóg App Store). */
+/** Konto: nagłówek ze zdjęciem (edycja profilu), skróty według roli, ustawienia, kalendarz, dane osobowe i usunięcie konta (wymóg App Store). */
 export default function AccountScreen() {
-  const c = useColors();
   const { user, signOut } = useSession();
-  const { data: profile, reload } = useApi<Profile>('/api/v1/me/profile');
   const role = user?.role;
+  const { data: me } = useApi<{ fullName: string }>('/api/v1/me/profile');
+  const { data: tutor } = useApi<TutorProfileData>(role === 'tutor' ? '/api/v1/tutor/profile' : null);
 
-  const links: { title: string; description: string; href: Href }[] =
+  const subjects = tutor?.offerings.map((o) => o.subject).join(', ');
+  const links: MenuLink[] =
     role === 'tutor'
       ? [
+          { title: 'Przedmioty i ceny', description: subjects || 'Czego uczysz i za ile', href: '/cennik' },
           { title: 'Zarobki', description: 'Ten miesiąc, do wypłaty, historia', href: '/zarobki' },
           { title: 'Uczniowie', description: 'Lista, historia lekcji, zaproszenia', href: '/uczniowie' },
           { title: 'Grafik i urlopy', description: 'Godziny pracy, wolne dni, Twój kalendarz', href: '/grafik' },
-          { title: 'Profil i cennik', description: 'Opis, zdjęcie, przedmioty i ceny', href: '/profil' },
           { title: 'Weryfikacja', description: 'Dokument tożsamości i zaświadczenie', href: '/weryfikacja' },
         ]
       : role === 'parent'
@@ -58,31 +55,17 @@ export default function AccountScreen() {
   return (
     <Screen edges={['top']}>
       <AppText variant="title">Konto</AppText>
-      <Card>
-        <View style={{ gap: 2 }}>
-          <AppText variant="heading">{profile?.fullName ?? user?.fullName}</AppText>
-          <AppText variant="muted">{user?.email}</AppText>
-        </View>
-        <AppText variant="small">{role ? ROLE_LABELS[role] : ''}</AppText>
-      </Card>
+      <ProfileHeader
+        name={me?.fullName ?? user?.fullName ?? ''}
+        subtitle={role === 'tutor' ? tutorStatus(tutor) : role ? ROLE_LABELS[role] : ''}
+        email={user?.email ?? ''}
+        photoUrl={tutor?.photoUrl ?? null}
+        editLabel={role === 'tutor' ? 'Edytuj profil' : 'Edytuj dane'}
+        onPress={() => router.push(role === 'tutor' ? '/profil' : '/dane')}
+      />
 
-      {links.length > 0 && (
-        <View style={[styles.list, { borderColor: c.border, backgroundColor: c.card }]}>
-          {links.map((l, i) => (
-            <Pressable
-              key={l.title}
-              onPress={() => router.push(l.href)}
-              style={({ pressed }) => [styles.link, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: c.border }, pressed && { opacity: 0.7 }]}
-            >
-              <View style={{ flex: 1 }}>
-                <AppText style={{ fontWeight: '600' }}>{l.title}</AppText>
-                <AppText variant="muted">{l.description}</AppText>
-              </View>
-              <AppText variant="muted">›</AppText>
-            </Pressable>
-          ))}
-        </View>
-      )}
+      {links.length > 0 && <MenuList links={links} />}
+      <MenuList links={[{ title: 'Dane i hasło', description: 'Imię, telefon, miasto, zmiana hasła', href: '/dane' }]} />
 
       {role === 'tutor' && (
         <Card>
@@ -96,9 +79,6 @@ export default function AccountScreen() {
       )}
 
       <AppearanceCard />
-
-      {profile && <ProfileForm profile={profile} minor={role === 'student_minor'} onSaved={reload} />}
-      <PasswordForm />
       {role !== 'admin' && <CalendarCard tutor={role === 'tutor'} />}
       <DataCard canDelete={role === 'parent' || role === 'adult_student' || role === 'tutor'} onDeleted={signOut} />
 
@@ -111,87 +91,86 @@ export default function AccountScreen() {
   );
 }
 
-function ProfileForm({ profile, minor, onSaved }: { profile: Profile; minor: boolean; onSaved: () => void }) {
-  const [fullName, setFullName] = useState(profile.fullName);
-  const [phone, setPhone] = useState(profile.phone ?? '');
-  const [city, setCity] = useState(profile.city ?? '');
-  const [marketing, setMarketing] = useState(profile.marketing);
-  const [saving, setSaving] = useState(false);
+function tutorStatus(tutor: TutorProfileData | null): string {
+  if (!tutor) return 'Korepetytor';
+  if (tutor.status !== 'active') return 'Korepetytor · profil w szkicu';
+  return tutor.vacationMode ? 'Korepetytor · profil ukryty (wakacje)' : 'Korepetytor · profil widoczny';
+}
 
-  async function save() {
-    setSaving(true);
-    try {
-      const res = await apiPut<{ message: string }>('/api/v1/me/profile', { fullName, phone, city, marketing });
-      Alert.alert('Zapisano', res.message);
-      onSaved();
-    } catch (e) {
-      Alert.alert('Nie udało się', errorMessage(e));
-    } finally {
-      setSaving(false);
-    }
-  }
-
+/** Zdjęcie (albo inicjały), imię i ołówek: stuknięcie otwiera edycję profilu. */
+function ProfileHeader({
+  name,
+  subtitle,
+  email,
+  photoUrl,
+  editLabel,
+  onPress,
+}: {
+  name: string;
+  subtitle: string;
+  email: string;
+  photoUrl: string | null;
+  editLabel: string;
+  onPress: () => void;
+}) {
+  const c = useColors();
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join('');
   return (
-    <Card>
-      <AppText variant="heading">Dane</AppText>
-      <Field label="Imię i nazwisko" value={fullName} onChangeText={setFullName} />
-      {!minor && (
-        <>
-          <Field label="Telefon (opcjonalnie)" value={phone} onChangeText={setPhone} placeholder="np. 600 100 200" />
-          <Field label="Miasto (opcjonalnie)" value={city} onChangeText={setCity} />
-          <View style={styles.switchRow}>
-            <Switch value={marketing} onValueChange={setMarketing} />
-            <AppText variant="small" style={{ flex: 1 }}>
-              E-maile o nowościach
-            </AppText>
-          </View>
-        </>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={editLabel}
+      style={({ pressed }) => [styles.header, { backgroundColor: c.card, borderColor: c.border }, pressed && { opacity: 0.8 }]}
+    >
+      {photoUrl ? (
+        <Image source={{ uri: photoUrl }} style={styles.avatar} contentFit="cover" />
+      ) : (
+        <View style={[styles.avatar, { backgroundColor: c.muted, alignItems: 'center', justifyContent: 'center' }]}>
+          <AppText variant="heading">{initials}</AppText>
+        </View>
       )}
-      <Button title="Zapisz" loading={saving} onPress={save} />
-    </Card>
+      <View style={{ flex: 1, gap: 2 }}>
+        <AppText variant="heading" numberOfLines={1}>
+          {name}
+        </AppText>
+        <AppText variant="small" numberOfLines={1}>
+          {subtitle}
+        </AppText>
+        <AppText variant="muted" numberOfLines={1}>
+          {email}
+        </AppText>
+      </View>
+      <View style={[styles.edit, { backgroundColor: c.muted }]}>
+        <SymbolView name={{ ios: 'pencil' }} size={16} tintColor={c.text} fallback={<AppText>✎</AppText>} />
+      </View>
+    </Pressable>
   );
 }
 
-function PasswordForm() {
-  const [password, setPassword] = useState('');
-  const [confirm, setConfirm] = useState('');
-  const [saving, setSaving] = useState(false);
-
-  async function save() {
-    if (password.length < 8) return Alert.alert('Za krótkie hasło', 'Hasło musi mieć co najmniej 8 znaków.');
-    if (password !== confirm) return Alert.alert('Hasła się różnią', 'Wpisz to samo hasło dwa razy.');
-    setSaving(true);
-    const { error } = await supabase.auth.updateUser({ password });
-    setSaving(false);
-    if (error) return Alert.alert('Nie udało się', error.code === 'weak_password' ? 'To hasło jest za słabe.' : 'Spróbuj ponownie za chwilę.');
-    setPassword('');
-    setConfirm('');
-    Alert.alert('Zapisano', 'Hasło zmienione.');
-  }
-
-  return (
-    <Card>
-      <AppText variant="heading">Zmiana hasła</AppText>
-      <SecureField label="Nowe hasło" value={password} onChangeText={setPassword} />
-      <SecureField label="Powtórz hasło" value={confirm} onChangeText={setConfirm} />
-      <Button variant="outline" title="Zmień hasło" loading={saving} disabled={!password} onPress={save} />
-    </Card>
-  );
-}
-
-function SecureField({ label, value, onChangeText }: { label: string; value: string; onChangeText: (v: string) => void }) {
+function MenuList({ links }: { links: MenuLink[] }) {
   const c = useColors();
   return (
-    <View style={{ gap: 6 }}>
-      <AppText variant="label">{label}</AppText>
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        secureTextEntry
-        autoComplete="new-password"
-        textContentType="newPassword"
-        style={[styles.input, { color: c.text, borderColor: c.border, backgroundColor: c.card }]}
-      />
+    <View style={[styles.list, { borderColor: c.border, backgroundColor: c.card }]}>
+      {links.map((l, i) => (
+        <Pressable
+          key={l.title}
+          onPress={() => router.push(l.href)}
+          style={({ pressed }) => [styles.link, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: c.border }, pressed && { opacity: 0.7 }]}
+        >
+          <View style={{ flex: 1 }}>
+            <AppText style={{ fontWeight: '600' }}>{l.title}</AppText>
+            <AppText variant="muted" numberOfLines={1}>
+              {l.description}
+            </AppText>
+          </View>
+          <AppText variant="muted">›</AppText>
+        </Pressable>
+      ))}
     </View>
   );
 }
@@ -337,6 +316,9 @@ function AppearanceCard() {
 }
 
 const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, padding: Spacing.lg, borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.lg },
+  avatar: { width: 64, height: 64, borderRadius: 32 },
+  edit: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   option: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, paddingVertical: Spacing.md, paddingHorizontal: Spacing.md },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   radioDot: { width: 10, height: 10, borderRadius: 5 },

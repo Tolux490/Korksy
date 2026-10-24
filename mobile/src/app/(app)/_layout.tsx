@@ -27,7 +27,9 @@ export default function AppStack() {
       <Stack.Screen name="uczniowie" options={{ title: 'Uczniowie' }} />
       <Stack.Screen name="uczen/[id]" options={{ title: 'Uczeń' }} />
       <Stack.Screen name="grafik" options={{ title: 'Grafik i urlopy' }} />
-      <Stack.Screen name="profil" options={{ title: 'Profil i cennik' }} />
+      <Stack.Screen name="profil" options={{ title: 'Twój profil' }} />
+      <Stack.Screen name="cennik" options={{ title: 'Przedmioty i ceny' }} />
+      <Stack.Screen name="dane" options={{ title: 'Dane i hasło' }} />
       <Stack.Screen name="weryfikacja" options={{ title: 'Weryfikacja' }} />
     </Stack>
   );
