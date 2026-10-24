@@ -8,8 +8,11 @@ import { Alert, Linking, Pressable, StyleSheet, Switch, TextInput, View } from '
 import { AppText, Button, Card, Field, Screen } from '@/components/ui';
 import { Radius, Spacing, useColors } from '@/constants/theme';
 import { API_URL, apiGet, apiPost, apiPut, errorMessage, useApi } from '@/lib/api';
+import { isoToLocal } from '@/lib/dates';
 import { useSession } from '@/lib/session';
+import { sunTimes } from '@/lib/sun';
 import { supabase } from '@/lib/supabase';
+import { useThemeMode, type ThemeMode } from '@/lib/theme-mode';
 
 const ROLE_LABELS: Record<string, string> = {
   parent: 'Rodzic',
@@ -91,6 +94,8 @@ export default function AccountScreen() {
           </View>
         </Card>
       )}
+
+      <AppearanceCard />
 
       {profile && <ProfileForm profile={profile} minor={role === 'student_minor'} onSaved={reload} />}
       <PasswordForm />
@@ -290,7 +295,51 @@ function DataCard({ canDelete, onDeleted }: { canDelete: boolean; onDeleted: () 
   );
 }
 
+/** Motyw: jak w telefonie, jasny, ciemny albo według pory dnia (ciemny od zachodu do wschodu słońca). */
+function AppearanceCard() {
+  const c = useColors();
+  const { mode, setMode } = useThemeMode();
+  const sun = sunTimes(new Date());
+  const time = (d: Date) => isoToLocal(d.toISOString()).time;
+  const options: { value: ThemeMode; title: string; description: string }[] = [
+    { value: 'system', title: 'Jak w telefonie', description: 'Zmienia się razem z ustawieniem telefonu' },
+    { value: 'light', title: 'Jasny', description: 'Zawsze jasne tło' },
+    { value: 'dark', title: 'Ciemny', description: 'Zawsze ciemne tło' },
+    { value: 'sun', title: 'Według pory dnia', description: `Ciemny od zachodu słońca (dziś ${time(sun.sunset)}) do wschodu (${time(sun.sunrise)})` },
+  ];
+  return (
+    <Card>
+      <AppText variant="heading">Wygląd</AppText>
+      <View style={[styles.list, { borderColor: c.border }]}>
+        {options.map((o, i) => {
+          const selected = mode === o.value;
+          return (
+            <Pressable
+              key={o.value}
+              onPress={() => setMode(o.value)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+              style={({ pressed }) => [styles.option, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: c.border }, pressed && { opacity: 0.7 }]}
+            >
+              <View style={{ flex: 1 }}>
+                <AppText style={{ fontWeight: selected ? '600' : '400' }}>{o.title}</AppText>
+                <AppText variant="muted">{o.description}</AppText>
+              </View>
+              <View style={[styles.radio, { borderColor: selected ? c.primary : c.border }]}>
+                {selected && <View style={[styles.radioDot, { backgroundColor: c.primary }]} />}
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+    </Card>
+  );
+}
+
 const styles = StyleSheet.create({
+  option: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, paddingVertical: Spacing.md, paddingHorizontal: Spacing.md },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  radioDot: { width: 10, height: 10, borderRadius: 5 },
   list: { borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.lg, overflow: 'hidden' },
   link: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, padding: Spacing.lg },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },

@@ -1,4 +1,4 @@
-import { useColorScheme } from 'react-native';
+import { useScheme } from '@/lib/theme-mode';
 
 /** Kolory jak na stronie (shadcn, neutralne + zieleń dostępności). */
 export const Colors = {
@@ -39,7 +39,7 @@ export const Colors = {
 export type Palette = { [K in keyof typeof Colors.light]: string };
 
 export function useColors(): Palette {
-  return Colors[useColorScheme() === 'dark' ? 'dark' : 'light'];
+  return Colors[useScheme()];
 }
 
 export const Spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const;

@@ -1,23 +1,30 @@
 import * as Notifications from 'expo-notifications';
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
-import { Platform, useColorScheme } from 'react-native';
+import { useEffect, type ReactNode } from 'react';
+import { Platform } from 'react-native';
 
 import { pathFromNotification } from '@/lib/push';
 import { SessionProvider, useSession } from '@/lib/session';
+import { ThemeModeProvider, useScheme } from '@/lib/theme-mode';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const scheme = useColorScheme();
   return (
-    <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <SessionProvider>
-        <RootNavigator />
-      </SessionProvider>
-    </ThemeProvider>
+    <ThemeModeProvider>
+      <NavigationTheme>
+        <SessionProvider>
+          <RootNavigator />
+        </SessionProvider>
+      </NavigationTheme>
+    </ThemeModeProvider>
   );
+}
+
+function NavigationTheme({ children }: { children: ReactNode }) {
+  const scheme = useScheme();
+  return <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>{children}</ThemeProvider>;
 }
 
 /**
