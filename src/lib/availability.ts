@@ -1,5 +1,5 @@
 import "server-only";
-import { type DaySlots, generateSlots, nextAvailableSlot, type SlotInputs } from "@/lib/slots";
+import { type DaySlots, generateSlots, nextAvailableSlot, slotAt, type SlotInputs } from "@/lib/slots";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, toWarsaw, warsawToUtc } from "@/lib/warsaw-time";
 
@@ -40,6 +40,19 @@ export async function getNextSlots(tutorIds: string[], now = new Date()): Promis
     tutorIds.map(async (id): Promise<[string, string | null]> => {
       const inputs = await slotInputs(id, fromDate, addDays(fromDate, 13)).catch(() => null);
       return [id, inputs ? nextAvailableSlot(inputs, { durationMin: 60, fromDate, days: 14, now }) : null];
+    }),
+  );
+  return new Map(entries);
+}
+
+/** Wolny termin 60 min danego dnia (przy podanej godzinie: start w tej godzinie) — filtr "Kiedy?" w wyszukiwarce. */
+export async function getSlotsAt(tutorIds: string[], date: string, hour: number | undefined, now = new Date()): Promise<Map<string, string | null>> {
+  const entries = await Promise.all(
+    tutorIds.map(async (id): Promise<[string, string | null]> => {
+      const inputs = await slotInputs(id, date, date).catch(() => null);
+      if (!inputs) return [id, null];
+      const [day] = generateSlots(inputs, { durationMin: 60, fromDate: date, toDate: date, now });
+      return [id, slotAt(day, hour)];
     }),
   );
   return new Map(entries);

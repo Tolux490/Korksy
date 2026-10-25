@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PublicHeader } from "@/components/public-header";
 import { TutorResults, tutorsCount } from "@/components/tutor-results";
+import { todayInWarsaw } from "@/lib/availability";
 import { referencePoint } from "@/lib/geo";
 import { activeFilterCount, PAGE_SIZE, parseSearchParams, searchHref } from "@/lib/search-params";
 import { getSubjects, searchTutors } from "@/lib/tutors";
@@ -24,7 +25,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/szukaj">)
       <PublicHeader />
       <main className="mx-auto grid w-full max-w-5xl gap-6 px-4 py-6 md:grid-cols-[240px_1fr] md:gap-8">
         <aside aria-label="Filtry">
-          <SearchFiltersForm filters={filters} subjects={subjects} activeCount={activeFilterCount(filters)} />
+          <SearchFiltersForm filters={filters} subjects={subjects} activeCount={activeFilterCount(filters)} today={todayInWarsaw()} />
         </aside>
         <section className="flex min-w-0 flex-col gap-4">
           <div className="flex items-center justify-between gap-3">

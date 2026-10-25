@@ -12,7 +12,10 @@ import { CITIES, findCity } from "@/lib/geo";
 import { LEVELS } from "@/lib/levels";
 import { DAY_PARTS, MODES, RADIUS_OPTIONS, type SearchFilters, WEEKDAYS } from "@/lib/search-params";
 import { cn } from "@/lib/utils";
+import { addDays } from "@/lib/warsaw-time";
 
+/** Godziny startu lekcji w filtrze "Kiedy?" (7:00–21:00). */
+const HOURS = Array.from({ length: 15 }, (_, i) => i + 7);
 const PRICE_MIN = 40;
 const PRICE_MAX = 250; // skrajna pozycja suwaka = bez limitu
 const RATINGS = [
@@ -25,10 +28,13 @@ export function SearchFiltersForm({
   filters,
   subjects,
   activeCount,
+  today,
 }: {
   filters: SearchFilters;
   subjects: { name: string; slug: string }[];
   activeCount: number;
+  /** dzisiejsza data w Polsce (RRRR-MM-DD): najwcześniejszy dzień w "Kiedy?" */
+  today: string;
 }) {
   const [open, setOpen] = useState(false);
   const [citySlug, setCitySlug] = useState(filters.miasto ?? "");
@@ -144,6 +150,22 @@ export function SearchFiltersForm({
             className="accent-primary w-full"
           />
         </Field>
+
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 text-sm font-medium">Kiedy?</legend>
+          <p className="text-muted-foreground -mt-1 text-xs">Tylko korepetytorzy z wolną lekcją w tym dniu (i godzinie).</p>
+          <div className="flex gap-2">
+            <Input name="data" type="date" aria-label="Dzień" min={today} max={addDays(today, 30)} defaultValue={filters.data ?? ""} className="flex-1" />
+            <NativeSelect name="godzina" aria-label="Godzina" defaultValue={filters.godzina?.toString() ?? ""}>
+              <option value="">Dowolna godzina</option>
+              {HOURS.map((h) => (
+                <option key={h} value={h}>
+                  {h}:00
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+        </fieldset>
 
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-2 text-sm font-medium">Dni</legend>

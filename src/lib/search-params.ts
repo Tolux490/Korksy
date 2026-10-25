@@ -69,6 +69,9 @@ const schema = z.object({
   cena_do: one(z.coerce.number().int().min(20).max(500)),
   dni: many(z.coerce.number().int().min(1).max(7)),
   pory: many(z.enum(DAY_PARTS.map((p) => p.value) as [DayPart, ...DayPart[]])),
+  // "Kiedy?": konkretny dzień (RRRR-MM-DD) i opcjonalnie godzina startu lekcji; tylko korepetytorzy z wolnym terminem
+  data: one(z.iso.date()),
+  godzina: one(z.coerce.number().int().min(0).max(23)),
   ocena: one(z.coerce.number().min(1).max(5)),
   zweryfikowany: one(z.literal("1")),
   proba: one(z.literal("1")),
@@ -119,7 +122,7 @@ export function toSearchArgs(f: SearchFilters) {
 /** Liczba aktywnych filtrów (bez sortowania i strony) — do przycisku "Filtry (3)". */
 export function activeFilterCount(f: SearchFilters): number {
   const single = [f.q, f.przedmiot, f.poziom, f.forma, f.miasto, f.dzielnica, f.promien, f.cena_do, f.ocena, f.zweryfikowany, f.proba];
-  return single.filter((v) => v !== undefined).length + (f.dni.length ? 1 : 0) + (f.pory.length ? 1 : 0);
+  return single.filter((v) => v !== undefined).length + (f.dni.length ? 1 : 0) + (f.pory.length ? 1 : 0) + (f.data ? 1 : 0);
 }
 
 /** Adres z filtrami, np. do paginacji. Pomija puste wartości. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayRanges, generateSlots, nextAvailableSlot, type SlotInputs } from "./slots";
+import { dayRanges, generateSlots, nextAvailableSlot, slotAt, type SlotInputs } from "./slots";
 import { toWarsaw } from "./warsaw-time";
 
 // Poniedziałek 5.10.2026 (czas letni, UTC+2). "now" daleko wcześniej, żeby wyprzedzenie nie przeszkadzało.
@@ -135,5 +135,35 @@ describe("nextAvailableSlot", () => {
       "2026-10-05T14:00:00.000Z",
     );
     expect(nextAvailableSlot(base, { durationMin: 60, fromDate: "2026-10-06", days: 5, now: NOW })).toBeNull();
+  });
+});
+
+describe("slotAt (filtr Kiedy? w wyszukiwarce)", () => {
+  const [day] = generateSlots(base, { durationMin: 60, fromDate: MONDAY, toDate: MONDAY, now: NOW });
+  const at = (hour?: number) => {
+    const iso = slotAt(day, hour);
+    return iso && toWarsaw(new Date(iso)).time;
+  };
+
+  it("bez godziny: pierwszy wolny start dnia", () => {
+    expect(at()).toBe("16:00");
+  });
+
+  it("z godziną: start w tej godzinie czasu polskiego (16 → 16:00, 17 → 17:00), poza grafikiem nic", () => {
+    expect(at(16)).toBe("16:00");
+    expect(at(17)).toBe("17:00");
+    expect(at(18)).toBeNull();
+    expect(at(9)).toBeNull();
+  });
+
+  it("lekcja 16:00–17:00 zajęta: w godzinie 16 nic (60 min nachodziłoby na nią), o 17 wolne", () => {
+    const busy = { ...base, busy: [{ start: "2026-10-05T14:00:00Z", end: "2026-10-05T15:00:00Z" }] };
+    const [d] = generateSlots(busy, { durationMin: 60, fromDate: MONDAY, toDate: MONDAY, now: NOW });
+    expect(slotAt(d, 16)).toBeNull();
+    expect(slotAt(d, 17) && toWarsaw(new Date(slotAt(d, 17)!)).time).toBe("17:00");
+  });
+
+  it("brak dnia (np. poza horyzontem): null", () => {
+    expect(slotAt(undefined, 16)).toBeNull();
   });
 });

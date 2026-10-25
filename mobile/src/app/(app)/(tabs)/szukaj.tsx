@@ -9,6 +9,7 @@ import { CategoryList, TutorListCard } from '@/components/tutor-card';
 import { AppText, Button, Chip, ErrorBox, Screen, SectionHeader, UnderlineTabs } from '@/components/ui';
 import { Radius, Spacing, useColors } from '@/constants/theme';
 import { apiGet, errorMessage, useApi } from '@/lib/api';
+import { addDays, localToday, weekdayShort } from '@/lib/dates';
 import { interestsFirst, useInterests } from '@/lib/interests';
 import { permissionDenied } from '@/lib/permissions';
 import type { SearchResponse } from '@/lib/search';
@@ -21,6 +22,18 @@ const MODES = [
 ] as const satisfies readonly { value: string; label: string; icon: IconName }[];
 
 const PRICES = [0, 60, 80, 100, 150];
+/** Godziny startu w filtrze "Kiedy?" (7:00–21:00). */
+const HOURS = Array.from({ length: 15 }, (_, i) => i + 7);
+/** Dziś i kolejne 13 dni. */
+const NEXT_DAYS = () => Array.from({ length: 14 }, (_, i) => addDays(localToday(), i));
+
+/** "Dziś", "Jutro", "Śr 29.10" */
+function dayLabel(date: string): string {
+  const today = localToday();
+  if (date === today) return 'Dziś';
+  if (date === addDays(today, 1)) return 'Jutro';
+  return `${weekdayShort(date)} ${date.slice(8)}.${date.slice(5, 7)}`;
+}
 
 /** 1 korepetytor, 3 korepetytorzy, 21 korepetytorów */
 function tutorsCount(n: number): string {
@@ -83,6 +96,9 @@ export default function SearchScreen() {
   const [verified, setVerified] = useState(false);
   const [trial, setTrial] = useState(false);
   const [sort, setSort] = useState('');
+  // "Kiedy?": konkretny dzień i godzina startu; wyniki tylko z wolnym terminem
+  const [day, setDay] = useState('');
+  const [hour, setHour] = useState<number | null>(null);
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
   const [near, setNear] = useState<{ lat: number; lng: number } | null>(null);
@@ -101,6 +117,10 @@ export default function SearchScreen() {
   if (verified) query.zweryfikowany = '1';
   if (trial) query.proba = '1';
   if (q) query.q = q;
+  if (day) {
+    query.data = day;
+    if (hour !== null) query.godzina = String(hour);
+  }
   if (near) {
     query.lat = String(near.lat);
     query.lng = String(near.lng);
@@ -113,7 +133,8 @@ export default function SearchScreen() {
   const [loadingMore, setLoadingMore] = useState(false);
   const extra = more.query === queryString ? more : { query: queryString, page: 1, tutors: [] };
   const shown = [...(data?.tutors ?? []), ...extra.tutors];
-  const activeFilters = [level, city, maxPrice, verified, trial, sort].filter(Boolean).length;
+  const activeFilters = [level, city, maxPrice, verified, trial, sort, day].filter(Boolean).length;
+  const when = day ? `${dayLabel(day)}${hour !== null ? `, ${hour}:00` : ''}` : '';
   const interests = useInterests(payer);
   const subjects = interestsFirst(data?.subjects ?? [], interests.selected);
   const mine = subjects.filter((s) => interests.selected.includes(s.slug));
@@ -156,6 +177,8 @@ export default function SearchScreen() {
     setVerified(false);
     setTrial(false);
     setSort('');
+    setDay('');
+    setHour(null);
   }
 
   function backToCategories() {
@@ -203,6 +226,7 @@ export default function SearchScreen() {
           selected={activeFilters > 0}
           onPress={() => setFiltersOpen(true)}
         />
+        <QuickChip label={when || 'Kiedy?'} icon={{ ios: 'calendar', md: 'calendar_month' }} selected={!!day} onPress={() => setFiltersOpen(true)} />
         {Platform.OS !== 'web' && (
           <QuickChip
             label={locating ? 'Szukam…' : 'Najbliżej mnie'}
@@ -245,7 +269,7 @@ export default function SearchScreen() {
           {data && (
             <View style={styles.countRow}>
               <AppText variant="muted" style={{ flex: 1 }}>
-                {data.total > 0 ? `${tutorsCount(data.total)}${near ? ', od najbliższych' : ''}` : ' '}
+                {data.total > 0 ? `${tutorsCount(data.total)}${when ? `, wolni: ${when}` : ''}${near ? ', od najbliższych' : ''}` : ' '}
               </AppText>
               <Pressable onPress={backToCategories} hitSlop={8} accessibilityRole="button">
                 <Text style={{ color: c.accentInk, fontWeight: '600' }}>Wszystkie przedmioty</Text>
@@ -308,6 +332,30 @@ export default function SearchScreen() {
           </View>
           {data && (
             <ScrollView contentContainerStyle={styles.sheetBody}>
+              <AppText variant="heading">Kiedy?</AppText>
+              <AppText variant="muted">Pokażemy tylko korepetytorów z wolną lekcją w tym dniu (i godzinie).</AppText>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.quickRow}>
+                <Chip
+                  label="Dowolny dzień"
+                  selected={!day}
+                  onPress={() => {
+                    setDay('');
+                    setHour(null);
+                  }}
+                />
+                {NEXT_DAYS().map((d) => (
+                  <Chip key={d} label={dayLabel(d)} selected={day === d} onPress={() => setDay(d)} />
+                ))}
+              </ScrollView>
+              {day ? (
+                <View style={styles.wrap}>
+                  <Chip label="Dowolna godzina" selected={hour === null} onPress={() => setHour(null)} />
+                  {HOURS.map((h) => (
+                    <Chip key={h} label={`${h}:00`} selected={hour === h} onPress={() => setHour(h)} />
+                  ))}
+                </View>
+              ) : null}
+
               <AppText variant="heading">Kolejność</AppText>
               <View style={styles.wrap}>
                 {data.sorts

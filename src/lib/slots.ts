@@ -9,7 +9,7 @@
  *
  * Czysta funkcja: dane wejściowe daje public.slot_inputs (bez danych uczniów).
  */
-import { addDays, hhmmToMinutes, isoWeekday, warsawToUtc } from "@/lib/warsaw-time";
+import { addDays, hhmmToMinutes, isoWeekday, toWarsaw, warsawToUtc } from "@/lib/warsaw-time";
 
 export interface SlotSettings {
   buffer_min: number;
@@ -127,4 +127,11 @@ export function nextAvailableSlot(
 ): string | null {
   const days = generateSlots(inputs, { ...opts, toDate: addDays(opts.fromDate, opts.days - 1) });
   return days.find((d) => d.slots.length > 0)?.slots[0] ?? null;
+}
+
+/** Pierwszy wolny start danego dnia, a przy podanej godzinie: start w tej godzinie (np. 16 → 16:00–16:59, czas polski). */
+export function slotAt(day: DaySlots | undefined, hour?: number): string | null {
+  const slots = day?.slots ?? [];
+  if (hour === undefined) return slots[0] ?? null;
+  return slots.find((iso) => Math.floor(toWarsaw(new Date(iso)).minutes / 60) === hour) ?? null;
 }
