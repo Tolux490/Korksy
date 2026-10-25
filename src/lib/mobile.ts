@@ -159,11 +159,13 @@ export async function listLessons(supabase: Db, user: ApiUser, view: LessonView,
   const { data: lessons } = await query;
 
   const tutorIds = [...new Set((lessons ?? []).map((l) => l.tutor_id))];
-  const { data: tutors } = tutorIds.length ? await supabase.from("public_tutors").select("id, display_name").in("id", tutorIds) : { data: [] };
-  const tutorName = new Map((tutors ?? []).map((t) => [t.id, t.display_name]));
+  const { data: tutors } = tutorIds.length ? await supabase.from("public_tutors").select("id, display_name, slug, photo_url").in("id", tutorIds) : { data: [] };
+  const tutorById = new Map((tutors ?? []).map((t) => [t.id, t]));
 
   return (lessons ?? []).map((l) => {
     const status = lessonStatus(l.status);
+    // korepetytor z widoku publicznego (zniknie, gdy ukryje profil); dla korepetytora rozmówcą jest uczeń
+    const tutor = user.role === "tutor" ? undefined : tutorById.get(l.tutor_id);
     return {
       id: l.id,
       date: toWarsaw(new Date(l.starts_at)).date,
@@ -171,7 +173,9 @@ export async function listLessons(supabase: Db, user: ApiUser, view: LessonView,
       end: toWarsaw(new Date(l.ends_at)).time,
       subject: l.booking?.offering?.subject?.name ?? "Lekcja",
       studentName: l.student?.first_name ?? "uczeń",
-      partnerName: user.role === "tutor" ? (l.student?.first_name ?? "uczeń") : (tutorName.get(l.tutor_id) ?? "Korepetytor"),
+      partnerName: user.role === "tutor" ? (l.student?.first_name ?? "uczeń") : (tutor?.display_name ?? "Korepetytor"),
+      tutorSlug: tutor?.slug ?? null,
+      partnerPhotoUrl: tutor?.photo_url ?? null,
       status: l.status,
       statusLabel: status.label,
       statusTone: status.tone,

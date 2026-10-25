@@ -1,40 +1,79 @@
-import type { SubjectItem, TutorCard } from '@korki/api-types';
+import type { TutorCard } from '@korki/api-types';
 import * as Location from 'expo-location';
-import { useEffect, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputInstance } from 'react-native';
 
-import { Icon } from '@/components/icon';
-import { TutorListCard } from '@/components/tutor-card';
-import { AppText, Button, Chip, ErrorBox, Screen } from '@/components/ui';
+import { Icon, type IconName } from '@/components/icon';
+import { CategoryList, TutorListCard } from '@/components/tutor-card';
+import { AppText, Button, Chip, ErrorBox, Screen, SectionHeader, UnderlineTabs } from '@/components/ui';
 import { Radius, Spacing, useColors } from '@/constants/theme';
 import { apiGet, errorMessage, useApi } from '@/lib/api';
 import { permissionDenied } from '@/lib/permissions';
+import type { SearchResponse } from '@/lib/search';
 import { useSession } from '@/lib/session';
 
 const MODES = [
-  { value: '', label: 'Każda forma' },
-  { value: 'online', label: 'Online' },
-  { value: 'at_tutor', label: 'U korepetytora' },
-  { value: 'at_student', label: 'U ucznia' },
-] as const;
+  { value: 'online', label: 'Online', icon: { ios: 'video', md: 'videocam' } },
+  { value: 'at_tutor', label: 'U korepetytora', icon: { ios: 'house', md: 'home' } },
+  { value: 'at_student', label: 'U ucznia', icon: { ios: 'figure.walk', md: 'directions_walk' } },
+] as const satisfies readonly { value: string; label: string; icon: IconName }[];
 
 const PRICES = [0, 60, 80, 100, 150];
 
-interface SearchResponse {
-  total: number;
-  subjects: SubjectItem[];
-  cities: { slug: string; name: string }[];
-  levels: { value: string; label: string }[];
-  sorts: { value: string; label: string }[];
-  tutors: TutorCard[];
+/** 1 korepetytor, 3 korepetytorzy, 21 korepetytorów */
+function tutorsCount(n: number): string {
+  if (n === 1) return '1 korepetytor';
+  const few = n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14);
+  return `${n} ${few ? 'korepetytorzy' : 'korepetytorów'}`;
 }
 
-/** Wyszukiwarka: te same filtry, parametry i ranking co /szukaj na stronie. */
+/** Szybki filtr w poziomym pasku (z ikoną), np. "Najbliżej mnie", "Online". */
+function QuickChip({ label, icon, selected, onPress, disabled }: { label: string; icon: IconName; selected?: boolean; onPress: () => void; disabled?: boolean }) {
+  const c = useColors();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ selected, disabled }}
+      style={({ pressed }) => [
+        styles.quick,
+        { backgroundColor: selected ? c.text : c.muted, opacity: disabled ? 0.5 : pressed ? 0.8 : 1 },
+      ]}
+    >
+      <Icon name={icon} size={15} color={selected ? c.background : c.text} />
+      <Text style={[styles.quickText, { color: selected ? c.background : c.text }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/**
+ * Wyszukiwarka: na start lista przedmiotów (jak kategorie w Fiverr), po wyborze albo wpisaniu tekstu wyniki
+ * z zakładkami przedmiotów (jak w Booksy). Te same filtry, parametry i ranking co /szukaj na stronie.
+ */
 export default function SearchScreen() {
   const c = useColors();
   const { user } = useSession();
   const payer = user?.role === 'parent' || user?.role === 'adult_student';
-  const [subject, setSubject] = useState<string>('');
+  const params = useLocalSearchParams<{ przedmiot?: string; wszyscy?: string; focus?: string; t?: string }>();
+  const [subject, setSubject] = useState<string>(params.przedmiot ?? '');
+  // tryb wyników (a nie listy przedmiotów), także gdy nic nie wybrano ("Zobacz wszystkich")
+  const [results, setResults] = useState(!!params.przedmiot || params.wszyscy === '1');
+  const [seenT, setSeenT] = useState(params.t);
+  // przejście z ekranu głównego (popularny przedmiot, "Zobacz wszystkich") ustawia wybór od nowa
+  if (params.t !== seenT) {
+    setSeenT(params.t);
+    if (params.przedmiot || params.wszyscy === '1') {
+      setSubject(params.przedmiot ?? '');
+      setResults(true);
+    }
+  }
+  const inputRef = useRef<TextInputInstance>(null);
+  useEffect(() => {
+    if (params.focus === '1') inputRef.current?.focus();
+  }, [params.focus, params.t]);
+
   const [mode, setMode] = useState<string>('');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [level, setLevel] = useState('');
@@ -52,34 +91,36 @@ export default function SearchScreen() {
     const t = setTimeout(() => setQ(text.trim().length >= 2 ? text.trim() : ''), 400);
     return () => clearTimeout(t);
   }, [text]);
-  const params: Record<string, string> = {};
-  if (subject) params.przedmiot = subject;
-  if (mode) params.forma = mode;
-  if (level) params.poziom = level;
-  if (city) params.miasto = city;
-  if (maxPrice) params.cena_do = String(maxPrice);
-  if (verified) params.zweryfikowany = '1';
-  if (trial) params.proba = '1';
-  if (q) params.q = q;
+  const query: Record<string, string> = {};
+  if (subject) query.przedmiot = subject;
+  if (mode) query.forma = mode;
+  if (level) query.poziom = level;
+  if (city) query.miasto = city;
+  if (maxPrice) query.cena_do = String(maxPrice);
+  if (verified) query.zweryfikowany = '1';
+  if (trial) query.proba = '1';
+  if (q) query.q = q;
   if (near) {
-    params.lat = String(near.lat);
-    params.lng = String(near.lng);
-    params.sort = 'odleglosc';
-  } else if (sort) params.sort = sort;
-  const query = new URLSearchParams(params).toString();
-  const { data, error, refreshing, reload } = useApi<SearchResponse>(`/api/v1/tutors${query ? `?${query}` : ''}`);
+    query.lat = String(near.lat);
+    query.lng = String(near.lng);
+    query.sort = 'odleglosc';
+  } else if (sort) query.sort = sort;
+  const queryString = new URLSearchParams(query).toString();
+  const { data, error, refreshing, reload } = useApi<SearchResponse>(`/api/v1/tutors${queryString ? `?${queryString}` : ''}`);
   // „Pokaż więcej”: kolejne strony wyników doklejone pod pierwszą (znikają po zmianie filtrów)
   const [more, setMore] = useState<{ query: string; page: number; tutors: TutorCard[] }>({ query: '', page: 1, tutors: [] });
   const [loadingMore, setLoadingMore] = useState(false);
-  const extra = more.query === query ? more : { query, page: 1, tutors: [] };
+  const extra = more.query === queryString ? more : { query: queryString, page: 1, tutors: [] };
   const shown = [...(data?.tutors ?? []), ...extra.tutors];
+  const activeFilters = [level, city, maxPrice, verified, trial, sort].filter(Boolean).length;
+  const browsing = !results && !subject && !q && !near && !mode && activeFilters === 0;
 
   async function loadMore() {
     setLoadingMore(true);
     try {
       const page = extra.page + 1;
-      const next = await apiGet<SearchResponse>(`/api/v1/tutors?${new URLSearchParams({ ...params, strona: String(page) })}`);
-      setMore({ query, page, tutors: [...extra.tutors, ...next.tutors] });
+      const next = await apiGet<SearchResponse>(`/api/v1/tutors?${new URLSearchParams({ ...query, strona: String(page) })}`);
+      setMore({ query: queryString, page, tutors: [...extra.tutors, ...next.tutors] });
     } catch (e) {
       Alert.alert('Nie udało się', errorMessage(e));
     } finally {
@@ -102,17 +143,41 @@ export default function SearchScreen() {
       setLocating(false);
     }
   }
-  const activeFilters = [level, city, maxPrice, verified, trial, sort].filter(Boolean).length;
+
+  function clearFilters() {
+    setLevel('');
+    setCity('');
+    setMaxPrice(0);
+    setVerified(false);
+    setTrial(false);
+    setSort('');
+  }
+
+  function backToCategories() {
+    clearFilters();
+    setSubject('');
+    setMode('');
+    setNear(null);
+    setText('');
+    setQ('');
+    setResults(false);
+  }
+
+  const pickSubject = (slug: string) => {
+    setSubject(slug);
+    setResults(true);
+  };
 
   return (
-    <Screen edges={['top']} refreshing={refreshing} onRefresh={reload}>
-      <AppText variant="title">Znajdź korepetytora</AppText>
-      <View style={[styles.searchBox, { borderColor: c.border, backgroundColor: c.card }]}>
+    <Screen edges={['top']} tabBar refreshing={refreshing} onRefresh={reload}>
+      <AppText variant="title">Szukaj</AppText>
+      <View style={[styles.searchBox, { backgroundColor: c.muted }]}>
         <Icon name={{ ios: 'magnifyingglass', md: 'search' }} size={18} color={c.textMuted} />
         <TextInput
+          ref={inputRef}
           value={text}
           onChangeText={setText}
-          placeholder="Imię, przedmiot, np. matura"
+          placeholder="Przedmiot, imię, np. matura"
           placeholderTextColor={c.textMuted}
           returnKeyType="search"
           autoCorrect={false}
@@ -126,106 +191,183 @@ export default function SearchScreen() {
         )}
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-        <Chip label="Wszystkie" selected={!subject} onPress={() => setSubject('')} />
-        {(data?.subjects ?? []).map((s) => (
-          <Chip key={s.slug} label={s.name} selected={subject === s.slug} onPress={() => setSubject(s.slug)} />
-        ))}
-      </ScrollView>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-        {Platform.OS !== 'web' && <Chip label={locating ? 'Szukam…' : 'Najbliżej mnie'} selected={!!near} onPress={toggleNear} disabled={locating} />}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.quickRow}>
+        <QuickChip
+          label={activeFilters ? `Filtry (${activeFilters})` : 'Filtry'}
+          icon={{ ios: 'slider.horizontal.3', md: 'tune' }}
+          selected={activeFilters > 0}
+          onPress={() => setFiltersOpen(true)}
+        />
+        {Platform.OS !== 'web' && (
+          <QuickChip
+            label={locating ? 'Szukam…' : 'Najbliżej mnie'}
+            icon={{ ios: 'location', md: 'near_me' }}
+            selected={!!near}
+            onPress={toggleNear}
+            disabled={locating}
+          />
+        )}
         {MODES.map((m) => (
-          <Chip key={m.value} label={m.label} selected={mode === m.value} onPress={() => setMode(m.value)} />
+          <QuickChip key={m.value} label={m.label} icon={m.icon} selected={mode === m.value} onPress={() => setMode(mode === m.value ? '' : m.value)} />
         ))}
       </ScrollView>
-
-      <Button
-        size="sm"
-        variant="outline"
-        title={filtersOpen ? 'Ukryj filtry' : activeFilters ? `Filtry (${activeFilters})` : 'Więcej filtrów'}
-        onPress={() => setFiltersOpen((o) => !o)}
-      />
-      {filtersOpen && data && (
-        <View style={[styles.filters, { borderColor: c.border, backgroundColor: c.card }]}>
-          <AppText variant="label">Poziom</AppText>
-          <View style={styles.wrap}>
-            <Chip label="Każdy" selected={!level} onPress={() => setLevel('')} />
-            {data.levels.map((l) => (
-              <Chip key={l.value} label={l.label} selected={level === l.value} onPress={() => setLevel(l.value)} />
-            ))}
-          </View>
-          <AppText variant="label">Miasto (lekcje na miejscu)</AppText>
-          <View style={styles.wrap}>
-            <Chip label="Każde" selected={!city} onPress={() => setCity('')} />
-            {data.cities.map((ct) => (
-              <Chip key={ct.slug} label={ct.name} selected={city === ct.slug} onPress={() => setCity(ct.slug)} />
-            ))}
-          </View>
-          <AppText variant="label">Cena za 60 min do</AppText>
-          <View style={styles.wrap}>
-            {PRICES.map((p) => (
-              <Chip key={p} label={p ? `${p} zł` : 'Bez limitu'} selected={maxPrice === p} onPress={() => setMaxPrice(p)} />
-            ))}
-          </View>
-          <View style={styles.wrap}>
-            <Chip label="Tylko zweryfikowani" selected={verified} onPress={() => setVerified((v) => !v)} />
-            <Chip label="Zniżka na pierwszą lekcję" selected={trial} onPress={() => setTrial((v) => !v)} />
-          </View>
-          <AppText variant="label">Kolejność</AppText>
-          <View style={styles.wrap}>
-            {data.sorts
-              .filter((s) => s.value !== 'odleglosc')
-              .map((s) => (
-                <Chip
-                  key={s.value}
-                  label={s.label}
-                  selected={!near && (sort || 'trafnosc') === s.value}
-                  onPress={() => {
-                    setNear(null);
-                    setSort(s.value === 'trafnosc' ? '' : s.value);
-                  }}
-                />
-              ))}
-          </View>
-          {activeFilters > 0 && (
-            <Button
-              size="sm"
-              variant="ghost"
-              title="Wyczyść filtry"
-              onPress={() => {
-                setLevel('');
-                setCity('');
-                setMaxPrice(0);
-                setVerified(false);
-                setTrial(false);
-                setSort('');
-              }}
-            />
-          )}
-        </View>
-      )}
 
       {error && <ErrorBox message={error} onRetry={reload} />}
-      {data && (
-        <AppText variant="muted">
-          {data.total === 0 ? (q ? `Nikogo dla „${q}”. Spróbuj innego słowa albo zmień filtry.` : 'Nikogo nie znaleźliśmy. Zmień filtry.') : `Znaleźliśmy: ${data.total}${near ? ', od najbliższych' : ''}`}
-        </AppText>
+
+      {browsing ? (
+        data && (
+          <>
+            <SectionHeader title="Przedmioty" />
+            <CategoryList subjects={data.subjects} onPick={pickSubject} />
+            <Button variant="outline" title={`Wszyscy korepetytorzy (${data.total})`} onPress={() => setResults(true)} />
+          </>
+        )
+      ) : (
+        <>
+          {data && (
+            <UnderlineTabs
+              items={[{ value: '', label: 'Wszystkie' }, ...data.subjects.map((s) => ({ value: s.slug, label: s.name }))]}
+              value={subject}
+              onChange={pickSubject}
+            />
+          )}
+          {data && (
+            <View style={styles.countRow}>
+              <AppText variant="muted" style={{ flex: 1 }}>
+                {data.total > 0 ? `${tutorsCount(data.total)}${near ? ', od najbliższych' : ''}` : ' '}
+              </AppText>
+              <Pressable onPress={backToCategories} hitSlop={8} accessibilityRole="button">
+                <Text style={{ color: c.accentInk, fontWeight: '600' }}>Wszystkie przedmioty</Text>
+              </Pressable>
+            </View>
+          )}
+
+          {data && data.total === 0 && (
+            <View style={[styles.noResults, { backgroundColor: c.muted }]}>
+              <AppText style={{ fontSize: 22, fontWeight: '700' }}>Brak wyników</AppText>
+              <AppText variant="muted">{q ? `Nikogo dla „${q}”.` : 'Nikogo nie znaleźliśmy dla tych filtrów.'}</AppText>
+              <AppText style={{ fontWeight: '600', marginTop: Spacing.sm }}>Co możesz zrobić:</AppText>
+              <AppText variant="small">• Sprawdź pisownię albo wpisz samo słowo, np. „matma” zamiast całego zdania.</AppText>
+              <AppText variant="small">• Wyłącz część filtrów albo wybierz inną formę lekcji.</AppText>
+              <AppText variant="small">• Wybierz przedmiot z listy poniżej.</AppText>
+              {(activeFilters > 0 || mode || near) && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  title="Wyczyść filtry"
+                  onPress={() => {
+                    clearFilters();
+                    setMode('');
+                    setNear(null);
+                  }}
+                />
+              )}
+            </View>
+          )}
+          {data && data.total === 0 && (
+            <>
+              <SectionHeader title="Przedmioty" />
+              <CategoryList
+                subjects={data.subjects}
+                onPick={(slug) => {
+                  setText('');
+                  setQ('');
+                  pickSubject(slug);
+                }}
+              />
+            </>
+          )}
+
+          {shown.map((t) => (
+            <TutorListCard key={t.slug} tutor={t} showHeart={payer} />
+          ))}
+          {data && shown.length < data.total && (
+            <Button variant="outline" title={`Pokaż więcej (${data.total - shown.length})`} loading={loadingMore} onPress={loadMore} />
+          )}
+        </>
       )}
 
-      {shown.map((t) => (
-        <TutorListCard key={t.slug} tutor={t} showHeart={payer} />
-      ))}
-      {data && shown.length < data.total && (
-        <Button variant="outline" title={`Pokaż więcej (${data.total - shown.length})`} loading={loadingMore} onPress={loadMore} />
-      )}
+      <Modal visible={filtersOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setFiltersOpen(false)}>
+        <View style={[styles.sheet, { backgroundColor: c.background }]}>
+          <View style={styles.sheetHeader}>
+            <AppText variant="title" style={{ flex: 1, fontSize: 24 }}>
+              Filtry
+            </AppText>
+            {activeFilters > 0 && <Button size="sm" variant="ghost" title="Wyczyść" onPress={clearFilters} />}
+          </View>
+          {data && (
+            <ScrollView contentContainerStyle={styles.sheetBody}>
+              <AppText variant="heading">Kolejność</AppText>
+              <View style={styles.wrap}>
+                {data.sorts
+                  .filter((s) => s.value !== 'odleglosc')
+                  .map((s) => (
+                    <Chip
+                      key={s.value}
+                      label={s.label}
+                      selected={!near && (sort || 'trafnosc') === s.value}
+                      onPress={() => {
+                        setNear(null);
+                        setSort(s.value === 'trafnosc' ? '' : s.value);
+                      }}
+                    />
+                  ))}
+              </View>
+              <AppText variant="heading">Poziom</AppText>
+              <View style={styles.wrap}>
+                <Chip label="Każdy" selected={!level} onPress={() => setLevel('')} />
+                {data.levels.map((l) => (
+                  <Chip key={l.value} label={l.label} selected={level === l.value} onPress={() => setLevel(l.value)} />
+                ))}
+              </View>
+              <AppText variant="heading">Miasto (lekcje na miejscu)</AppText>
+              <View style={styles.wrap}>
+                <Chip label="Każde" selected={!city} onPress={() => setCity('')} />
+                {data.cities.map((ct) => (
+                  <Chip key={ct.slug} label={ct.name} selected={city === ct.slug} onPress={() => setCity(ct.slug)} />
+                ))}
+              </View>
+              <AppText variant="heading">Cena za 60 min do</AppText>
+              <View style={styles.wrap}>
+                {PRICES.map((p) => (
+                  <Chip key={p} label={p ? `${p} zł` : 'Bez limitu'} selected={maxPrice === p} onPress={() => setMaxPrice(p)} />
+                ))}
+              </View>
+              <AppText variant="heading">Inne</AppText>
+              <View style={styles.wrap}>
+                <Chip label="Tylko zweryfikowani" selected={verified} onPress={() => setVerified((v) => !v)} />
+                <Chip label="Zniżka na pierwszą lekcję" selected={trial} onPress={() => setTrial((v) => !v)} />
+              </View>
+            </ScrollView>
+          )}
+          <View style={[styles.sheetFooter, { borderColor: c.border }]}>
+            <Button
+              variant="accent"
+              title={data ? `Pokaż wyniki (${data.total})` : 'Pokaż wyniki'}
+              onPress={() => {
+                setResults(true);
+                setFiltersOpen(false);
+              }}
+            />
+          </View>
+        </View>
+      </Modal>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  searchBox: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, borderWidth: 1, borderRadius: Radius.full, paddingHorizontal: Spacing.md, minHeight: 44 },
-  searchInput: { flex: 1, fontSize: 16, paddingVertical: 8 },
-  chips: { gap: Spacing.sm, paddingRight: Spacing.lg },
+  searchBox: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, borderRadius: Radius.md, paddingHorizontal: Spacing.md, minHeight: 48 },
+  searchInput: { flex: 1, fontSize: 16, paddingVertical: 10 },
+  bleed: { marginHorizontal: -Spacing.lg },
+  quickRow: { gap: Spacing.sm, paddingHorizontal: Spacing.lg },
+  quick: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: Radius.full, paddingHorizontal: 14, paddingVertical: 9 },
+  quickText: { fontSize: 14, fontWeight: '600' },
+  countRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  noResults: { borderRadius: Radius.xl, padding: Spacing.lg, gap: 6 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
-  filters: { borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.sm },
+  sheet: { flex: 1 },
+  sheetHeader: { flexDirection: 'row', alignItems: 'center', padding: Spacing.lg, paddingBottom: Spacing.sm },
+  sheetBody: { padding: Spacing.lg, gap: Spacing.md },
+  sheetFooter: { borderTopWidth: StyleSheet.hairlineWidth, padding: Spacing.lg, paddingBottom: Spacing.xl * 1.5 },
 });

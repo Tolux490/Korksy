@@ -123,6 +123,10 @@ export interface LessonListItem {
   end: string;
   subject: string;
   partnerName: string;
+  /** profil korepetytora (do "Zarezerwuj ponownie"); null dla korepetytora i gdy profil jest ukryty */
+  tutorSlug: string | null;
+  /** zdjęcie korepetytora na karcie lekcji (rodzic, uczeń) */
+  partnerPhotoUrl: string | null;
   studentName: string;
   status: string;
   statusLabel: string;

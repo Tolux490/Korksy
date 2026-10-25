@@ -10,11 +10,12 @@ import { addDays, dayOfMonth, lessonsCount, localToday, longDate, weekdayShort }
 
 import { DayTimeline } from './day-timeline';
 import { LessonCard } from './lesson-card';
-import { AppText, Button, Card } from './ui';
+import { AppText, Button, Card, useTabBarInset } from './ui';
 
 /** Plan dnia korepetytora (GET /api/v1/tutor/day/<data>) — ten sam co na stronie w /tutor/kalendarz/dzien. */
 export function TutorToday() {
   const c = useColors();
+  const tabInset = useTabBarInset();
   const [date, setDate] = useState(localToday);
   // dzień wybrany w widoku tygodnia (t: żeby ten sam dzień wybrany drugi raz też zadziałał)
   const picked = useLocalSearchParams<{ dzien?: string; t?: string }>();
@@ -65,7 +66,8 @@ export function TutorToday() {
     <SafeAreaView edges={['top']} style={[styles.screen, { backgroundColor: c.background }]}>
       <ScrollView
         ref={scrollRef}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingBottom: 48 + tabInset }]}
+        scrollIndicatorInsets={{ bottom: tabInset }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}

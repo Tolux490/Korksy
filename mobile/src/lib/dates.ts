@@ -93,3 +93,11 @@ export function parseDate(input: string, today = localToday()): string | null {
 
 /** "2026-10-24" -> "24.10.2026" (do pól, w których się wpisuje datę). */
 export const plDate = (date: string) => `${date.slice(8)}.${date.slice(5, 7)}.${date.slice(0, 4)}`;
+
+const MONTHS_NOMINATIVE = ['Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec', 'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień'];
+
+/** "Październik" (mianownik, na kartach lekcji z datą w ramce). */
+export const monthName = (date: string) => MONTHS_NOMINATIVE[Number(date.slice(5, 7)) - 1];
+
+/** Ocena po polsku: 4.85 → "4,9". */
+export const ratingText = (rating: number) => rating.toFixed(1).replace('.', ',');

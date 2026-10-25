@@ -15,7 +15,7 @@ export default function MessagesScreen() {
   const { data, error, refreshing, reload } = useApi<ConversationItem[]>('/api/v1/conversations');
 
   return (
-    <Screen edges={['top']} refreshing={refreshing} onRefresh={reload}>
+    <Screen edges={['top']} tabBar refreshing={refreshing} onRefresh={reload}>
       <AppText variant="title">Wiadomości</AppText>
       {error && <ErrorBox message={error} onRetry={reload} />}
       {data && data.length === 0 && (

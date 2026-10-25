@@ -1,6 +1,8 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -15,9 +17,9 @@ import {
   Animated,
   type DimensionValue,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Radius, Spacing, useColors } from '@/constants/theme';
+import { hueOf, Radius, Spacing, useColors, useHue } from '@/constants/theme';
 
 type TextVariant = 'title' | 'heading' | 'body' | 'small' | 'muted' | 'label';
 
@@ -48,15 +50,15 @@ export function Button({
   title: string;
   accessibilityLabel?: string;
   onPress: () => void;
-  variant?: 'primary' | 'outline' | 'ghost';
+  variant?: 'primary' | 'accent' | 'outline' | 'ghost';
   loading?: boolean;
   disabled?: boolean;
   icon?: ReactNode;
   size?: 'sm' | 'md';
 }) {
   const c = useColors();
-  const bg = variant === 'primary' ? c.primary : 'transparent';
-  const fg = variant === 'primary' ? c.primaryText : c.text;
+  const bg = variant === 'primary' ? c.primary : variant === 'accent' ? c.accent : 'transparent';
+  const fg = variant === 'primary' ? c.primaryText : variant === 'accent' ? c.accentText : c.text;
   return (
     <Pressable
       accessibilityRole="button"
@@ -93,7 +95,7 @@ export function Centered({ children }: { children: ReactNode }) {
 const styles = StyleSheet.create({
   skeleton: { flex: 1, padding: Spacing.lg },
   skeletonCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.sm },
-  title: { fontSize: 22, fontWeight: '700' },
+  title: { fontSize: 28, fontWeight: '700', letterSpacing: -0.5 },
   heading: { fontSize: 17, fontWeight: '600' },
   body: { fontSize: 15, lineHeight: 21 },
   small: { fontSize: 13, lineHeight: 18 },
@@ -121,6 +123,15 @@ const styles = StyleSheet.create({
   input: { borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, minHeight: 46, fontSize: 16 },
   inputMulti: { minHeight: 90, paddingTop: Spacing.md, textAlignVertical: 'top' },
   screen: { padding: Spacing.lg, gap: Spacing.lg, paddingBottom: 48 },
+  sectionHeader: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: Spacing.md, marginTop: Spacing.sm },
+  sectionTitle: { fontSize: 21, fontWeight: '700', letterSpacing: -0.3, flex: 1 },
+  sectionAction: { fontSize: 15, fontWeight: '600' },
+  tabsWrap: { borderBottomWidth: StyleSheet.hairlineWidth, marginHorizontal: -Spacing.lg },
+  tabs: { paddingHorizontal: Spacing.lg, gap: Spacing.xl },
+  tab: { paddingVertical: Spacing.md, borderBottomWidth: 2.5 },
+  tabText: { fontSize: 15 },
+  pill: { alignSelf: 'flex-start', borderRadius: Radius.full, paddingHorizontal: 10, paddingVertical: 3 },
+  pillText: { fontSize: 12, fontWeight: '600' },
 });
 
 /** Przycisk-wybór (przedmiot, dzień, godzina, długość). */
@@ -180,23 +191,36 @@ export function Field({
   );
 }
 
-/** Ekran z przewijaniem i odświeżaniem przeciągnięciem w dół. */
+/**
+ * Miejsce pod pływającym paskiem zakładek na iPhonie: bez tego koniec listy (np. „Pokaż więcej”) chowa się pod paskiem.
+ * Na Androidzie pasek nie zasłania treści (system sam dodaje odstęp).
+ */
+export function useTabBarInset(): number {
+  const insets = useSafeAreaInsets();
+  return Platform.OS === 'ios' ? insets.bottom + 64 : 0;
+}
+
+/** Ekran z przewijaniem i odświeżaniem przeciągnięciem w dół. `tabBar`: ekran zakładki (odstęp pod paskiem zakładek). */
 export function Screen({
   children,
   refreshing,
   onRefresh,
   edges,
+  tabBar,
 }: {
   children: ReactNode;
   refreshing?: boolean;
   onRefresh?: () => void;
   edges?: ('top' | 'bottom')[];
+  tabBar?: boolean;
 }) {
   const c = useColors();
+  const tabInset = useTabBarInset();
   return (
     <SafeAreaView edges={edges ?? []} style={{ flex: 1, backgroundColor: c.background }}>
       <ScrollView
-        contentContainerStyle={styles.screen}
+        contentContainerStyle={[styles.screen, tabBar && { paddingBottom: 48 + tabInset }]}
+        scrollIndicatorInsets={tabBar ? { bottom: tabInset } : undefined}
         keyboardShouldPersistTaps="handled"
         refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}
       >
@@ -241,6 +265,83 @@ export function Loading({ rows = 4 }: { rows?: number }) {
           </View>
         ))}
       </Animated.View>
+    </View>
+  );
+}
+
+/** Zdjęcie albo inicjały na kolorowym tle (każde imię ma zawsze ten sam kolor). */
+export function Avatar({ name, uri, size = 48 }: { name: string; uri?: string | null; size?: number }) {
+  const hue = useHue(hueOf(name));
+  const box = { width: size, height: size, borderRadius: size / 2 };
+  if (uri) return <Image source={{ uri }} style={box} accessibilityIgnoresInvertColors />;
+  const initials = name
+    .replace(/\./g, '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w.charAt(0).toUpperCase())
+    .join('');
+  return (
+    <View style={[box, { backgroundColor: hue.bg, alignItems: 'center', justifyContent: 'center' }]}>
+      <Text style={{ color: hue.fg, fontWeight: '700', fontSize: size * 0.36 }}>{initials}</Text>
+    </View>
+  );
+}
+
+/** Nagłówek sekcji z linkiem po prawej (jak "See All" w Fiverr). */
+export function SectionHeader({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
+  const c = useColors();
+  return (
+    <View style={styles.sectionHeader}>
+      <Text style={[styles.sectionTitle, { color: c.text }]}>{title}</Text>
+      {action && onAction && (
+        <Pressable onPress={onAction} hitSlop={10} accessibilityRole="link">
+          <Text style={[styles.sectionAction, { color: c.accentInk }]}>{action}</Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+/** Zakładki tekstowe z kreską pod wybraną (jak w Booksy), przewijane w poziomie. */
+export function UnderlineTabs<T extends string>({ items, value, onChange }: { items: readonly { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+  const c = useColors();
+  return (
+    <View style={[styles.tabsWrap, { borderColor: c.border }]}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
+        {items.map((item) => {
+          const on = item.value === value;
+          return (
+            <Pressable
+              key={item.value}
+              onPress={() => onChange(item.value)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              style={[styles.tab, { borderColor: on ? c.accent : 'transparent' }]}
+            >
+              <Text style={[styles.tabText, { color: on ? c.text : c.textMuted, fontWeight: on ? '600' : '500' }]}>{item.label}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+}
+
+export type PillTone = 'default' | 'secondary' | 'destructive' | 'outline' | 'accent';
+
+/** Mała etykieta statusu (np. "Opłacona") w kolorze tonu. */
+export function Pill({ label, tone = 'secondary' }: { label: string; tone?: PillTone }) {
+  const c = useColors();
+  const [bg, fg] =
+    tone === 'default' || tone === 'accent'
+      ? [c.accentSoft, c.accentInk]
+      : tone === 'destructive'
+        ? [c.destructiveSoft, c.destructive]
+        : [c.muted, tone === 'outline' ? c.text : c.textMuted];
+  return (
+    <View style={[styles.pill, { backgroundColor: bg }]}>
+      <Text style={[styles.pillText, { color: fg }]}>{label}</Text>
     </View>
   );
 }

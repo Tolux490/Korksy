@@ -78,7 +78,7 @@ export default function AccountScreen() {
   ];
 
   return (
-    <Screen edges={['top']}>
+    <Screen edges={['top']} tabBar>
       <View style={styles.titleRow}>
         <AppText variant="title" style={{ flex: 1 }}>
           Konto

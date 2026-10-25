@@ -1,20 +1,18 @@
 import type { LessonListItem, StandingItem, TutorCard } from '@korki/api-types';
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { AppointmentCard } from '@/components/appointment-card';
 import { Icon } from '@/components/icon';
 import { WEEKDAY_NAMES } from '@/components/standing-form';
-
+import { SubjectTile, TutorTile } from '@/components/tutor-card';
 import { Radius, Spacing, useColors } from '@/constants/theme';
 import { useApi } from '@/lib/api';
-import { shortDateTime } from '@/lib/dates';
+import type { SearchResponse } from '@/lib/search';
 import { useSession } from '@/lib/session';
 
-import { AppText, Badge, Button, Card, Chip, ErrorBox, Screen } from './ui';
-
-const canBookRole = (role?: string) => role === 'parent' || role === 'adult_student';
+import { AppText, Avatar, ErrorBox, Screen, SectionHeader, UnderlineTabs } from './ui';
 
 const VIEWS = [
   { value: 'upcoming', label: 'Nadchodzące' },
@@ -22,152 +20,171 @@ const VIEWS = [
   { value: 'cancelled', label: 'Odwołane' },
 ] as const;
 
-/** "Moje lekcje" rodzica i ucznia: zakładki jak na stronie (/panel), stuknięcie otwiera lekcję. */
+/** Ile lekcji widać od razu; resztę pokazuje "Pokaż wszystkie". */
+const FIRST = 3;
+
+/** Przejście do zakładki Szukaj z wybranym przedmiotem albo z kursorem w polu szukania (t: żeby ten sam wybór działał drugi raz). */
+const openSearch = (params: { przedmiot?: string; focus?: string; wszyscy?: string } = {}) =>
+  router.navigate({ pathname: '/szukaj', params: { ...params, t: String(Date.now()) } });
+
+/**
+ * Ekran główny rodzica i ucznia: szukajka, lekcje (karty jak w Booksy), "Zarezerwuj ponownie",
+ * popularne przedmioty i polecani korepetytorzy (jak w Fiverr). Uczeń z kontem dziecka widzi tylko swoje lekcje.
+ */
 export function LessonsHome() {
   const c = useColors();
   const { user } = useSession();
+  const canBook = user?.role === 'parent' || user?.role === 'adult_student';
   const [view, setView] = useState<(typeof VIEWS)[number]['value']>('upcoming');
+  const [showAll, setShowAll] = useState(false);
   const { data, error, refreshing, reload } = useApi<LessonListItem[]>(`/api/v1/lessons?view=${view}`);
-  const { data: standing } = useApi<{ standing: StandingItem[] }>(canBookRole(user?.role) ? '/api/v1/standing' : null);
+  const { data: standing } = useApi<{ standing: StandingItem[] }>(canBook ? '/api/v1/standing' : null);
   const proposals = (standing?.standing ?? []).filter((s) => s.status === 'proposed' && s.role === 'payer');
   const { data: home, reload: reloadHome } = useApi<{ next: LessonListItem | null; upcomingCount: number; rebook: TutorCard[] }>('/api/v1/home');
-  const canBook = user?.role === 'parent' || user?.role === 'adult_student';
+  const { data: featured, reload: reloadFeatured } = useApi<SearchResponse>(canBook ? '/api/v1/tutors?sort=ocena' : null);
   const firstName = user?.fullName.split(' ')[0];
+  const lessons = data ?? [];
+  const shown = showAll ? lessons : lessons.slice(0, FIRST);
 
   return (
     <Screen
       edges={['top']}
+      tabBar
       refreshing={refreshing}
       onRefresh={() => {
         reload();
         reloadHome();
+        reloadFeatured();
       }}
     >
-      <AppText variant="title">{firstName ? `Cześć, ${firstName}!` : 'Twoje lekcje'}</AppText>
+      <View style={styles.header}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <AppText variant="title">{firstName ? `Cześć, ${firstName}!` : 'Twoje lekcje'}</AppText>
+          {canBook && <AppText variant="muted">Czego dziś się uczymy?</AppText>}
+        </View>
+        {user && (
+          <Pressable onPress={() => router.navigate('/konto')} accessibilityLabel="Konto" hitSlop={8}>
+            <Avatar name={user.fullName} size={44} />
+          </Pressable>
+        )}
+      </View>
+
+      {canBook && (
+        <Pressable
+          onPress={() => openSearch({ focus: '1' })}
+          accessibilityRole="search"
+          style={({ pressed }) => [styles.search, { backgroundColor: c.muted, opacity: pressed ? 0.8 : 1 }]}
+        >
+          <Icon name={{ ios: 'magnifyingglass', md: 'search' }} size={18} color={c.textMuted} />
+          <Text style={{ color: c.textMuted, fontSize: 16 }}>Przedmiot, imię, np. matura</Text>
+        </Pressable>
+      )}
 
       {proposals.map((p) => (
         <Pressable
           key={p.id}
           onPress={() => router.push('/stale-terminy')}
-          style={({ pressed }) => [styles.item, { borderColor: c.primary, backgroundColor: c.card, opacity: pressed ? 0.8 : 1 }]}
+          style={({ pressed }) => [styles.proposal, { borderColor: c.accent, backgroundColor: c.accentSoft, opacity: pressed ? 0.85 : 1 }]}
         >
-          <AppText style={{ fontWeight: '600' }}>Propozycja stałego terminu</AppText>
-          <AppText variant="small">
-            {p.tutorName}: {WEEKDAY_NAMES[p.weekday - 1]} {p.start}, {p.subject}
-          </AppText>
-          <AppText variant="muted">Stuknij, żeby potwierdzić albo odrzucić ›</AppText>
+          <Icon name={{ ios: 'repeat', md: 'event_repeat' }} size={22} color={c.accentInk} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <AppText style={{ fontWeight: '700' }}>Propozycja stałego terminu</AppText>
+            <AppText variant="small">
+              {p.tutorName}: {WEEKDAY_NAMES[p.weekday - 1]} {p.start}, {p.subject}
+            </AppText>
+          </View>
+          <Icon name={{ ios: 'chevron.right', md: 'chevron_right' }} size={14} color={c.accentInk} />
         </Pressable>
       ))}
 
-      {home?.next && <NextLesson lesson={home.next} showStudent={user?.role === 'parent'} />}
+      <SectionHeader title="Twoje lekcje" />
+      <UnderlineTabs
+        items={VIEWS}
+        value={view}
+        onChange={(v) => {
+          setView(v);
+          setShowAll(false);
+        }}
+      />
+
+      {error && <ErrorBox message={error} onRetry={reload} />}
+
+      {data && lessons.length === 0 && (
+        <View style={[styles.empty, { borderColor: c.border }]}>
+          <Icon name={{ ios: 'calendar.badge.plus', md: 'event_available' }} size={28} color={c.textMuted} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <AppText style={{ fontWeight: '600' }}>{view === 'upcoming' ? 'Brak zaplanowanych lekcji' : 'Nic tu jeszcze nie ma'}</AppText>
+            {view === 'upcoming' && canBook && <AppText variant="muted">Wybierz przedmiot poniżej i zarezerwuj pierwszą lekcję.</AppText>}
+          </View>
+        </View>
+      )}
+
+      {shown.map((l, i) => (
+        <AppointmentCard key={l.id} lesson={l} highlight={view === 'upcoming' && i === 0} showStudent={user?.role === 'parent'} rebook={canBook && view === 'past'} />
+      ))}
+      {lessons.length > FIRST && (
+        <Pressable onPress={() => setShowAll((s) => !s)} hitSlop={8} style={styles.more}>
+          <Text style={{ color: c.accentInk, fontWeight: '600', fontSize: 15 }}>{showAll ? 'Pokaż mniej' : `Pokaż wszystkie (${lessons.length})`}</Text>
+        </Pressable>
+      )}
 
       {canBook && home && home.rebook.length > 0 && (
-        <View style={{ gap: Spacing.sm }}>
-          <AppText variant="heading">Zarezerwuj ponownie</AppText>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.sm, paddingRight: Spacing.lg }}>
+        <>
+          <SectionHeader title="Zarezerwuj ponownie" />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.carousel}>
             {home.rebook.map((t) => (
               <Pressable
                 key={t.slug}
                 onPress={() => router.push({ pathname: '/rezerwuj/[slug]', params: { slug: t.slug } })}
                 accessibilityLabel={`Zarezerwuj: ${t.name}`}
-                style={({ pressed }) => [styles.tutor, { borderColor: c.border, backgroundColor: c.card, opacity: pressed ? 0.8 : 1 }]}
+                style={({ pressed }) => [styles.rebook, { borderColor: c.border, backgroundColor: c.card, opacity: pressed ? 0.85 : 1 }]}
               >
-                {t.photoUrl ? (
-                  <Image source={{ uri: t.photoUrl }} style={styles.tutorPhoto} contentFit="cover" />
-                ) : (
-                  <View style={[styles.tutorPhoto, { backgroundColor: c.muted, alignItems: 'center', justifyContent: 'center' }]}>
-                    <AppText variant="heading">{t.name.charAt(0)}</AppText>
-                  </View>
-                )}
-                <AppText style={{ fontWeight: '600' }} numberOfLines={1}>
+                <Avatar name={t.name} uri={t.photoUrl} size={60} />
+                <AppText style={{ fontWeight: '700' }} numberOfLines={1}>
                   {t.name}
                 </AppText>
                 <AppText variant="muted" numberOfLines={1}>
                   {t.subjects[0] ?? ''}
                 </AppText>
-                {t.saved && <Icon name={{ ios: 'heart.fill', md: 'favorite' }} size={14} color={c.destructive} />}
+                <Text style={{ color: c.accentInk, fontWeight: '600', fontSize: 13, marginTop: 2 }}>Zarezerwuj</Text>
               </Pressable>
             ))}
           </ScrollView>
-        </View>
+        </>
       )}
 
-      <AppText variant="heading">Twoje lekcje</AppText>
-      <View style={styles.row}>
-        {VIEWS.map((v) => (
-          <Chip key={v.value} label={v.label} selected={view === v.value} onPress={() => setView(v.value)} />
-        ))}
-      </View>
-
-      {error && <ErrorBox message={error} onRetry={reload} />}
-
-      {data && data.length === 0 && (
-        <Card>
-          <AppText variant="heading">{view === 'upcoming' ? 'Brak zaplanowanych lekcji' : 'Nic tu jeszcze nie ma'}</AppText>
-          {view === 'upcoming' && canBook && (
-            <>
-              <AppText variant="muted">Znajdź korepetytora, wybierz termin i zapłać BLIK-iem albo kartą.</AppText>
-              <Button title="Szukaj korepetytora" onPress={() => router.push('/szukaj')} />
-            </>
-          )}
-        </Card>
+      {canBook && featured && featured.subjects.length > 0 && (
+        <>
+          <SectionHeader title="Popularne przedmioty" action="Wszystkie" onAction={() => openSearch()} />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.carousel}>
+            {featured.subjects.map((s) => (
+              <SubjectTile key={s.slug} subject={s} onPress={() => openSearch({ przedmiot: s.slug })} />
+            ))}
+          </ScrollView>
+        </>
       )}
 
-      {data?.map((l) => (
-        <Pressable
-          key={l.id}
-          onPress={() => router.push({ pathname: '/lekcja/[id]', params: { id: l.id } })}
-          style={({ pressed }) => [styles.item, { borderColor: c.border, backgroundColor: c.card, opacity: pressed ? 0.8 : 1 }]}
-        >
-          <View style={styles.itemTop}>
-            <AppText style={{ fontWeight: '600', flex: 1 }}>{shortDateTime(l.date, l.start)}</AppText>
-            <Badge label={l.statusLabel} tone={l.statusTone} />
-          </View>
-          <AppText variant="small">
-            {l.subject} · {l.partnerName}
-            {user?.role === 'parent' ? ` · ${l.studentName}` : ''}
-          </AppText>
-          <AppText variant="muted">{l.mode === 'online' ? 'Online' : l.mode === 'at_tutor' ? 'U korepetytora' : 'U ucznia'}</AppText>
-        </Pressable>
-      ))}
+      {canBook && featured && featured.tutors.length > 0 && (
+        <>
+          <SectionHeader title="Polecani korepetytorzy" action="Zobacz wszystkich" onAction={() => openSearch({ wszyscy: '1' })} />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.carousel}>
+            {featured.tutors.slice(0, 8).map((t) => (
+              <TutorTile key={t.slug} tutor={t} showHeart />
+            ))}
+          </ScrollView>
+        </>
+      )}
     </Screen>
   );
 }
 
-/** Duża karta najbliższej lekcji: kiedy, co, z kim; stuknięcie otwiera szczegóły (czat, odwołanie, link online). */
-function NextLesson({ lesson: l, showStudent }: { lesson: LessonListItem; showStudent: boolean }) {
-  const c = useColors();
-  return (
-    <Pressable
-      onPress={() => router.push({ pathname: '/lekcja/[id]', params: { id: l.id } })}
-      style={({ pressed }) => [styles.next, { backgroundColor: c.primary, opacity: pressed ? 0.9 : 1 }]}
-    >
-      <AppText variant="small" style={{ color: c.primaryText, opacity: 0.8 }}>
-        Najbliższa lekcja
-      </AppText>
-      <AppText variant="title" style={{ color: c.primaryText, fontSize: 24 }}>
-        {shortDateTime(l.date, l.start)}
-      </AppText>
-      <AppText style={{ color: c.primaryText }}>
-        {l.subject} z {l.partnerName}
-        {showStudent ? ` · ${l.studentName}` : ''}
-      </AppText>
-      <View style={styles.nextFooter}>
-        <AppText variant="small" style={{ color: c.primaryText, opacity: 0.8, flex: 1 }}>
-          {l.mode === 'online' ? 'Online, link 10 min przed lekcją' : l.mode === 'at_tutor' ? 'U korepetytora' : 'U ucznia'}
-        </AppText>
-        <AppText style={{ color: c.primaryText, fontWeight: '600' }}>Szczegóły ›</AppText>
-      </View>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  next: { borderRadius: Radius.lg, padding: Spacing.lg, gap: 4 },
-  nextFooter: { flexDirection: 'row', alignItems: 'center', marginTop: Spacing.sm },
-  tutor: { width: 132, borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.lg, padding: Spacing.md, gap: 4, alignItems: 'center' },
-  tutorPhoto: { width: 56, height: 56, borderRadius: 28, marginBottom: 4 },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
-  item: { borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.lg, padding: Spacing.lg, gap: 4 },
-  itemTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  search: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, borderRadius: Radius.md, paddingHorizontal: Spacing.md, minHeight: 48 },
+  proposal: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, borderWidth: 1, borderRadius: Radius.xl, padding: Spacing.lg },
+  empty: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, borderWidth: StyleSheet.hairlineWidth, borderStyle: 'dashed', borderRadius: Radius.xl, padding: Spacing.lg },
+  more: { alignSelf: 'center', paddingVertical: Spacing.xs },
+  bleed: { marginHorizontal: -Spacing.lg },
+  carousel: { gap: Spacing.md, paddingHorizontal: Spacing.lg },
+  rebook: { width: 140, borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.xl, padding: Spacing.md, gap: 4, alignItems: 'center' },
 });
