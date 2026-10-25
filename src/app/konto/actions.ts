@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { FormState } from "@/app/(auth)/actions";
 import { DELETION_BLOCKERS, requestAccountDeletion } from "@/lib/account-deletion";
 import { requireRole } from "@/lib/auth";
+import { interestsSchema, saveInterests } from "@/lib/interests";
 import { CATEGORIES } from "@/lib/notifications/categories";
 import { allow, TOO_MANY } from "@/lib/rate-limit";
 import { USER_ROLES } from "@/lib/roles";
@@ -77,4 +78,13 @@ export async function updateNotificationPrefs(_prev: FormState, formData: FormDa
   if (error) return { error: "Nie udało się zapisać ustawień." };
   revalidatePath("/konto");
   return { message: "Zapisano ustawienia powiadomień." };
+}
+
+export async function updateInterests(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireRole(["parent", "adult_student"]);
+  const parsed = interestsSchema.safeParse(formData.getAll("interests").map(String));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  if (!(await saveInterests(await createClient(), user.id, parsed.data))) return { error: "Nie udało się zapisać przedmiotów." };
+  revalidatePath("/konto");
+  return { message: "Zapisano przedmioty." };
 }

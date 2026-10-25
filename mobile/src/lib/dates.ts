@@ -101,3 +101,26 @@ export const monthName = (date: string) => MONTHS_NOMINATIVE[Number(date.slice(5
 
 /** Ocena po polsku: 4.85 → "4,9". */
 export const ratingText = (rating: number) => rating.toFixed(1).replace('.', ',');
+
+const plural = (n: number, one: string, few: string, many: string) => {
+  if (n === 1) return `1 ${one}`;
+  const isFew = n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14);
+  return `${n} ${isFew ? few : many}`;
+};
+
+/** "dziś", "3 dni temu", "2 tygodnie temu", "5 miesięcy temu", "rok temu" (opinie). */
+export function timeAgo(iso: string, now = Date.now()): string {
+  const days = Math.floor((now - new Date(iso).getTime()) / 86_400_000);
+  if (days < 1) return 'dziś';
+  if (days === 1) return 'wczoraj';
+  if (days < 7) return `${plural(days, 'dzień', 'dni', 'dni')} temu`;
+  if (days < 30) return Math.floor(days / 7) === 1 ? 'tydzień temu' : `${plural(Math.floor(days / 7), 'tydzień', 'tygodnie', 'tygodni')} temu`;
+  if (days < 365) return Math.floor(days / 30) === 1 ? 'miesiąc temu' : `${plural(Math.floor(days / 30), 'miesiąc', 'miesiące', 'miesięcy')} temu`;
+  return Math.floor(days / 365) === 1 ? 'rok temu' : `${plural(Math.floor(days / 365), 'rok', 'lata', 'lat')} temu`;
+}
+
+/** "października 2026" (np. "Na Korkuj od października 2026"). */
+export function monthYear(iso: string): string {
+  const d = new Date(iso);
+  return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}

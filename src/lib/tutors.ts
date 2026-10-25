@@ -26,7 +26,8 @@ export async function searchTutors(filters: SearchFilters): Promise<{ results: S
 
 export const getSubjects = cache(async () => {
   const supabase = await createClient();
-  const { data } = await supabase.from("subjects").select("id, name, slug, name_genitive, category").order("id");
+  // od najpopularniejszych (matematyka, angielski, …): w filtrach, przy rejestracji i w aplikacji
+  const { data } = await supabase.from("subjects").select("id, name, slug, name_genitive, category").order("popularity", { ascending: false }).order("id");
   return data ?? [];
 });
 

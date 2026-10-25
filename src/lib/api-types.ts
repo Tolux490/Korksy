@@ -223,6 +223,14 @@ export interface SubjectItem {
   slug: string;
 }
 
+/** Przedmioty, które interesują rodzica / ucznia 18+ (GET/PUT /api/v1/me/interests). */
+export interface InterestsData {
+  /** wszystkie przedmioty od najpopularniejszych */
+  subjects: SubjectItem[];
+  /** slugi wybranych */
+  selected: string[];
+}
+
 export interface TutorCard {
   slug: string;
   name: string;
@@ -271,7 +279,12 @@ export interface TutorDetail {
   walletBalance: number;
   /** liczba tygodni do wyboru przy rezerwacji co tydzień */
   seriesWeeks: number[];
-  reviews: { rating: number; text: string | null; createdAt: string }[];
+  /** od kiedy na Korkuj (ISO) */
+  memberSince: string | null;
+  /** liczba opinii z 1..5 gwiazdkami (indeks 0 = 1★) */
+  ratingDistribution: number[];
+  /** ostatnie opinie (każda po odbytej lekcji) */
+  reviews: { id: string; rating: number; text: string | null; createdAt: string }[];
 }
 
 export interface SlotDay {

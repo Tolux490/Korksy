@@ -39,6 +39,7 @@ export async function requestAccountDeletion(userId: string): Promise<{ ok: true
       // listy prywatne użytkownika (blokady innych wobec niego zostają, żeby nie mógł pisać po powrocie)
       db.from("favorite_tutors").delete().in("user_id", ids),
       db.from("user_blocks").delete().in("blocker_id", ids),
+      db.from("profiles").update({ interest_subject_ids: [] }).in("id", ids),
     ]);
   }
   return { ok: true };

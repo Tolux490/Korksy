@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SIGNUP_ROLES, type SignupRole } from "@/lib/roles";
+import { getSubjects } from "@/lib/tutors";
 import { SignUpForm } from "./sign-up-form";
 
 export const metadata: Metadata = { title: "Rejestracja" };
@@ -20,7 +21,7 @@ export default async function SignUpPage({ searchParams }: PageProps<"/rejestrac
           </Link>
         </p>
       </div>
-      <SignUpForm initialRole={initialRole} next={typeof next === "string" ? next : undefined} />
+      <SignUpForm subjects={(await getSubjects()).map((s) => ({ slug: s.slug, name: s.name }))} initialRole={initialRole} next={typeof next === "string" ? next : undefined} />
     </>
   );
 }

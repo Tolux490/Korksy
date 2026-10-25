@@ -1,6 +1,6 @@
 import type { TutorCard } from '@korki/api-types';
 import * as Location from 'expo-location';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputInstance } from 'react-native';
 
@@ -9,6 +9,7 @@ import { CategoryList, TutorListCard } from '@/components/tutor-card';
 import { AppText, Button, Chip, ErrorBox, Screen, SectionHeader, UnderlineTabs } from '@/components/ui';
 import { Radius, Spacing, useColors } from '@/constants/theme';
 import { apiGet, errorMessage, useApi } from '@/lib/api';
+import { interestsFirst, useInterests } from '@/lib/interests';
 import { permissionDenied } from '@/lib/permissions';
 import type { SearchResponse } from '@/lib/search';
 import { useSession } from '@/lib/session';
@@ -113,6 +114,10 @@ export default function SearchScreen() {
   const extra = more.query === queryString ? more : { query: queryString, page: 1, tutors: [] };
   const shown = [...(data?.tutors ?? []), ...extra.tutors];
   const activeFilters = [level, city, maxPrice, verified, trial, sort].filter(Boolean).length;
+  const interests = useInterests(payer);
+  const subjects = interestsFirst(data?.subjects ?? [], interests.selected);
+  const mine = subjects.filter((s) => interests.selected.includes(s.slug));
+  const others = subjects.filter((s) => !interests.selected.includes(s.slug));
   const browsing = !results && !subject && !q && !near && !mode && activeFilters === 0;
 
   async function loadMore() {
@@ -217,8 +222,14 @@ export default function SearchScreen() {
       {browsing ? (
         data && (
           <>
-            <SectionHeader title="Przedmioty" />
-            <CategoryList subjects={data.subjects} onPick={pickSubject} />
+            {mine.length > 0 && (
+              <>
+                <SectionHeader title="Twoje przedmioty" action="Zmień" onAction={() => router.push('/przedmioty')} />
+                <CategoryList subjects={mine} onPick={pickSubject} />
+              </>
+            )}
+            <SectionHeader title={mine.length ? 'Pozostałe przedmioty' : 'Najpopularniejsze przedmioty'} />
+            <CategoryList subjects={others} onPick={pickSubject} />
             <Button variant="outline" title={`Wszyscy korepetytorzy (${data.total})`} onPress={() => setResults(true)} />
           </>
         )
@@ -226,7 +237,7 @@ export default function SearchScreen() {
         <>
           {data && (
             <UnderlineTabs
-              items={[{ value: '', label: 'Wszystkie' }, ...data.subjects.map((s) => ({ value: s.slug, label: s.name }))]}
+              items={[{ value: '', label: 'Wszystkie' }, ...subjects.map((s) => ({ value: s.slug, label: s.name }))]}
               value={subject}
               onChange={pickSubject}
             />

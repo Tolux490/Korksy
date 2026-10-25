@@ -9,6 +9,7 @@ import { WEEKDAY_NAMES } from '@/components/standing-form';
 import { SubjectTile, TutorTile } from '@/components/tutor-card';
 import { Radius, Spacing, useColors } from '@/constants/theme';
 import { useApi } from '@/lib/api';
+import { useInterests } from '@/lib/interests';
 import type { SearchResponse } from '@/lib/search';
 import { useSession } from '@/lib/session';
 
@@ -41,7 +42,10 @@ export function LessonsHome() {
   const { data: standing } = useApi<{ standing: StandingItem[] }>(canBook ? '/api/v1/standing' : null);
   const proposals = (standing?.standing ?? []).filter((s) => s.status === 'proposed' && s.role === 'payer');
   const { data: home, reload: reloadHome } = useApi<{ next: LessonListItem | null; upcomingCount: number; rebook: TutorCard[] }>('/api/v1/home');
-  const { data: featured, reload: reloadFeatured } = useApi<SearchResponse>(canBook ? '/api/v1/tutors?sort=ocena' : null);
+  const interests = useInterests(canBook);
+  const mine = interests.subjects.filter((s) => interests.selected.includes(s.slug));
+  // lista z serwera jest od najpopularniejszych (matematyka, angielski, …)
+  const others = interests.subjects.filter((s) => !interests.selected.includes(s.slug));
   const firstName = user?.fullName.split(' ')[0];
   const lessons = data ?? [];
   const shown = showAll ? lessons : lessons.slice(0, FIRST);
@@ -54,7 +58,7 @@ export function LessonsHome() {
       onRefresh={() => {
         reload();
         reloadHome();
-        reloadFeatured();
+        interests.reload();
       }}
     >
       <View style={styles.header}>
@@ -153,28 +157,63 @@ export function LessonsHome() {
         </>
       )}
 
-      {canBook && featured && featured.subjects.length > 0 && (
+      {canBook && interests.loaded && mine.length === 0 && (
+        <Pressable
+          onPress={() => router.push('/przedmioty')}
+          style={({ pressed }) => [styles.proposal, { borderColor: c.border, backgroundColor: c.card, opacity: pressed ? 0.85 : 1 }]}
+        >
+          <Icon name={{ ios: 'books.vertical', md: 'library_books' }} size={22} color={c.accentInk} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <AppText style={{ fontWeight: '700' }}>Wybierz swoje przedmioty</AppText>
+            <AppText variant="muted">Pokażemy je na początku i polecimy korepetytorów z tych przedmiotów.</AppText>
+          </View>
+          <Icon name={{ ios: 'chevron.right', md: 'chevron_right' }} size={14} color={c.textMuted} />
+        </Pressable>
+      )}
+
+      {canBook && mine.length > 0 && (
         <>
-          <SectionHeader title="Popularne przedmioty" action="Wszystkie" onAction={() => openSearch()} />
+          <SectionHeader title="Twoje przedmioty" action="Zmień" onAction={() => router.push('/przedmioty')} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.carousel}>
-            {featured.subjects.map((s) => (
+            {mine.map((s) => (
               <SubjectTile key={s.slug} subject={s} onPress={() => openSearch({ przedmiot: s.slug })} />
             ))}
           </ScrollView>
         </>
       )}
 
-      {canBook && featured && featured.tutors.length > 0 && (
+      {/* polecani z wybranych przedmiotów (najwyżej dwóch), a bez wyboru: najlepiej oceniani */}
+      {canBook && mine.slice(0, 2).map((s) => <TutorRow key={s.slug} title={`Polecani: ${s.name.toLowerCase()}`} subject={s.slug} />)}
+
+      {canBook && others.length > 0 && (
         <>
-          <SectionHeader title="Polecani korepetytorzy" action="Zobacz wszystkich" onAction={() => openSearch({ wszyscy: '1' })} />
+          <SectionHeader title={mine.length ? 'Inne popularne przedmioty' : 'Popularne przedmioty'} action="Wszystkie" onAction={() => openSearch()} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.carousel}>
-            {featured.tutors.slice(0, 8).map((t) => (
-              <TutorTile key={t.slug} tutor={t} showHeart />
+            {others.map((s) => (
+              <SubjectTile key={s.slug} subject={s} onPress={() => openSearch({ przedmiot: s.slug })} />
             ))}
           </ScrollView>
         </>
       )}
+
+      {canBook && interests.loaded && mine.length === 0 && <TutorRow title="Polecani korepetytorzy" />}
     </Screen>
+  );
+}
+
+/** Przewijany w bok rząd najlepiej ocenianych korepetytorów (całość albo jeden przedmiot). */
+function TutorRow({ title, subject }: { title: string; subject?: string }) {
+  const { data } = useApi<SearchResponse>(`/api/v1/tutors?sort=ocena${subject ? `&przedmiot=${subject}` : ''}`);
+  if (!data?.tutors.length) return null;
+  return (
+    <>
+      <SectionHeader title={title} action="Zobacz wszystkich" onAction={() => openSearch(subject ? { przedmiot: subject } : { wszyscy: '1' })} />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.carousel}>
+        {data.tutors.slice(0, 8).map((t) => (
+          <TutorTile key={t.slug} tutor={t} showHeart />
+        ))}
+      </ScrollView>
+    </>
   );
 }
 

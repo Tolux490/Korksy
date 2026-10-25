@@ -1,4 +1,4 @@
-import type { NotificationsData, TutorProfileData } from '@korki/api-types';
+import type { InterestsData, NotificationsData, TutorProfileData } from '@korki/api-types';
 import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -32,6 +32,14 @@ export default function AccountScreen() {
   const role = user?.role;
   const { data: me } = useApi<{ fullName: string }>('/api/v1/me/profile');
   const { data: tutor } = useApi<TutorProfileData>(role === 'tutor' ? '/api/v1/tutor/profile' : null);
+  const payer = role === 'parent' || role === 'adult_student';
+  const { data: interests } = useApi<InterestsData>(payer ? '/api/v1/me/interests' : null);
+  const interestItem: MenuItem = {
+    icon: { ios: 'books.vertical', md: 'library_books' },
+    title: 'Twoje przedmioty',
+    description: interests ? interests.subjects.filter((s) => interests.selected.includes(s.slug)).map((s) => s.name).join(', ') || 'Wybierz, z czego potrzebne są korepetycje' : undefined,
+    href: '/przedmioty',
+  };
   const { data: notifications } = useApi<NotificationsData>(role === 'admin' ? null : '/api/v1/notifications');
 
   const mine: MenuItem[] =
@@ -50,9 +58,9 @@ export default function AccountScreen() {
           { icon: { ios: 'checkmark.shield', md: 'verified_user' }, title: 'Weryfikacja', href: '/weryfikacja' },
         ]
       : role === 'parent'
-        ? [FAVORITES, STANDING, { icon: { ios: 'figure.and.child.holdinghands', md: 'family_restroom' }, title: 'Dzieci', href: '/dzieci' }, PAYMENTS]
+        ? [interestItem, FAVORITES, STANDING, { icon: { ios: 'figure.and.child.holdinghands', md: 'family_restroom' }, title: 'Dzieci', href: '/dzieci' }, PAYMENTS]
         : role === 'adult_student'
-          ? [FAVORITES, STANDING, PAYMENTS]
+          ? [interestItem, FAVORITES, STANDING, PAYMENTS]
           : [];
 
   // Stripe i plan Pro zostają na stronie (formularz Stripe; subskrypcji nie sprzedajemy w aplikacji)

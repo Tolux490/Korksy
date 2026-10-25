@@ -68,6 +68,8 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/v1/tutor
       })),
     walletBalance: balance,
     seriesWeeks: [...SERIES_WEEKS],
-    reviews: profile.reviews.map((r) => ({ rating: r.rating, text: r.text, createdAt: r.created_at })),
+    memberSince: t.created_at,
+    ratingDistribution: profile.ratingDistribution,
+    reviews: profile.reviews.map((r) => ({ id: r.id, rating: r.rating, text: r.text, createdAt: r.created_at })),
   });
 }

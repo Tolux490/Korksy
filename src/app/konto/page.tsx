@@ -11,7 +11,10 @@ import { ROLE_LABELS, USER_ROLES, type UserRole } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/time";
 import { AccountForm } from "./account-form";
-import { deleteMyAccount, updateNotificationPrefs } from "./actions";
+import { deleteMyAccount, updateInterests, updateNotificationPrefs } from "./actions";
+import { InterestPicker } from "@/components/interest-picker";
+import { INTEREST_ROLES, myInterests } from "@/lib/interests";
+import { getSubjects } from "@/lib/tutors";
 import { CATEGORIES, parsePrefs } from "@/lib/notifications/categories";
 import { PasswordForm } from "./haslo/password-form";
 
@@ -47,6 +50,8 @@ export default async function AccountPage() {
   const canDelete = ["parent", "adult_student", "tutor"].includes(user.role);
   const blockers = canDelete ? await deletionBlockers(user.id) : [];
   const prefs = parsePrefs(profile?.notification_prefs);
+  const pickInterests = (INTEREST_ROLES as readonly UserRole[]).includes(user.role);
+  const [subjects, interests] = pickInterests ? await Promise.all([getSubjects(), myInterests(supabase, user.id)]) : [[], []];
   const categories = user.role === "admin" ? [] : CATEGORIES.filter((c) => (user.role === "tutor" ? c.forTutor : c.forPayer));
 
   return (
@@ -87,6 +92,23 @@ export default async function AccountPage() {
             </li>
           ))}
         </ul>
+      )}
+
+      {pickInterests && (
+        <section id="przedmioty" className="flex scroll-mt-20 flex-col gap-3">
+          <h2 className="font-medium">Przedmioty</h2>
+          <ActionForm action={updateInterests} className="flex flex-col gap-3">
+            <InterestPicker
+              subjects={subjects.map((s) => ({ slug: s.slug, name: s.name }))}
+              selected={interests}
+              legend={user.role === "parent" ? "Z czego dziecko potrzebuje korepetycji?" : "Z czego potrzebujesz korepetycji?"}
+              hint="Te przedmioty pokażemy na początku wyszukiwarki i w aplikacji."
+            />
+            <Button type="submit" variant="outline" className="self-start">
+              Zapisz przedmioty
+            </Button>
+          </ActionForm>
+        </section>
       )}
 
       {categories.length > 0 && (

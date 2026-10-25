@@ -1,7 +1,9 @@
-import { useState } from 'react';
-import { Alert, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { router } from 'expo-router';
+import { type ReactNode, useState } from 'react';
+import { Alert, Modal, StyleSheet, Switch, TextInput, View, type TextInputProps } from 'react-native';
 
-import { AppText, Button, Card, Field, Loading, Screen } from '@/components/ui';
+import { InfoList, InfoRow } from '@/components/info-list';
+import { AppText, Button, Field, Loading, Screen, SectionHeader } from '@/components/ui';
 import { Radius, Spacing, useColors } from '@/constants/theme';
 import { apiPut, errorMessage, useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
@@ -15,61 +17,140 @@ export interface Profile {
   marketing: boolean;
 }
 
-/** Dane konta (imię, telefon, miasto, zgoda na e-maile) i zmiana hasła. */
+type Editable = 'fullName' | 'phone' | 'city';
+
+const FIELDS: Record<Editable, { title: string; placeholder?: string; keyboardType?: TextInputProps['keyboardType'] }> = {
+  fullName: { title: 'Imię i nazwisko' },
+  phone: { title: 'Telefon', placeholder: 'np. 600 100 200', keyboardType: 'phone-pad' },
+  city: { title: 'Miasto', placeholder: 'np. Warszawa' },
+};
+
+/** Dane konta jak "Account" w Fiverr: lista wierszy (etykieta + wartość), edycja po stuknięciu w panelu z dołu. */
 export default function AccountDataScreen() {
   const { user } = useSession();
   const { data: profile, reload } = useApi<Profile>('/api/v1/me/profile');
+  const [editing, setEditing] = useState<Editable | null>(null);
+  const [password, setPassword] = useState(false);
   if (!profile) return <Loading />;
-  return (
-    <Screen>
-      <ProfileForm profile={profile} minor={user?.role === 'student_minor'} onSaved={reload} />
-      <PasswordForm />
-    </Screen>
-  );
-}
+  const minor = user?.role === 'student_minor';
 
-function ProfileForm({ profile, minor, onSaved }: { profile: Profile; minor: boolean; onSaved: () => void }) {
-  const [fullName, setFullName] = useState(profile.fullName);
-  const [phone, setPhone] = useState(profile.phone ?? '');
-  const [city, setCity] = useState(profile.city ?? '');
-  const [marketing, setMarketing] = useState(profile.marketing);
-  const [saving, setSaving] = useState(false);
-
-  async function save() {
-    setSaving(true);
+  async function save(patch: Partial<Profile>) {
     try {
-      const res = await apiPut<{ message: string }>('/api/v1/me/profile', { fullName, phone, city, marketing });
-      Alert.alert('Zapisano', res.message);
-      onSaved();
+      const { fullName, phone, city, marketing } = { ...profile!, ...patch };
+      await apiPut('/api/v1/me/profile', { fullName, phone: phone ?? '', city: city ?? '', marketing });
+      reload();
+      return true;
     } catch (e) {
       Alert.alert('Nie udało się', errorMessage(e));
-    } finally {
-      setSaving(false);
+      return false;
     }
   }
 
   return (
-    <Card>
-      <AppText variant="heading">Dane</AppText>
-      <Field label="Imię i nazwisko" value={fullName} onChangeText={setFullName} />
+    <Screen>
+      <SectionHeader title="Dane konta" />
+      <InfoList>
+        <InfoRow first icon={{ ios: 'person', md: 'person' }} label="Imię i nazwisko" value={profile.fullName} onPress={() => setEditing('fullName')} />
+        <InfoRow icon={{ ios: 'envelope', md: 'mail' }} label="E-mail" value={profile.email ?? 'brak'} />
+        {!minor && (
+          <>
+            <InfoRow icon={{ ios: 'phone', md: 'call' }} label="Telefon" value={profile.phone || 'Dodaj (opcjonalnie)'} onPress={() => setEditing('phone')} />
+            <InfoRow icon={{ ios: 'building.2', md: 'location_city' }} label="Miasto" value={profile.city || 'Dodaj (opcjonalnie)'} onPress={() => setEditing('city')} />
+          </>
+        )}
+      </InfoList>
+
       {!minor && (
         <>
-          <Field label="Telefon (opcjonalnie)" value={phone} onChangeText={setPhone} placeholder="np. 600 100 200" />
-          <Field label="Miasto (opcjonalnie)" value={city} onChangeText={setCity} />
-          <View style={styles.switchRow}>
-            <Switch value={marketing} onValueChange={setMarketing} />
-            <AppText variant="small" style={{ flex: 1 }}>
-              E-maile o nowościach
-            </AppText>
-          </View>
+          <SectionHeader title="Zgody" />
+          <InfoList>
+            <InfoRow
+              first
+              icon={{ ios: 'megaphone', md: 'campaign' }}
+              label="Opcjonalnie"
+              value="E-maile o nowościach"
+              right={<Switch value={profile.marketing} onValueChange={(marketing) => void save({ marketing })} />}
+            />
+          </InfoList>
         </>
       )}
-      <Button title="Zapisz" loading={saving} onPress={save} />
-    </Card>
+
+      <SectionHeader title="Zarządzanie kontem" />
+      <InfoList>
+        <InfoRow first icon={{ ios: 'lock', md: 'lock' }} label="Bezpieczeństwo" value="Zmień hasło" onPress={() => setPassword(true)} />
+        <InfoRow icon={{ ios: 'hand.raised', md: 'privacy_tip' }} label="Prywatność" value="Twoje dane, pobranie i usunięcie konta" onPress={() => router.push('/prywatnosc')} />
+      </InfoList>
+
+      {editing && (
+        <EditSheet
+          key={editing}
+          title={FIELDS[editing].title}
+          initial={profile[editing] ?? ''}
+          placeholder={FIELDS[editing].placeholder}
+          keyboardType={FIELDS[editing].keyboardType}
+          onClose={() => setEditing(null)}
+          onSave={async (value) => {
+            if (await save({ [editing]: value })) setEditing(null);
+          }}
+        />
+      )}
+      {password && <PasswordSheet onClose={() => setPassword(false)} />}
+    </Screen>
   );
 }
 
-function PasswordForm() {
+function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const c = useColors();
+  return (
+    <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+      <View style={[styles.sheet, { backgroundColor: c.background }]}>
+        <View style={styles.sheetHeader}>
+          <AppText variant="title" style={{ flex: 1, fontSize: 24 }}>
+            {title}
+          </AppText>
+          <Button size="sm" variant="ghost" title="Anuluj" onPress={onClose} />
+        </View>
+        {children}
+      </View>
+    </Modal>
+  );
+}
+
+function EditSheet({
+  title,
+  initial,
+  placeholder,
+  keyboardType,
+  onSave,
+  onClose,
+}: {
+  title: string;
+  initial: string;
+  placeholder?: string;
+  keyboardType?: TextInputProps['keyboardType'];
+  onSave: (value: string) => Promise<void>;
+  onClose: () => void;
+}) {
+  const [value, setValue] = useState(initial);
+  const [saving, setSaving] = useState(false);
+  return (
+    <Sheet title={title} onClose={onClose}>
+      <Field label={title} value={value} onChangeText={setValue} placeholder={placeholder} keyboardType={keyboardType} />
+      <Button
+        variant="accent"
+        title="Zapisz"
+        loading={saving}
+        onPress={async () => {
+          setSaving(true);
+          await onSave(value.trim());
+          setSaving(false);
+        }}
+      />
+    </Sheet>
+  );
+}
+
+function PasswordSheet({ onClose }: { onClose: () => void }) {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [saving, setSaving] = useState(false);
@@ -81,18 +162,16 @@ function PasswordForm() {
     const { error } = await supabase.auth.updateUser({ password });
     setSaving(false);
     if (error) return Alert.alert('Nie udało się', error.code === 'weak_password' ? 'To hasło jest za słabe.' : 'Spróbuj ponownie za chwilę.');
-    setPassword('');
-    setConfirm('');
     Alert.alert('Zapisano', 'Hasło zmienione.');
+    onClose();
   }
 
   return (
-    <Card>
-      <AppText variant="heading">Zmiana hasła</AppText>
-      <SecureField label="Nowe hasło" value={password} onChangeText={setPassword} />
+    <Sheet title="Zmień hasło" onClose={onClose}>
+      <SecureField label="Nowe hasło (min. 8 znaków)" value={password} onChangeText={setPassword} />
       <SecureField label="Powtórz hasło" value={confirm} onChangeText={setConfirm} />
-      <Button variant="outline" title="Zmień hasło" loading={saving} disabled={!password} onPress={save} />
-    </Card>
+      <Button variant="accent" title="Zmień hasło" loading={saving} disabled={!password} onPress={save} />
+    </Sheet>
   );
 }
 
@@ -114,6 +193,7 @@ function SecureField({ label, value, onChangeText }: { label: string; value: str
 }
 
 const styles = StyleSheet.create({
-  switchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  sheet: { flex: 1, padding: Spacing.lg, gap: Spacing.lg },
+  sheetHeader: { flexDirection: 'row', alignItems: 'center' },
   input: { borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, minHeight: 46, fontSize: 16 },
 });

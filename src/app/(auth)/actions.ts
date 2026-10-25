@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { publicEnv } from "@/lib/env";
+import { interestsSchema } from "@/lib/interests";
 import { allowAll, clientIp, TOO_MANY } from "@/lib/rate-limit";
 import { homePathFor, safeNextPath, SIGNUP_ROLES, type UserRole } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
@@ -109,6 +110,8 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
   const parsed = signUpSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const { role, fullName, email, password } = parsed.data;
+  // pola wyboru przedmiotów (wiele o tej samej nazwie, więc poza Object.fromEntries)
+  const interests = interestsSchema.safeParse(formData.getAll("interests").map(String));
   if (!(await allowAll([["signupIp", await clientIp()]]))) return { error: TOO_MANY };
   // powrót np. na stronę zaproszenia /z/[kod]; korepetytor zawsze najpierw kreator
   const next = role === "tutor" ? "/onboarding/tutor" : safeNextPath(formData.get("next"));
@@ -119,7 +122,7 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
     password,
     options: {
       // rolę (tylko parent / adult_student / tutor) i zgodę odczytuje trigger handle_new_user
-      data: { full_name: fullName, role, marketing_consent: parsed.data.marketing === "on" },
+      data: { full_name: fullName, role, marketing_consent: parsed.data.marketing === "on", interests: interests.success ? interests.data : [] },
       emailRedirectTo: callbackUrl(next),
     },
   });

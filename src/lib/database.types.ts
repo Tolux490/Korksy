@@ -1039,6 +1039,7 @@ export type Database = {
           id: string
           is_suspended: boolean
           marketing_consent: boolean
+          interest_subject_ids: number[]
           notification_prefs: Json
           phone: string | null
           role: Database["public"]["Enums"]["user_role"]
@@ -1056,6 +1057,7 @@ export type Database = {
           id: string
           is_suspended?: boolean
           marketing_consent?: boolean
+          interest_subject_ids?: number[]
           notification_prefs?: Json
           phone?: string | null
           role?: Database["public"]["Enums"]["user_role"]
@@ -1073,6 +1075,7 @@ export type Database = {
           id?: string
           is_suspended?: boolean
           marketing_consent?: boolean
+          interest_subject_ids?: number[]
           notification_prefs?: Json
           phone?: string | null
           role?: Database["public"]["Enums"]["user_role"]
@@ -1525,6 +1528,7 @@ export type Database = {
           id: number
           name: string
           name_genitive: string
+          popularity: number
           slug: string
         }
         Insert: {
@@ -1532,6 +1536,7 @@ export type Database = {
           id?: never
           name: string
           name_genitive: string
+          popularity?: number
           slug: string
         }
         Update: {
@@ -1539,6 +1544,7 @@ export type Database = {
           id?: never
           name?: string
           name_genitive?: string
+          popularity?: number
           slug?: string
         }
         Relationships: []

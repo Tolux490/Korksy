@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { apiBody, apiError, apiJson, isResponse } from "@/lib/api";
+import { interestsSchema } from "@/lib/interests";
 import { publicEnv } from "@/lib/env";
 import { allowAll, clientIp, TOO_MANY } from "@/lib/rate-limit";
 import { SIGNUP_ROLES } from "@/lib/roles";
@@ -13,6 +14,8 @@ const schema = z.object({
   password: z.string().min(8, { error: "Hasło musi mieć co najmniej 8 znaków." }).max(72),
   adultAndTerms: z.literal(true, { error: "Potwierdź, że masz 18 lat i akceptujesz regulamin." }),
   marketing: z.boolean().default(false),
+  /** slugi przedmiotów, które interesują rodzica / ucznia (zapisuje je wyzwalacz set_signup_interests) */
+  interests: interestsSchema.default([]),
 });
 
 /**
@@ -31,7 +34,7 @@ export async function POST(request: NextRequest) {
     password: body.password,
     options: {
       // rolę (tylko parent / adult_student / tutor) i zgodę odczytuje trigger handle_new_user
-      data: { full_name: body.fullName, role: body.role, marketing_consent: body.marketing },
+      data: { full_name: body.fullName, role: body.role, marketing_consent: body.marketing, interests: body.interests },
       emailRedirectTo: new URL("/logowanie?potwierdzono=1", env.NEXT_PUBLIC_APP_URL).toString(),
     },
   });

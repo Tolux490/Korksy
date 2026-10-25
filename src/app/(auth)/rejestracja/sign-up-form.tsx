@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { SignupRole } from "@/lib/roles";
 import { cn } from "@/lib/utils";
+import { InterestPicker } from "@/components/interest-picker";
 import { type FormState, signUp } from "../actions";
 
 export const ROLE_OPTIONS: { value: SignupRole; title: string; description: string }[] = [
@@ -15,7 +16,7 @@ export const ROLE_OPTIONS: { value: SignupRole; title: string; description: stri
   { value: "tutor", title: "Korepetytor", description: "Chcę uczyć i zarabiać na lekcjach" },
 ];
 
-export function SignUpForm({ initialRole, next }: { initialRole: SignupRole; next?: string }) {
+export function SignUpForm({ initialRole, next, subjects }: { initialRole: SignupRole; next?: string; subjects: { slug: string; name: string }[] }) {
   const [role, setRole] = useState<SignupRole>(initialRole);
   const [state, action, pending] = useActionState<FormState, FormData>(signUp, {});
 
@@ -49,6 +50,8 @@ export function SignUpForm({ initialRole, next }: { initialRole: SignupRole; nex
           </label>
         ))}
       </fieldset>
+
+      {role !== "tutor" && <InterestPicker subjects={subjects} legend={role === "parent" ? "Z czego dziecko potrzebuje korepetycji?" : "Z czego potrzebujesz korepetycji?"} />}
 
       <div className="space-y-2">
         <Label htmlFor="fullName">Imię i nazwisko</Label>
