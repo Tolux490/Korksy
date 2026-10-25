@@ -1,3 +1,4 @@
+import { canJoinLesson, joinOpensLater } from "@/lib/join-window";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { DayPlan, DayPlanLesson, Range } from "@/lib/api-types";
 import type { Database } from "@/lib/database.types";
@@ -18,7 +19,6 @@ export type { DayPlan, DayPlanLesson, Range } from "@/lib/api-types";
 export const DAY_ACTIVE_STATUSES = ["held", "scheduled", "confirmed", "completed", "paid_out", "disputed"] as const;
 const isActive = (status: string) => (DAY_ACTIVE_STATUSES as readonly string[]).includes(status);
 const SOLID = ["confirmed", "completed", "paid_out"];
-const JOIN_BEFORE_MS = 10 * 60_000;
 
 /** Zakres osi: godzina przed pierwszym wydarzeniem do godziny po ostatnim, min. 6 godzin; pusty dzień 8–20. */
 export function axisRange(marks: number[]): { firstHour: number; lastHour: number } {
@@ -56,7 +56,7 @@ export function prepNotes(input: {
 const one = <T>(value: T | T[] | null | undefined): T | null => (Array.isArray(value) ? (value[0] ?? null) : (value ?? null));
 
 const LESSON_FIELDS =
-  "id, student_id, starts_at, ends_at, status, mode, address, meeting_url, student:students(first_name, level, goals, notes), booking:bookings!lessons_booking_id_fkey(notes, offering:tutor_offerings(subject:subjects(name)))";
+  "id, student_id, starts_at, ends_at, status, completion_reason, mode, address, meeting_url, student:students(first_name, level, goals, notes), booking:bookings!lessons_booking_id_fkey(notes, offering:tutor_offerings(subject:subjects(name)))";
 
 export async function getDayPlan(supabase: SupabaseClient<Database>, tutorId: string, date: string, now: number): Promise<DayPlan> {
   const today = toWarsaw(new Date(now)).date;
@@ -139,7 +139,7 @@ export async function getDayPlan(supabase: SupabaseClient<Database>, tutorId: st
     const starts = Date.parse(l.starts_at);
     const ends = Date.parse(l.ends_at);
     const place = l.mode === "at_tutor" ? (l.address ?? tutor?.address ?? null) : l.mode === "at_student" ? l.address : null;
-    const canJoin = l.status === "confirmed" && !!l.meeting_url && now >= starts - JOIN_BEFORE_MS && now <= ends;
+    const canJoin = !!l.meeting_url && canJoinLesson(l, now);
     const last = lastNotes.get(l.student_id);
     return {
       id: l.id,
@@ -161,7 +161,7 @@ export async function getDayPlan(supabase: SupabaseClient<Database>, tutorId: st
       place,
       mapsUrl: place && l.mode === "at_student" ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}` : null,
       meetingUrl: canJoin ? l.meeting_url : null,
-      joinOpensLater: l.mode === "online" && now < starts - JOIN_BEFORE_MS,
+      joinOpensLater: joinOpensLater(l, now),
       prep: prepNotes({
         bookingNotes: l.booking?.notes ?? null,
         goals: l.student?.goals ?? null,

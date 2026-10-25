@@ -1,3 +1,4 @@
+import { canJoinLesson } from "@/lib/join-window";
 import { CalendarPlus, ChevronLeft, MessageCircle, Video } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -62,7 +63,7 @@ export default async function PayerLessonPage({ params }: PageProps<"/panel/lekc
   const ends = Date.parse(lesson.ends_at);
   const duration = Math.round((ends - starts) / 60_000);
   const status = lessonStatus(lesson.status);
-  const canJoin = lesson.status === "confirmed" && now >= starts - 10 * 60_000 && now <= ends;
+  const canJoin = canJoinLesson(lesson, now);
   const cancellation =
     isPayer && ["confirmed", "scheduled"].includes(lesson.status) && starts > now ? await previewCancellation(id, "student") : null;
   const disputeDeadline = ends + DISPUTE_WINDOW_H * 3_600_000;
@@ -115,16 +116,19 @@ export default async function PayerLessonPage({ params }: PageProps<"/panel/lekc
         )}
       </section>
 
+      {canJoin && lesson.meeting_url && (
+        <div className="flex flex-col gap-1">
+          <a href={lesson.meeting_url} target="_blank" rel="noreferrer" className={buttonVariants({ className: "self-start" })}>
+            <Video aria-hidden /> Dołącz do lekcji
+          </a>
+          <p className="text-muted-foreground text-xs">Po przypadkowym wyjściu kliknij jeszcze raz: link działa do 10 minut po końcu lekcji.</p>
+        </div>
+      )}
+
       {lesson.status === "confirmed" && (
         <div className="flex flex-wrap gap-2">
-          {lesson.mode === "online" && lesson.meeting_url && (
-            canJoin ? (
-              <a href={lesson.meeting_url} target="_blank" rel="noreferrer" className={buttonVariants()}>
-                <Video aria-hidden /> Dołącz do lekcji
-              </a>
-            ) : (
-              <span className="text-muted-foreground self-center text-sm">Link do lekcji pojawi się 10 minut przed startem.</span>
-            )
+          {lesson.mode === "online" && lesson.meeting_url && !canJoin && starts > now && (
+            <span className="text-muted-foreground self-center text-sm">Link do lekcji pojawi się 10 minut przed startem.</span>
           )}
           {isPayer && (
             <>

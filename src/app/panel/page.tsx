@@ -1,3 +1,4 @@
+import { canJoinLesson } from "@/lib/join-window";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { regenerateMyIcalToken } from "@/app/konto/actions";
@@ -71,9 +72,6 @@ export default async function PanelPage({ searchParams }: PageProps<"/panel">) {
     : { data: [] };
   const tutorById = new Map((tutors ?? []).map((t) => [t.id, t.display_name]));
   const tutorSlug = new Map((tutors ?? []).map((t) => [t.id, t.slug]));
-  // link do lekcji online aktywny 10 min przed startem (SPEC.md "Po rezerwacji", pkt 3)
-  const canJoin = (l: { starts_at: string; ends_at: string }) =>
-    now >= Date.parse(l.starts_at) - 10 * 60_000 && now <= Date.parse(l.ends_at);
   const firstName = user.fullName.split(" ")[0] || "Cześć";
   const isParent = user.role === "parent";
   const href = (over: { widok?: string; dziecko?: string | null }) => {
@@ -178,7 +176,7 @@ export default async function PanelPage({ searchParams }: PageProps<"/panel">) {
                   </CardHeader>
                   <CardContent className="flex flex-wrap items-center gap-2">
                     <Badge variant={status.tone}>{status.label}</Badge>
-                    {lesson.status === "confirmed" && lesson.meeting_url && canJoin(lesson) && (
+                    {lesson.meeting_url && canJoinLesson(lesson, now) && (
                       <a href={lesson.meeting_url} target="_blank" rel="noreferrer" className={buttonVariants({ size: "sm" })}>
                         Dołącz do lekcji
                       </a>

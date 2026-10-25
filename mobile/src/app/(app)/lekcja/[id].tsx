@@ -91,7 +91,12 @@ export default function LessonScreen() {
         </AppText>
         <AppText variant="small">{where}</AppText>
         {l.mapsUrl && <Button size="sm" variant="outline" title="Pokaż na mapie" onPress={() => Linking.openURL(l.mapsUrl!)} />}
-        {l.meetingUrl && <Button title="Dołącz do lekcji" onPress={() => Linking.openURL(l.meetingUrl!)} />}
+        {l.meetingUrl && (
+          <>
+            <Button variant="accent" title="Dołącz do lekcji" onPress={() => Linking.openURL(l.meetingUrl!)} />
+            <AppText variant="muted">Rozłączyło Cię? Stuknij jeszcze raz: link działa do 10 minut po końcu lekcji.</AppText>
+          </>
+        )}
         {l.viewer !== 'tutor' && l.price > 0 && <AppText variant="muted">Cena: {pln(l.price)}</AppText>}
       </Card>
 

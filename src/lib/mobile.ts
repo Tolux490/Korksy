@@ -1,3 +1,4 @@
+import { canJoinLesson, joinOpensLater } from "@/lib/join-window";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
@@ -33,7 +34,6 @@ export function asCurrentUser(user: ApiUser): CurrentUser {
   return { ...user, isSuspended: false, isDeleted: false, signupIncomplete: false };
 }
 
-const JOIN_BEFORE_MS = 10 * 60_000;
 const DISPUTE_WINDOW_MS = 48 * 3_600_000;
 const one = <T>(value: T | T[] | null | undefined): T | null => (Array.isArray(value) ? (value[0] ?? null) : (value ?? null));
 const mapsUrl = (place: string | null) => (place ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}` : null);
@@ -62,7 +62,7 @@ export async function getLessonDetail(supabase: Db, user: ApiUser, lessonId: str
   const disputeUntil = ends + DISPUTE_WINDOW_MS;
   const status = lessonStatus(l.status);
   const place = l.mode === "online" ? null : (l.address ?? (l.mode === "at_tutor" ? (tutorRow?.address ?? null) : null));
-  const canJoin = l.status === "confirmed" && !!l.meeting_url && now >= starts - JOIN_BEFORE_MS && now <= ends;
+  const canJoin = !!l.meeting_url && canJoinLesson(l, now);
   const upcoming = ["confirmed", "scheduled"].includes(l.status) && starts > now;
 
   let cancel: LessonDetail["actions"]["cancel"] = null;
@@ -101,7 +101,7 @@ export async function getLessonDetail(supabase: Db, user: ApiUser, lessonId: str
     place,
     mapsUrl: l.mode === "at_student" || viewer !== "tutor" ? mapsUrl(place) : null,
     meetingUrl: canJoin ? l.meeting_url : null,
-    joinOpensLater: l.mode === "online" && now < starts - JOIN_BEFORE_MS,
+    joinOpensLater: joinOpensLater(l, now),
     price: l.price,
     prep:
       viewer === "tutor"

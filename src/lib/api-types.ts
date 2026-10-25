@@ -41,7 +41,7 @@ export interface DayPlanLesson {
   mode: "online" | "at_tutor" | "at_student";
   place: string | null;
   mapsUrl: string | null;
-  /** link do lekcji online tylko w oknie dołączenia (10 min przed do końca) */
+  /** link do lekcji online tylko w oknie dołączenia (10 min przed startem do 10 min po końcu) */
   meetingUrl: string | null;
   joinOpensLater: boolean;
   prep: { label: string; text: string }[];

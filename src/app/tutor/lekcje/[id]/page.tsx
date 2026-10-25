@@ -1,3 +1,4 @@
+import { canJoinLesson } from "@/lib/join-window";
 import { CalendarPlus, ChevronLeft, MessageCircle, Video } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -60,7 +61,7 @@ export default async function TutorLessonPage({ params }: PageProps<"/tutor/lekc
   const started = now >= starts;
   const status = lessonStatus(lesson.status);
   const cancellation = lesson.status === "confirmed" ? await previewCancellation(id, "tutor") : null;
-  const canJoin = lesson.status === "confirmed" && now >= starts - 10 * 60_000 && now <= ends;
+  const canJoin = canJoinLesson(lesson, now);
 
   return (
     <div className="flex flex-col gap-6">
@@ -102,9 +103,12 @@ export default async function TutorLessonPage({ params }: PageProps<"/tutor/lekc
       </section>
 
       {canJoin && lesson.meeting_url && (
-        <a href={lesson.meeting_url} target="_blank" rel="noreferrer" className={buttonVariants({ className: "self-start" })}>
-          <Video aria-hidden /> Dołącz do lekcji
-        </a>
+        <div className="flex flex-col gap-1">
+          <a href={lesson.meeting_url} target="_blank" rel="noreferrer" className={buttonVariants({ className: "self-start" })}>
+            <Video aria-hidden /> Dołącz do lekcji
+          </a>
+          <p className="text-muted-foreground text-xs">Link działa do 10 minut po końcu lekcji, więc można spokojnie dokończyć albo wrócić po rozłączeniu.</p>
+        </div>
       )}
 
       {["confirmed", "scheduled"].includes(lesson.status) && Date.parse(lesson.ends_at) > now && (
