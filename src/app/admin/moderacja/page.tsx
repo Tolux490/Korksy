@@ -80,8 +80,8 @@ export default async function AdminModerationPage() {
                   ({m.sender?.role}) · {formatLessonTime(m.created_at)} · zgłosił(a) {m.reporter?.full_name ?? "brak"}
                 </p>
                 {m.conversation && (
-                  <Link href={`/admin/moderacja/rozmowa/${m.conversation.id}`} className="text-xs underline underline-offset-4">
-                    Cała rozmowa
+                  <Link href={`/admin/moderacja/rozmowa/${m.conversation.id}`} className="self-start text-xs font-medium underline underline-offset-4">
+                    Otwórz całą rozmowę i zdecyduj (usuń, ostrzeż, zawieś, zamknij rozmowę)
                   </Link>
                 )}
               </div>
@@ -89,7 +89,7 @@ export default async function AdminModerationPage() {
                 <input type="hidden" name="messageId" value={m.id} />
                 <Input name="comment" placeholder="Notatka (opcjonalnie)" aria-label="Notatka" />
                 <Button type="submit" variant="outline" size="sm" className="self-start">
-                  Zamknij zgłoszenie
+                  Zostaw bez zmian
                 </Button>
               </ActionForm>
             </li>

@@ -120,6 +120,12 @@ export function renderEmail(type: string, c: EmailContext): RenderedEmail | null
             [hello, `Uwagi zespołu: ${c.note ?? "brak"}`, "Możesz wgrać nowy dokument w dowolnej chwili."],
             { label: "Wgraj dokument", href: `${c.appUrl}/tutor/weryfikacja` },
           );
+    case "moderation_warning":
+      return wrap("Wiadomość od zespołu Korkuj", [
+        hello,
+        c.note ?? "Jedna z Twoich wiadomości naruszyła regulamin.",
+        "Prosimy o kulturalny kontakt. Kolejne naruszenia regulaminu mogą skończyć się zawieszeniem konta.",
+      ], { label: "Regulamin", href: `${c.appUrl}/regulamin` });
     case "standing_proposed":
       return wrap(`Propozycja stałego terminu: ${c.standingWhen ?? ""}`, [
         hello,

@@ -234,6 +234,8 @@ export type Database = {
       }
       conversations: {
         Row: {
+          closed_at: string | null
+          closed_reason: string | null
           contact_unlocked: boolean
           created_at: string
           id: string
@@ -244,6 +246,8 @@ export type Database = {
           tutor_last_read_at: string | null
         }
         Insert: {
+          closed_at?: string | null
+          closed_reason?: string | null
           contact_unlocked?: boolean
           created_at?: string
           id?: string
@@ -254,6 +258,8 @@ export type Database = {
           tutor_last_read_at?: string | null
         }
         Update: {
+          closed_at?: string | null
+          closed_reason?: string | null
           contact_unlocked?: boolean
           created_at?: string
           id?: string
@@ -772,6 +778,7 @@ export type Database = {
       }
       messages: {
         Row: {
+          removed_at: string | null
           attachments: Json
           body: string
           conversation_id: string
@@ -784,6 +791,7 @@ export type Database = {
           sender_id: string
         }
         Insert: {
+          removed_at?: string | null
           attachments?: Json
           body: string
           conversation_id: string
@@ -796,6 +804,7 @@ export type Database = {
           sender_id: string
         }
         Update: {
+          removed_at?: string | null
           attachments?: Json
           body?: string
           conversation_id?: string
