@@ -330,6 +330,8 @@ export interface TutorProfileData {
   bufferMin: number;
   minNoticeH: number;
   slotStepMin: number;
+  /** własny link do lekcji online (Zoom, Meet…); pusty = pokój Jitsi dla każdej lekcji */
+  meetingLink: string;
   offerings: {
     id: string;
     subject: string;

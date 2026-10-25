@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { Linking, StyleSheet, View } from 'react-native';
 
 import { Radius, Spacing, useColors } from '@/constants/theme';
+import { meetingLabel } from '@/lib/meeting';
 
 import { AppText, Badge, Button, Card } from './ui';
 
@@ -48,7 +49,7 @@ export function LessonCard({ lesson: l }: { lesson: DayPlanLesson }) {
       )}
 
       <View style={styles.actions}>
-        {l.meetingUrl && <Button size="sm" title="Dołącz do lekcji" onPress={() => Linking.openURL(l.meetingUrl!)} />}
+        {l.meetingUrl && <Button size="sm" title={meetingLabel(l.meetingUrl)} onPress={() => Linking.openURL(l.meetingUrl!)} />}
         <Button size="sm" variant={l.meetingUrl ? 'outline' : 'primary'} title="Szczegóły i notatka" onPress={() => router.push({ pathname: '/lekcja/[id]', params: { id: l.id } })} />
       </View>
     </Card>

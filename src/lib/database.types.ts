@@ -1846,6 +1846,7 @@ export type Database = {
           lat: number | null
           lng: number | null
           max_horizon_days: number
+          meeting_link: string | null
           min_notice_h: number
           no_show_count: number
           payouts_enabled: boolean
@@ -1889,6 +1890,7 @@ export type Database = {
           lat?: number | null
           lng?: number | null
           max_horizon_days?: number
+          meeting_link?: string | null
           min_notice_h?: number
           no_show_count?: number
           payouts_enabled?: boolean
@@ -1932,6 +1934,7 @@ export type Database = {
           lat?: number | null
           lng?: number | null
           max_horizon_days?: number
+          meeting_link?: string | null
           min_notice_h?: number
           no_show_count?: number
           payouts_enabled?: boolean

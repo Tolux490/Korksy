@@ -1,4 +1,5 @@
 import { canJoinLesson } from "@/lib/join-window";
+import { joinVia } from "@/lib/meeting-link";
 import { CalendarPlus, ChevronLeft, MessageCircle, Video } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -105,7 +106,7 @@ export default async function TutorLessonPage({ params }: PageProps<"/tutor/lekc
       {canJoin && lesson.meeting_url && (
         <div className="flex flex-col gap-1">
           <a href={lesson.meeting_url} target="_blank" rel="noreferrer" className={buttonVariants({ className: "self-start" })}>
-            <Video aria-hidden /> Dołącz do lekcji
+            <Video aria-hidden /> Dołącz do lekcji{joinVia(lesson.meeting_url)}
           </a>
           <p className="text-muted-foreground text-xs">Link działa do 10 minut po końcu lekcji, więc można spokojnie dokończyć albo wrócić po rozłączeniu.</p>
         </div>

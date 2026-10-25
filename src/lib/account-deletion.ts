@@ -40,6 +40,8 @@ export async function requestAccountDeletion(userId: string): Promise<{ ok: true
       db.from("favorite_tutors").delete().in("user_id", ids),
       db.from("user_blocks").delete().in("blocker_id", ids),
       db.from("profiles").update({ interest_subject_ids: [] }).in("id", ids),
+      // stały pokój korepetytora (np. osobisty link Zoom) nie zostaje w bazie
+      db.from("tutors").update({ meeting_link: null }).in("id", ids),
     ]);
   }
   return { ok: true };

@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { aboutSchema, calendarSettingsSchema, locationSchema } from "@/lib/tutor-forms";
 import { getOwnTutor } from "@/lib/tutor-self";
 import { getSubjects } from "@/lib/tutors";
+import { meetingLinkSchema } from "@/lib/meeting-link";
 
 /** GET /api/v1/tutor/profile — własny profil korepetytora do edycji (jak kreator na stronie) i postęp publikacji. */
 export async function GET(request: NextRequest) {
@@ -32,6 +33,7 @@ export async function GET(request: NextRequest) {
     bufferMin: t.buffer_min,
     minNoticeH: t.min_notice_h,
     slotStepMin: t.slot_step_min,
+    meetingLink: t.meeting_link ?? "",
     offerings: own.offerings.map((o) => ({
       id: o.id,
       subject: o.subject?.name ?? "Przedmiot",
@@ -60,12 +62,14 @@ const sectionSchema = z.discriminatedUnion("section", [
   z.object({ section: z.literal("location"), address: z.string(), travelRadiusKm: z.number() }),
   z.object({ section: z.literal("calendar"), bufferMin: z.number(), minNoticeH: z.number(), slotStepMin: z.number() }),
   z.object({ section: z.literal("rules"), cancellationWindowH: z.number(), trial: z.string(), vacationMode: z.boolean() }),
+  z.object({ section: z.literal("online"), meetingLink: z.string() }),
   z.object({ section: z.literal("publish"), terms: z.literal(true, { error: "Zaakceptuj regulamin, żeby opublikować profil." }) }),
 ]);
 
 /**
  * PUT /api/v1/tutor/profile — zapis jednej sekcji profilu (te same zasady co kreator na stronie):
- * about (opis bez kontaktów), location, calendar (bufor, wyprzedzenie, krok), rules (odwołania, próbna, wakacje), publish.
+ * about (opis bez kontaktów), location, calendar (bufor, wyprzedzenie, krok), rules (odwołania, próbna, wakacje),
+ * online (własny link do lekcji online), publish.
  */
 export async function PUT(request: NextRequest) {
   const auth = await apiAuth(request, ["tutor"]);
@@ -122,6 +126,13 @@ export async function PUT(request: NextRequest) {
         .eq("id", auth.user.id);
       if (error) return fail();
       break;
+    }
+    case "online": {
+      const parsed = meetingLinkSchema.safeParse(body.meetingLink);
+      if (!parsed.success) return issue(parsed.error);
+      const { error } = await tutors.update({ meeting_link: parsed.data }).eq("id", auth.user.id);
+      if (error) return fail("Ten link nie pasuje. Wklej link https do Zooma, Google Meet, Teams, Whereby albo Jitsi.");
+      return apiJson({ message: parsed.data ? "Zapisano. Lekcje online, także już opłacone, prowadzą teraz pod ten link." : "Zapisano. Każda lekcja online dostanie własny pokój Jitsi." });
     }
     case "publish": {
       // kompletność sprawdza serwer na świeżych danych; status i akceptację regulaminu ustawia tylko serwer

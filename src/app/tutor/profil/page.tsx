@@ -7,6 +7,11 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/ca
 import { requireRole } from "@/lib/auth";
 import { STEPS } from "@/lib/onboarding";
 import { getOwnTutor } from "@/lib/tutor-self";
+import { ActionForm } from "@/components/action-form";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { meetingProvider } from "@/lib/meeting-link";
+import { updateMeetingLink } from "./actions";
 
 export const metadata: Metadata = { title: "Mój profil" };
 
@@ -67,6 +72,27 @@ export default async function TutorProfileSettingsPage() {
           </li>
         ))}
       </ul>
+
+      <Card id="lekcje-online">
+        <CardHeader>
+          <CardTitle>Lekcje online</CardTitle>
+          <CardDescription>
+            {tutor.meeting_link
+              ? `Lekcje online prowadzą do Twojego pokoju (${meetingProvider(tutor.meeting_link) ?? "link"}). Uczeń widzi link tylko przy opłaconej lekcji.`
+              : "Każda lekcja online dostaje osobny pokój Jitsi. Jeśli wolisz swój Zoom, Google Meet albo Teams, wklej stały link do swojego pokoju."}
+          </CardDescription>
+        </CardHeader>
+        <ActionForm action={updateMeetingLink} className="flex flex-col gap-3 px-(--card-spacing)">
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="meetingLink">Mój link do lekcji (opcjonalnie)</Label>
+            <Input id="meetingLink" name="meetingLink" type="url" inputMode="url" defaultValue={tutor.meeting_link ?? ""} placeholder="https://zoom.us/j/…  albo  https://meet.google.com/…" maxLength={300} />
+            <p className="text-muted-foreground text-xs">Zostaw puste, żeby wrócić do pokoi Jitsi. Zmiana obejmuje też już opłacone lekcje.</p>
+          </div>
+          <Button type="submit" variant="outline" className="self-start">
+            Zapisz link
+          </Button>
+        </ActionForm>
+      </Card>
 
       {isActive && (
         <Card>

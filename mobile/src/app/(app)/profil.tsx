@@ -33,6 +33,7 @@ export default function TutorProfileScreen() {
       <PhotoCard photoUrl={data.photoUrl} onChange={reload} />
       <AboutCard profile={data} onChange={reload} />
       <LocationCard profile={data} onChange={reload} />
+      <OnlineCard profile={data} onChange={reload} />
     </Screen>
   );
 }
@@ -158,6 +159,29 @@ function LocationCard({ profile, onChange }: { profile: TutorProfileData; onChan
         ))}
       </View>
       <Button title="Zapisz lokalizację" onPress={() => send(() => apiPut('/api/v1/tutor/profile', { section: 'location', address, travelRadiusKm: radius }), onChange)} />
+    </Card>
+  );
+}
+
+function OnlineCard({ profile, onChange }: { profile: TutorProfileData; onChange: () => void }) {
+  const [link, setLink] = useState(profile.meetingLink ?? '');
+  return (
+    <Card>
+      <AppText variant="heading">Lekcje online</AppText>
+      <AppText variant="muted">
+        {profile.meetingLink
+          ? 'Lekcje online prowadzą do Twojego pokoju. Uczeń widzi link tylko przy opłaconej lekcji.'
+          : 'Każda lekcja online dostaje osobny pokój Jitsi. Wolisz swój Zoom, Google Meet albo Teams? Wklej stały link do swojego pokoju.'}
+      </AppText>
+      <Field
+        label="Mój link do lekcji (opcjonalnie)"
+        value={link}
+        onChangeText={setLink}
+        placeholder="https://zoom.us/j/… albo https://meet.google.com/…"
+        keyboardType="url"
+        hint="Puste = pokoje Jitsi. Zmiana obejmuje też już opłacone lekcje."
+      />
+      <Button title="Zapisz link" onPress={() => send(() => apiPut('/api/v1/tutor/profile', { section: 'online', meetingLink: link }), onChange)} />
     </Card>
   );
 }

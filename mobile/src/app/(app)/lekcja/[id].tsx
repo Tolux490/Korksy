@@ -9,6 +9,7 @@ import { Radius, Spacing, useColors } from '@/constants/theme';
 import { apiPost, errorMessage, useApi } from '@/lib/api';
 import { checkoutReturnUrl, payInApp } from '@/lib/checkout';
 import { longDate, pln, shortDateTime } from '@/lib/dates';
+import { meetingLabel } from '@/lib/meeting';
 
 /** Lekcja: gdzie, z kim, co przerobić, notatka i akcje zależne od roli (te same zasady co na stronie). */
 export default function LessonScreen() {
@@ -93,7 +94,7 @@ export default function LessonScreen() {
         {l.mapsUrl && <Button size="sm" variant="outline" title="Pokaż na mapie" onPress={() => Linking.openURL(l.mapsUrl!)} />}
         {l.meetingUrl && (
           <>
-            <Button variant="accent" title="Dołącz do lekcji" onPress={() => Linking.openURL(l.meetingUrl!)} />
+            <Button variant="accent" title={meetingLabel(l.meetingUrl)} onPress={() => Linking.openURL(l.meetingUrl!)} />
             <AppText variant="muted">Rozłączyło Cię? Stuknij jeszcze raz: link działa do 10 minut po końcu lekcji.</AppText>
           </>
         )}
