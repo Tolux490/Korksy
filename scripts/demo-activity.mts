@@ -4,6 +4,8 @@
  *
  *   npx tsx scripts/demo-activity.mts          (najpierw: npx tsx scripts/demo-accounts.mts)
  *   npx tsx scripts/demo-activity.mts --force  (dokłada drugi raz, gdy konto ma już lekcje)
+ *   npx tsx scripts/demo-activity.mts --reset  (usuwa poprzednie lekcje i rozmowy kont pokazowych i zakłada je od nowa
+ *                                               względem dzisiejszej daty, żeby nic nie było przeterminowane)
  *
  * Lekcje powstają tą samą drogą co prawdziwe: create_booking_hold → confirm_booking_payment (płatność „demo”,
  * bez Stripe), a przeszłe: przesunięcie w przeszłość → mark_lesson_outcome → record_payout (wypłata „demo”).
@@ -17,6 +19,7 @@ import { addDays, mondayOf, toWarsaw, warsawToUtc } from "../src/lib/warsaw-time
 
 config({ path: ".env.local", quiet: true });
 const force = process.argv.includes("--force");
+const reset = process.argv.includes("--reset");
 const DOMAIN = "korkuj.test";
 const started = new Date();
 
@@ -49,15 +52,48 @@ const demoTutor = idOf("korepetytor");
 const katarzyna = idOf("korepetytor3"); // angielski
 const krzysztof = idOf("korepetytor12"); // chemia
 const natalia = idOf("korepetytor9"); // biologia
+const rodzic1 = idOf("rodzic1");
 const rodzic2 = idOf("rodzic2");
 const rodzic3 = idOf("rodzic3");
-const rodzic4 = idOf("rodzic4");
+const uczen1 = idOf("uczen1"); // dorosły uczeń (rodzic4 bywa zawieszony przy testach moderacji)
 const rodzic5 = idOf("rodzic5");
 
 const existing = await must("lekcje", db.from("lessons").select("id").eq("tutor_id", demoTutor).limit(1));
-if (existing.length && !force) {
-  console.log("Konto pokazowe ma już lekcje — nic nie robię (--force, żeby dołożyć jeszcze raz).");
+if (existing.length && !force && !reset) {
+  console.log("Konto pokazowe ma już lekcje — nic nie robię (--reset, żeby założyć od nowa, --force, żeby dołożyć).");
   process.exit(0);
+}
+
+if (reset) {
+  // wszystko, w czym bierze udział konto pokazowe: jego lekcje jako korepetytora i jako płacącego rodzica
+  const bookings = await must(
+    "rezerwacje",
+    db.from("bookings").select("id").or(`tutor_id.eq.${demoTutor},payer_id.eq.${demoParent}`),
+  );
+  const bookingIds = bookings.map((b) => b.id);
+  const lessonIds = bookingIds.length
+    ? (await must("lekcje", db.from("lessons").select("id").in("booking_id", bookingIds))).map((l) => l.id)
+    : [];
+  if (lessonIds.length) {
+    // lessons ↔ payments i lessons ↔ transfers wskazują na siebie nawzajem: najpierw zrywamy odwołania z lekcji
+    await must("odwołania", db.from("lessons").update({ payment_id: null, transfer_id: null }).in("id", lessonIds));
+    await must("opinie", db.from("reviews").delete().in("lesson_id", lessonIds));
+    await must("spory", db.from("disputes").delete().in("lesson_id", lessonIds));
+    await must("wypłaty", db.from("transfers").delete().in("lesson_id", lessonIds));
+  }
+  if (bookingIds.length) {
+    const payments = (await must("płatności", db.from("payments").select("id").in("booking_id", bookingIds))).map((p) => p.id);
+    if (payments.length) {
+      await must("zwroty", db.from("refunds").delete().in("payment_id", payments));
+      await must("płatności usuń", db.from("payments").delete().in("id", payments));
+    }
+    await must("lekcje usuń", db.from("lessons").delete().in("booking_id", bookingIds));
+    await must("stałe terminy", db.from("standing_slots").delete().or(`tutor_id.eq.${demoTutor},payer_id.eq.${demoParent}`));
+    await must("rezerwacje usuń", db.from("bookings").delete().in("id", bookingIds));
+  }
+  await must("rozmowy", db.from("conversations").delete().or(`tutor_id.eq.${demoTutor},parent_id.eq.${demoParent}`));
+  await must("powiadomienia kont pokazowych", db.from("notifications").delete().in("user_id", [demoParent, demoTutor]));
+  console.log(`Usunięto poprzednie dane pokazowe: ${lessonIds.length} lekcji.`);
 }
 
 // grafik korepetytora pokazowego: pon–czw 15–20, sobota 9–13 (lekcje demo mieszczą się w godzinach pracy)
@@ -79,6 +115,7 @@ async function child(parentId: string, firstName: string, level: Database["publi
 }
 const zosia = await child(demoParent, "Zosia", "liceum", "Matura z matematyki");
 const kuba = await child(demoParent, "Kuba", "kl_4_8", "Egzamin ósmoklasisty z angielskiego");
+const kasia = await child(rodzic1, "Kasia", "egzamin_8");
 const filip = await child(rodzic3, "Filip", "matura_rozsz");
 const antek = await child(rodzic5, "Antek", "matura_podst");
 
@@ -106,6 +143,8 @@ async function lessons(opts: {
   hour: number;
   weeks: number[];
   notes?: { topic: string; went_well: string; homework: string; progress: number }[];
+  /** opinia rodzica po danej (przeszłej) lekcji; null = bez opinii */
+  reviews?: ({ rating: number; text: string } | null)[];
 }) {
   const o = await offering(opts.tutor, opts.subject);
   const price = o.price_60 ?? Math.round(((o.price_45 ?? o.price_90 ?? 6000) * 60) / 45);
@@ -162,6 +201,15 @@ async function lessons(opts: {
       await must("wypłata", db.rpc("record_payout", { p_lesson_id: hold.lesson_id, p_stripe_transfer_id: `tr_${tag}`, p_amount: price - fee }));
       const note = opts.notes?.[i];
       if (note) await must("notatka", db.from("lesson_notes").insert({ lesson_id: hold.lesson_id, ...note, to_improve: null }));
+      const review = opts.reviews?.[i];
+      if (review) {
+        const id = await must(
+          "opinia",
+          db.rpc("submit_review", { p_lesson_id: hold.lesson_id, p_author_id: opts.payer, p_rating: review.rating, p_text: review.text }),
+        );
+        // opinia wystawiona wieczorem po lekcji
+        await must("data opinii", db.from("reviews").update({ created_at: new Date(end.getTime() + 4 * 3_600_000).toISOString() }).eq("id", id));
+      }
     }
     ids.push({ id: hold.lesson_id, past });
   }
@@ -175,7 +223,10 @@ const MATH_NOTES = [
   { topic: "Próbna matura: omówienie błędów", went_well: "68% z próbnej, wyraźny postęp od września.", homework: "Poprawić zadania 22–26, przynieść pytania.", progress: 4 },
 ];
 
-await lessons({ payer: demoParent, student: zosia, tutor: demoTutor, subject: "matematyka", mode: "online", weekday: 2, hour: 16, weeks: [-3, -2, -1, 0, 1, 2], notes: MATH_NOTES });
+await lessons({
+  payer: demoParent, student: zosia, tutor: demoTutor, subject: "matematyka", mode: "online", weekday: 2, hour: 16, weeks: [-3, -2, -1, 0, 1, 2], notes: MATH_NOTES,
+  reviews: [null, null, { rating: 5, text: "Zosia pierwszy raz od dawna lubi matematykę. Konkretne notatki po każdej lekcji, widać plan do matury." }],
+});
 await lessons({
   payer: demoParent, student: zosia, tutor: demoTutor, subject: "fizyka", mode: "at_tutor", weekday: 4, hour: 17, weeks: [0, 1],
   notes: [{ topic: "Kinematyka: ruch jednostajnie przyspieszony", went_well: "Dobrze czyta wykresy v(t).", homework: "5 zadań z ruchu po okręgu (karta w czacie).", progress: 3 }],
@@ -186,9 +237,21 @@ await lessons({
     { topic: "Present Perfect vs Past Simple", went_well: "Bardzo dobra wymowa, chętnie mówi.", homework: "Ćwiczenia 3–6 ze strony 42 w podręczniku.", progress: 4 },
     { topic: "Egzamin ósmoklasisty: czytanie ze zrozumieniem", went_well: "8/10 w teście.", homework: "Arkusz próbny 2025, część 2.", progress: 4 },
   ],
+  reviews: [{ rating: 5, text: "Świetny kontakt z Kubą, lekcje online bez problemów. Polecam!" }],
 });
-await lessons({ payer: rodzic3, student: filip, tutor: demoTutor, subject: "matematyka", mode: "online", weekday: 1, hour: 17, weeks: [-2, -1, 0, 1, 2] });
-await lessons({ payer: rodzic5, student: antek, tutor: demoTutor, subject: "fizyka", mode: "at_student", weekday: 3, hour: 16, weeks: [0, 1] });
+await lessons({
+  payer: rodzic3, student: filip, tutor: demoTutor, subject: "matematyka", mode: "online", weekday: 1, hour: 17, weeks: [-2, -1, 0, 1, 2],
+  reviews: [null, { rating: 5, text: "Filip w końcu rozumie całki. Pani Ewa tłumaczy spokojnie i krok po kroku." }],
+});
+await lessons({
+  payer: rodzic5, student: antek, tutor: demoTutor, subject: "fizyka", mode: "at_student", weekday: 3, hour: 16, weeks: [-2, -1, 0, 1],
+  reviews: [null, { rating: 4, text: "Punktualnie, dojazd do domu to duża wygoda. Antek mówi, że fizyka jest mniej straszna." }],
+});
+// zakończona współpraca: egzamin próbny zdany, rodzic wystawił opinię
+await lessons({
+  payer: rodzic1, student: kasia, tutor: demoTutor, subject: "matematyka", mode: "online", weekday: 4, hour: 15, weeks: [-6, -5, -4],
+  reviews: [null, null, { rating: 5, text: "Kasia napisała próbny egzamin na 86%. Dziękujemy za cierpliwość i dobre materiały." }],
+});
 
 // propozycja stałego terminu (rodzic zobaczy ją na ekranie głównym): fizyka w czwartki od za 3 tygodnie
 const physics = await offering(demoTutor, "fizyka");
@@ -227,12 +290,12 @@ async function conversation(tutor: string, parent: string, lines: Line[], opts: 
 
 // rodzic pokazowy ↔ korepetytor pokazowy (są lekcje)
 await conversation(demoTutor, demoParent, [
-  ["parent", "Dzień dobry, szukam korepetycji z matematyki dla córki, liceum, matura w maju. Czy ma Pan wolne wtorki po szkole?", 30],
+  ["parent", "Dzień dobry, szukam korepetycji z matematyki dla córki, liceum, matura w maju. Czy ma Pani wolne wtorki po szkole?", 30],
   ["tutor", "Dzień dobry! Tak, wtorki o 16:00 są wolne. Proponuję zacząć od krótkiej diagnozy, żeby zobaczyć, co trzeba powtórzyć.", 30],
   ["parent", "Super, rezerwuję pierwszy wtorek.", 30],
   ["tutor", "Po lekcji: Zosia dobrze radzi sobie z funkcjami, popracujemy nad ciągami i stereometrią. Zadanie domowe w notatce.", 21],
   ["parent", "Dziękuję! Czy da się dołożyć fizykę w czwartki? Też jest na maturze.", 6],
-  ["tutor", "Oczywiście, czwartek 17:00 u mnie. Wysłałem też propozycję stałego terminu, żeby nikt nam nie zajął godziny.", 5],
+  ["tutor", "Oczywiście, czwartek 17:00 u mnie. Wysłałam też propozycję stałego terminu, żeby nikt nam nie zajął godziny.", 5],
   ["tutor", "Przypominam: we wtorek przerabiamy próbną maturę, proszę żeby Zosia wzięła kalkulator.", 1],
 ], { unreadFor: "parent" });
 
@@ -255,24 +318,31 @@ await conversation(natalia, demoParent, [["parent", "Dzień dobry, czy ma Pani j
 
 // korepetytor pokazowy ↔ inni rodzice (z lekcjami i bez)
 await conversation(demoTutor, rodzic3, [
-  ["parent", "Dzień dobry, Filip pisze rozszerzoną maturę z matmy. Ma Pan poniedziałki?", 20],
+  ["parent", "Dzień dobry, Filip pisze rozszerzoną maturę z matmy. Ma Pani poniedziałki?", 20],
   ["tutor", "Dzień dobry, poniedziałek 17:00 jest wolny. Zapraszam!", 20],
   ["parent", "Filip mówi, że pierwszy raz rozumie całki :) Dziękujemy.", 4],
 ]);
 await conversation(demoTutor, rodzic5, [
-  ["parent", "Czy dojeżdża Pan na Ursynów? Antek woli lekcje w domu.", 8],
-  ["tutor", "Tak, Ursynów jest w moim zasięgu. Środa 16:00?", 8],
-  ["parent", "Idealnie, rezerwacja zrobiona.", 7],
+  ["parent", "Czy dojeżdża Pani na Ursynów? Antek woli lekcje w domu.", 16],
+  ["tutor", "Tak, Ursynów jest w moim zasięgu. Środa 16:00?", 16],
+  ["parent", "Idealnie, rezerwacja zrobiona.", 15],
+  ["tutor", "Antek dziś świetnie poradził sobie z zasadami dynamiki. W środę bierzemy się za pracę i energię.", 5],
+]);
+await conversation(demoTutor, rodzic1, [
+  ["parent", "Dzień dobry, Kasia pisze w tym roku egzamin ósmoklasisty, najsłabiej idzie jej geometria. Ma Pani czwartki?", 45],
+  ["tutor", "Dzień dobry, czwartek 15:00 online jest wolny. Zaczniemy od kątów i pól figur.", 45],
+  ["parent", "Kasia napisała próbny egzamin na 86%! Na razie robimy przerwę, odezwiemy się przed majem.", 25],
+  ["tutor", "Gratulacje dla Kasi! Zapraszam w każdej chwili, przed egzaminem zrobimy powtórkę.", 25],
 ]);
 await conversation(demoTutor, rodzic2, [
   ["parent", "Dzień dobry, syn jest w 2 klasie liceum i ma problemy z fizyką. Ile kosztuje lekcja u ucznia?", 1],
   ["tutor", "Dzień dobry, 65 zł za 60 minut, dojeżdżam w promieniu 10 km. Pierwsza lekcja może być próbna.", 0.9],
-  ["parent", "A czy w soboty też Pan uczy?", 0.1],
+  ["parent", "A czy w soboty też Pani uczy?", 0.1],
 ], { unreadFor: "tutor" });
-await conversation(demoTutor, rodzic4, [["parent", "Dzień dobry, czy uczy Pan też młodsze dzieci (2 klasa podstawówki)? Chodzi o tabliczkę mnożenia.", 0.3]], { unreadFor: "tutor" });
+await conversation(demoTutor, uczen1, [["parent", "Dzień dobry, mam 27 lat i chcę poprawić maturę z matematyki w maju. Czy uczy Pani też dorosłych, najlepiej wieczorem online?", 0.3]], { unreadFor: "tutor" });
 
 // --- sprzątanie powiadomień z zakładania (stare lekcje i wiadomości nie powinny dzwonić) --------------
-const involved = [demoParent, demoTutor, katarzyna, krzysztof, natalia, rodzic2, rodzic3, rodzic4, rodzic5];
+const involved = [demoParent, demoTutor, katarzyna, krzysztof, natalia, rodzic1, rodzic2, rodzic3, rodzic5, uczen1];
 await must("powiadomienia", db.from("notifications").delete().in("user_id", involved).gte("created_at", started.toISOString()));
 
 console.log("Gotowe: lekcje (przeszłe i nadchodzące), notatki, propozycja stałego terminu i rozmowy dla kont pokazowych.");
