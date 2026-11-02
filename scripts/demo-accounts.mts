@@ -22,7 +22,7 @@ const DOMAIN = "korkuj.test";
 /** Hasło z .env.local albo nowe losowe (dopisane do pliku). */
 function secret(name: string): string {
   const current = process.env[name];
-  if (current && current.length >= 12 && !rotate) return current;
+  if (current && current.length >= 8 && !rotate) return current;
   const value = randomBytes(15).toString("base64url");
   let env = readFileSync(ENV, "utf8");
   env = new RegExp(`^${name}=.*$`, "m").test(env) ? env.replace(new RegExp(`^${name}=.*$`, "m"), `${name}=${value}`) : `${env.trimEnd()}\n${name}=${value}\n`;
