@@ -2,10 +2,10 @@
  * Konta demo z osobnymi hasłami (żadne hasło nie jest wypisywane):
  *  - SEED_USER_PASSWORD  → konta testowe @korkuj.test (rodzice, uczniowie, korepetytorzy),
  *  - ADMIN_PASSWORD      → admin@korkuj.test,
- *  - INVESTOR_PASSWORD   → inwestor-rodzic@ i inwestor-korepetytor@korkuj.test (zakładane, jeśli ich nie ma).
+ *  - DEMO_PASSWORD       → konta pokazowe rodzic@ i korepetytor@korkuj.test (zakładane, jeśli ich nie ma).
  * Brakujące hasła generuje i dopisuje do .env.local. Nie usuwa danych.
  *
- *   npx tsx scripts/demo-accounts.mts            (ustawia hasła, zakłada konta inwestora)
+ *   npx tsx scripts/demo-accounts.mts            (ustawia hasła, zakłada konta pokazowe)
  *   npx tsx scripts/demo-accounts.mts --rotate   (losuje NOWE hasła dla wszystkich trzech grup)
  */
 import { randomBytes } from "node:crypto";
@@ -33,7 +33,7 @@ function secret(name: string): string {
 
 const testers = secret("SEED_USER_PASSWORD");
 const adminPassword = secret("ADMIN_PASSWORD");
-const investor = secret("INVESTOR_PASSWORD");
+const demo = secret("DEMO_PASSWORD");
 
 const db = createClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
   auth: { persistSession: false },
@@ -56,19 +56,19 @@ async function setPassword(id: string, password: string) {
 let testersUpdated = 0;
 for (const u of users.filter((x) => x.email.endsWith(`@${DOMAIN}`))) {
   const isAdmin = u.email === `admin@${DOMAIN}`;
-  const isInvestor = u.email.startsWith("inwestor-");
-  await setPassword(u.id, isAdmin ? adminPassword : isInvestor ? investor : testers);
-  if (!isAdmin && !isInvestor) testersUpdated++;
+  const isDemo = u.email === `rodzic@${DOMAIN}` || u.email === `korepetytor@${DOMAIN}`;
+  await setPassword(u.id, isAdmin ? adminPassword : isDemo ? demo : testers);
+  if (!isAdmin && !isDemo) testersUpdated++;
 }
-console.log(`Hasła: ${testersUpdated} kont testowych, admin, konta inwestora — ustawione.`);
+console.log(`Hasła: ${testersUpdated} kont testowych, admin, konta pokazowe — ustawione.`);
 
-// --- konta inwestora --------------------------------------------------------------------
+// --- konta pokazowe ----------------------------------------------------------------------
 async function createUser(email: string, fullName: string, role: "parent" | "tutor") {
   const existing = byEmail.get(email);
   if (existing) return { id: existing, created: false };
   const { data, error } = await db.auth.admin.createUser({
     email,
-    password: investor,
+    password: demo,
     email_confirm: true,
     user_metadata: { full_name: fullName, role },
   });
@@ -76,12 +76,12 @@ async function createUser(email: string, fullName: string, role: "parent" | "tut
   return { id: data.user.id, created: true };
 }
 
-const parent = await createUser(`inwestor-rodzic@${DOMAIN}`, "Inwestor Rodzic", "parent");
+const parent = await createUser(`rodzic@${DOMAIN}`, "Agnieszka Wójcik", "parent");
 if (parent.created) {
   await db.from("students").insert({ parent_id: parent.id, first_name: "Zosia", level: "liceum", goals: "Matura z matematyki" });
 }
 
-const tutor = await createUser(`inwestor-korepetytor@${DOMAIN}`, "Inwestor Korepetytor", "tutor");
+const tutor = await createUser(`korepetytor@${DOMAIN}`, "Ewa Majewska", "tutor");
 if (tutor.created) {
   // profil skopiowany z korepetytor1 (bio, przedmioty, ceny, grafik), żeby od razu było co oglądać
   const sourceId = byEmail.get(`korepetytor1@${DOMAIN}`);
@@ -90,7 +90,7 @@ if (tutor.created) {
   await db
     .from("tutors")
     .update({
-      bio: src!.bio, education: src!.education, experience: src!.experience, city: src!.city, district: src!.district,
+      bio: src!.bio?.replace(/jestem [^.]+\./, "jestem Ewa.") ?? null, education: src!.education, experience: src!.experience, city: src!.city, district: src!.district,
       lat: src!.lat, lng: src!.lng, travel_radius_km: src!.travel_radius_km, address: src!.address,
       cancellation_window_h: src!.cancellation_window_h, trial_price_pct: src!.trial_price_pct,
       status: "active", terms_accepted_at: new Date().toISOString(),
@@ -105,6 +105,6 @@ if (tutor.created) {
   await db.from("availability_rules").insert((rules ?? []).map((r) => ({ ...r, tutor_id: tutor.id })));
 }
 console.log(
-  `Konta inwestora: inwestor-rodzic@${DOMAIN} (${parent.created ? "założone" : "już było"}), inwestor-korepetytor@${DOMAIN} (${tutor.created ? "założone" : "już było"}).`,
+  `Konta pokazowe: rodzic@${DOMAIN} (${parent.created ? "założone" : "już było"}), korepetytor@${DOMAIN} (${tutor.created ? "założone" : "już było"}).`,
 );
-console.log(`Hasła są w ${ENV}: SEED_USER_PASSWORD (testerzy), ADMIN_PASSWORD (admin), INVESTOR_PASSWORD (inwestor).`);
+console.log(`Hasła są w ${ENV}: SEED_USER_PASSWORD (testerzy), ADMIN_PASSWORD (admin), DEMO_PASSWORD (konta pokazowe).`);

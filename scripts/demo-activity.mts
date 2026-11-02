@@ -1,5 +1,5 @@
 /**
- * Historia dla kont inwestora (pokaz aplikacji): przeszłe i nadchodzące lekcje, notatki po lekcjach,
+ * Historia dla kont pokazowych rodzic@ i korepetytor@: przeszłe i nadchodzące lekcje, notatki po lekcjach,
  * propozycja stałego terminu i rozmowy (z korepetytorami, u których były lekcje, i z takimi, u których jeszcze nie).
  *
  *   npx tsx scripts/demo-activity.mts          (najpierw: npx tsx scripts/demo-accounts.mts)
@@ -44,8 +44,8 @@ const idOf = (local: string) => {
   return id;
 };
 
-const investorParent = idOf("inwestor-rodzic");
-const investorTutor = idOf("inwestor-korepetytor");
+const demoParent = idOf("rodzic");
+const demoTutor = idOf("korepetytor");
 const katarzyna = idOf("korepetytor3"); // angielski
 const krzysztof = idOf("korepetytor12"); // chemia
 const natalia = idOf("korepetytor9"); // biologia
@@ -54,19 +54,19 @@ const rodzic3 = idOf("rodzic3");
 const rodzic4 = idOf("rodzic4");
 const rodzic5 = idOf("rodzic5");
 
-const existing = await must("lekcje", db.from("lessons").select("id").eq("tutor_id", investorTutor).limit(1));
+const existing = await must("lekcje", db.from("lessons").select("id").eq("tutor_id", demoTutor).limit(1));
 if (existing.length && !force) {
-  console.log("Konto inwestora ma już lekcje — nic nie robię (--force, żeby dołożyć jeszcze raz).");
+  console.log("Konto pokazowe ma już lekcje — nic nie robię (--force, żeby dołożyć jeszcze raz).");
   process.exit(0);
 }
 
-// grafik korepetytora inwestora: pon–czw 15–20, sobota 9–13 (lekcje demo mieszczą się w godzinach pracy)
-await must("grafik usuń", db.from("availability_rules").delete().eq("tutor_id", investorTutor));
+// grafik korepetytora pokazowego: pon–czw 15–20, sobota 9–13 (lekcje demo mieszczą się w godzinach pracy)
+await must("grafik usuń", db.from("availability_rules").delete().eq("tutor_id", demoTutor));
 await must(
   "grafik",
   db.from("availability_rules").insert([
-    ...[1, 2, 3, 4].map((weekday) => ({ tutor_id: investorTutor, weekday, start_time: "15:00", end_time: "20:00" })),
-    { tutor_id: investorTutor, weekday: 6, start_time: "09:00", end_time: "13:00" },
+    ...[1, 2, 3, 4].map((weekday) => ({ tutor_id: demoTutor, weekday, start_time: "15:00", end_time: "20:00" })),
+    { tutor_id: demoTutor, weekday: 6, start_time: "09:00", end_time: "13:00" },
   ]),
 );
 
@@ -77,8 +77,8 @@ async function child(parentId: string, firstName: string, level: Database["publi
   const row = await must("nowy uczeń", db.from("students").insert({ parent_id: parentId, first_name: firstName, level, goals }).select("id").single());
   return row.id;
 }
-const zosia = await child(investorParent, "Zosia", "liceum", "Matura z matematyki");
-const kuba = await child(investorParent, "Kuba", "kl_4_8", "Egzamin ósmoklasisty z angielskiego");
+const zosia = await child(demoParent, "Zosia", "liceum", "Matura z matematyki");
+const kuba = await child(demoParent, "Kuba", "kl_4_8", "Egzamin ósmoklasisty z angielskiego");
 const filip = await child(rodzic3, "Filip", "matura_rozsz");
 const antek = await child(rodzic5, "Antek", "matura_podst");
 
@@ -175,25 +175,25 @@ const MATH_NOTES = [
   { topic: "Próbna matura: omówienie błędów", went_well: "68% z próbnej, wyraźny postęp od września.", homework: "Poprawić zadania 22–26, przynieść pytania.", progress: 4 },
 ];
 
-await lessons({ payer: investorParent, student: zosia, tutor: investorTutor, subject: "matematyka", mode: "online", weekday: 2, hour: 16, weeks: [-3, -2, -1, 0, 1, 2], notes: MATH_NOTES });
+await lessons({ payer: demoParent, student: zosia, tutor: demoTutor, subject: "matematyka", mode: "online", weekday: 2, hour: 16, weeks: [-3, -2, -1, 0, 1, 2], notes: MATH_NOTES });
 await lessons({
-  payer: investorParent, student: zosia, tutor: investorTutor, subject: "fizyka", mode: "at_tutor", weekday: 4, hour: 17, weeks: [0, 1],
+  payer: demoParent, student: zosia, tutor: demoTutor, subject: "fizyka", mode: "at_tutor", weekday: 4, hour: 17, weeks: [0, 1],
   notes: [{ topic: "Kinematyka: ruch jednostajnie przyspieszony", went_well: "Dobrze czyta wykresy v(t).", homework: "5 zadań z ruchu po okręgu (karta w czacie).", progress: 3 }],
 });
 await lessons({
-  payer: investorParent, student: kuba, tutor: katarzyna, subject: "angielski", mode: "online", weekday: 3, hour: 17, weeks: [-1, 0, 1],
+  payer: demoParent, student: kuba, tutor: katarzyna, subject: "angielski", mode: "online", weekday: 3, hour: 17, weeks: [-1, 0, 1],
   notes: [
     { topic: "Present Perfect vs Past Simple", went_well: "Bardzo dobra wymowa, chętnie mówi.", homework: "Ćwiczenia 3–6 ze strony 42 w podręczniku.", progress: 4 },
     { topic: "Egzamin ósmoklasisty: czytanie ze zrozumieniem", went_well: "8/10 w teście.", homework: "Arkusz próbny 2025, część 2.", progress: 4 },
   ],
 });
-await lessons({ payer: rodzic3, student: filip, tutor: investorTutor, subject: "matematyka", mode: "online", weekday: 1, hour: 17, weeks: [-2, -1, 0, 1, 2] });
-await lessons({ payer: rodzic5, student: antek, tutor: investorTutor, subject: "fizyka", mode: "at_student", weekday: 3, hour: 16, weeks: [0, 1] });
+await lessons({ payer: rodzic3, student: filip, tutor: demoTutor, subject: "matematyka", mode: "online", weekday: 1, hour: 17, weeks: [-2, -1, 0, 1, 2] });
+await lessons({ payer: rodzic5, student: antek, tutor: demoTutor, subject: "fizyka", mode: "at_student", weekday: 3, hour: 16, weeks: [0, 1] });
 
 // propozycja stałego terminu (rodzic zobaczy ją na ekranie głównym): fizyka w czwartki od za 3 tygodnie
-const physics = await offering(investorTutor, "fizyka");
+const physics = await offering(demoTutor, "fizyka");
 const { error: standingError } = await db.rpc("propose_standing_slot", {
-  p_tutor_id: investorTutor,
+  p_tutor_id: demoTutor,
   p_student_id: zosia,
   p_offering_id: physics.id,
   p_weekday: 4,
@@ -225,8 +225,8 @@ async function conversation(tutor: string, parent: string, lines: Line[], opts: 
   );
 }
 
-// rodzic inwestora ↔ korepetytor inwestora (są lekcje)
-await conversation(investorTutor, investorParent, [
+// rodzic pokazowy ↔ korepetytor pokazowy (są lekcje)
+await conversation(demoTutor, demoParent, [
   ["parent", "Dzień dobry, szukam korepetycji z matematyki dla córki, liceum, matura w maju. Czy ma Pan wolne wtorki po szkole?", 30],
   ["tutor", "Dzień dobry! Tak, wtorki o 16:00 są wolne. Proponuję zacząć od krótkiej diagnozy, żeby zobaczyć, co trzeba powtórzyć.", 30],
   ["parent", "Super, rezerwuję pierwszy wtorek.", 30],
@@ -236,43 +236,43 @@ await conversation(investorTutor, investorParent, [
   ["tutor", "Przypominam: we wtorek przerabiamy próbną maturę, proszę żeby Zosia wzięła kalkulator.", 1],
 ], { unreadFor: "parent" });
 
-// rodzic inwestora ↔ angielski (są lekcje)
-await conversation(katarzyna, investorParent, [
+// rodzic pokazowy ↔ angielski (są lekcje)
+await conversation(katarzyna, demoParent, [
   ["parent", "Dzień dobry, Kuba jest w 8 klasie i potrzebuje angielskiego przed egzaminem. Czy prowadzi Pani zajęcia online?", 14],
   ["tutor", "Dzień dobry, tak, wszystkie moje lekcje mogą być online. Środa 17:00 pasuje?", 14],
   ["parent", "Pasuje, rezerwuję.", 13],
   ["tutor", "Kuba świetnie mówi, w środę zrobimy test próbny. Proszę przypomnieć mu o słuchawkach.", 3],
 ]);
 
-// rodzic inwestora ↔ chemia (jeszcze bez lekcji)
-await conversation(krzysztof, investorParent, [
+// rodzic pokazowy ↔ chemia (jeszcze bez lekcji)
+await conversation(krzysztof, demoParent, [
   ["parent", "Dzień dobry, czy przygotowuje Pan do matury rozszerzonej z chemii? Córka zastanawia się nad medycyną.", 2],
   ["tutor", "Dzień dobry, tak, w tym roku mam 6 maturzystów. Na pierwszej lekcji zrobimy test diagnostyczny, a potem ustalimy plan na cały rok. Wolne mam poniedziałki i środy od 16:00.", 1],
 ], { unreadFor: "parent" });
 
-// rodzic inwestora ↔ biologia (jeszcze bez lekcji, czeka na odpowiedź)
-await conversation(natalia, investorParent, [["parent", "Dzień dobry, czy ma Pani jeszcze miejsca na biologię w soboty rano?", 0.2]]);
+// rodzic pokazowy ↔ biologia (jeszcze bez lekcji, czeka na odpowiedź)
+await conversation(natalia, demoParent, [["parent", "Dzień dobry, czy ma Pani jeszcze miejsca na biologię w soboty rano?", 0.2]]);
 
-// korepetytor inwestora ↔ inni rodzice (z lekcjami i bez)
-await conversation(investorTutor, rodzic3, [
+// korepetytor pokazowy ↔ inni rodzice (z lekcjami i bez)
+await conversation(demoTutor, rodzic3, [
   ["parent", "Dzień dobry, Filip pisze rozszerzoną maturę z matmy. Ma Pan poniedziałki?", 20],
   ["tutor", "Dzień dobry, poniedziałek 17:00 jest wolny. Zapraszam!", 20],
   ["parent", "Filip mówi, że pierwszy raz rozumie całki :) Dziękujemy.", 4],
 ]);
-await conversation(investorTutor, rodzic5, [
+await conversation(demoTutor, rodzic5, [
   ["parent", "Czy dojeżdża Pan na Ursynów? Antek woli lekcje w domu.", 8],
   ["tutor", "Tak, Ursynów jest w moim zasięgu. Środa 16:00?", 8],
   ["parent", "Idealnie, rezerwacja zrobiona.", 7],
 ]);
-await conversation(investorTutor, rodzic2, [
+await conversation(demoTutor, rodzic2, [
   ["parent", "Dzień dobry, syn jest w 2 klasie liceum i ma problemy z fizyką. Ile kosztuje lekcja u ucznia?", 1],
   ["tutor", "Dzień dobry, 65 zł za 60 minut, dojeżdżam w promieniu 10 km. Pierwsza lekcja może być próbna.", 0.9],
   ["parent", "A czy w soboty też Pan uczy?", 0.1],
 ], { unreadFor: "tutor" });
-await conversation(investorTutor, rodzic4, [["parent", "Dzień dobry, czy uczy Pan też młodsze dzieci (2 klasa podstawówki)? Chodzi o tabliczkę mnożenia.", 0.3]], { unreadFor: "tutor" });
+await conversation(demoTutor, rodzic4, [["parent", "Dzień dobry, czy uczy Pan też młodsze dzieci (2 klasa podstawówki)? Chodzi o tabliczkę mnożenia.", 0.3]], { unreadFor: "tutor" });
 
 // --- sprzątanie powiadomień z zakładania (stare lekcje i wiadomości nie powinny dzwonić) --------------
-const involved = [investorParent, investorTutor, katarzyna, krzysztof, natalia, rodzic2, rodzic3, rodzic4, rodzic5];
+const involved = [demoParent, demoTutor, katarzyna, krzysztof, natalia, rodzic2, rodzic3, rodzic4, rodzic5];
 await must("powiadomienia", db.from("notifications").delete().in("user_id", involved).gte("created_at", started.toISOString()));
 
-console.log("Gotowe: lekcje (przeszłe i nadchodzące), notatki, propozycja stałego terminu i rozmowy dla kont inwestora.");
+console.log("Gotowe: lekcje (przeszłe i nadchodzące), notatki, propozycja stałego terminu i rozmowy dla kont pokazowych.");

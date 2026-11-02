@@ -258,7 +258,7 @@ async function main() {
       `  uczen1@${SEED_DOMAIN}, dziecko1@${SEED_DOMAIN}`,
       `  nowy-korepetytor@${SEED_DOMAIN} (szkic — do przejścia kreatora)`,
       "Hasła: SEED_USER_PASSWORD (konta testowe), ADMIN_PASSWORD (admin) z .env.local",
-      "Konta inwestora: npx tsx scripts/demo-accounts.mts",
+      "Konta pokazowe (rodzic@, korepetytor@): npx tsx scripts/demo-accounts.mts",
     ].join("\n"),
   );
 }
