@@ -21,7 +21,7 @@ export function TutorResults({
 }) {
   if (results.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed p-8 text-center">
+      <div className="bg-card rounded-3xl border border-dashed p-10 text-center">
         <p className="font-medium">Brak korepetytorów dla tych filtrów</p>
         <p className="text-muted-foreground mt-1 text-sm">{emptyHint ?? "Zmień filtry, na przykład cenę albo dni."}</p>
       </div>
@@ -29,7 +29,7 @@ export function TutorResults({
   }
   return (
     <div className="flex flex-col gap-4">
-      <ul className="flex flex-col gap-3">
+      <ul className="flex flex-col gap-4">
         {results.map((tutor) => (
           <li key={tutor.id}>
             <TutorCard tutor={tutor} />

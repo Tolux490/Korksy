@@ -1,28 +1,27 @@
 {
   "expo": {
-    "name": "Korki",
+    "name": "Korksy",
     "slug": "korki",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "korki",
+    "scheme": "korksy",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon",
-      "bundleIdentifier": "pl.korki.app",
+      "bundleIdentifier": "pl.korksy.app",
       "associatedDomains": [
         "applinks:korki-six.vercel.app"
       ]
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#18181B",
+        "backgroundColor": "#FBFAF6",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "pl.korki.app",
+      "package": "pl.korksy.app",
       "intentFilters": [
         {
           "action": "VIEW",
@@ -75,31 +74,35 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#18181B",
+          "backgroundColor": "#FBFAF6",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 96,
+          "dark": {
+            "backgroundColor": "#0B1F17",
+            "image": "./assets/images/splash-icon.png"
+          }
         }
       ],
       "expo-sqlite",
       [
         "expo-notifications",
         {
-          "color": "#18181B"
+          "color": "#006D48"
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "Korki potrzebuje dostępu do zdjęć, żeby wysłać zdjęcie notatek lub zadania w wiadomości.",
-          "cameraPermission": "Korki potrzebuje aparatu, żeby zrobić zdjęcie notatek lub zadania i wysłać je w wiadomości.",
+          "photosPermission": "Korksy potrzebuje dostępu do zdjęć, żeby wysłać zdjęcie notatek lub zadania w wiadomości.",
+          "cameraPermission": "Korksy potrzebuje aparatu, żeby zrobić zdjęcie notatek lub zadania i wysłać je w wiadomości.",
           "microphonePermission": false
         }
       ],
       [
         "expo-media-library",
         {
-          "photosPermission": "Korki potrzebuje dostępu do zdjęć, żeby wysłać zdjęcie notatek lub zadania w wiadomości.",
-          "savePhotosPermission": "Korki zapisuje zdjęcia z wiadomości w aplikacji Zdjęcia, gdy o to poprosisz.",
+          "photosPermission": "Korksy potrzebuje dostępu do zdjęć, żeby wysłać zdjęcie notatek lub zadania w wiadomości.",
+          "savePhotosPermission": "Korksy zapisuje zdjęcia z wiadomości w aplikacji Zdjęcia, gdy o to poprosisz.",
           "granularPermissions": [
             "photo"
           ]
@@ -112,7 +115,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Korki używa Twojej lokalizacji tylko wtedy, gdy wybierzesz „Najbliżej mnie”, żeby pokazać korepetytorów w okolicy. Nie zapisujemy jej.",
+          "locationWhenInUsePermission": "Korksy używa Twojej lokalizacji tylko wtedy, gdy wybierzesz „Najbliżej mnie”, żeby pokazać korepetytorów w okolicy. Nie zapisujemy jej.",
           "isAndroidBackgroundLocationEnabled": false,
           "isIosBackgroundLocationEnabled": false
         }

@@ -16,6 +16,8 @@ const settingsSchema = z.object({
   series_charge_before_h: z.number().int().min(25),
   intro_offer: z.object({ days: z.number().int().min(0), until: z.string().nullable() }).default({ days: 0, until: null }),
   stripe_fee_estimate: feeRule.default({ rate_bps: 150, fixed_grosze: 100 }),
+  /** false = tryb testowy: tylko pojedyncze lekcje, płatność bezpośrednio u korepetytora, bez Stripe i prowizji. */
+  online_payments: z.boolean().default(true),
 });
 
 export type AppSettings = z.infer<typeof settingsSchema>;

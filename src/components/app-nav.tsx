@@ -27,7 +27,7 @@ export function AppNav({ role, variant }: { role: UserRole; variant: "top" | "bo
 
   return (
     <nav
-      className="bg-background fixed inset-x-0 bottom-0 z-10 border-t pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
+      className="bg-background/90 border-border/70 fixed inset-x-0 bottom-0 z-20 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden print:hidden"
       aria-label="Nawigacja"
     >
       <ul className="mx-auto flex max-w-md">
@@ -45,10 +45,13 @@ function NavLink({ item, active, variant }: { item: NavItem; active: boolean; va
   const Icon = item.icon;
   const className = cn(
     variant === "bottom"
-      ? "flex flex-col items-center gap-0.5 py-2 text-[11px]"
-      : "flex items-center gap-2 rounded-md px-3 py-1.5 text-sm",
-    active ? "text-foreground font-medium" : "text-muted-foreground",
-    variant === "top" && active && "bg-muted",
+      ? "flex flex-col items-center gap-1 pt-2.5 pb-2 text-[11px] font-medium transition-colors"
+      : "flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-medium transition-colors",
+    active
+      ? variant === "top"
+        ? "bg-secondary text-primary"
+        : "text-primary"
+      : "text-muted-foreground hover:text-ink",
     item.soon && "opacity-50",
   );
   const icon = <Icon className={variant === "bottom" ? "size-5" : "size-4"} aria-hidden />;

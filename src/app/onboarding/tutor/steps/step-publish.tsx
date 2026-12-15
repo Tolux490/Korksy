@@ -15,7 +15,7 @@ const TRIAL_OPTIONS = [
   { value: "100", label: "W normalnej cenie" },
 ];
 
-export function StepPublish({ own }: { own: OwnTutor }) {
+export function StepPublish({ own, onlinePayments }: { own: OwnTutor; onlinePayments: boolean }) {
   const [state, action, pending] = useActionState<StepState, FormData>(publishProfile, {});
   const { tutor, progress } = own;
   const trialDefault = tutor.trial_price_pct == null ? "none" : String(tutor.trial_price_pct);
@@ -60,24 +60,36 @@ export function StepPublish({ own }: { own: OwnTutor }) {
         </div>
       </fieldset>
 
-      <div className="bg-muted flex items-start gap-3 rounded-xl p-4 text-sm">
-        <Landmark className="mt-0.5 size-5 shrink-0" aria-hidden />
-        <div>
-          <p className="font-medium">
-            Konto do wypłat (Stripe): {tutor.payouts_enabled ? "podłączone ✓" : "niepodłączone"}
-          </p>
-          <p className="text-muted-foreground">
-            {tutor.payouts_enabled
-              ? "Wypłaty trafią na Twoje konto 48 h po każdej lekcji."
-              : "Bez tego profil nie pojawi się w wyszukiwarce. Możesz opublikować profil teraz, a konto podłączyć zaraz potem."}
-          </p>
-          {!tutor.payouts_enabled && (
-            <Link href="/tutor/wyplaty" className="mt-1 inline-block underline underline-offset-4">
-              Podłącz konto do wypłat
-            </Link>
-          )}
+      {onlinePayments ? (
+        <div className="bg-muted flex items-start gap-3 rounded-xl p-4 text-sm">
+          <Landmark className="mt-0.5 size-5 shrink-0" aria-hidden />
+          <div>
+            <p className="font-medium">
+              Konto do wypłat (Stripe): {tutor.payouts_enabled ? "podłączone ✓" : "niepodłączone"}
+            </p>
+            <p className="text-muted-foreground">
+              {tutor.payouts_enabled
+                ? "Wypłaty trafią na Twoje konto 48 h po każdej lekcji."
+                : "Bez tego profil nie pojawi się w wyszukiwarce. Możesz opublikować profil teraz, a konto podłączyć zaraz potem."}
+            </p>
+            {!tutor.payouts_enabled && (
+              <Link href="/tutor/wyplaty" className="mt-1 inline-block underline underline-offset-4">
+                Podłącz konto do wypłat
+              </Link>
+            )}
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="bg-muted flex items-start gap-3 rounded-xl p-4 text-sm">
+          <Landmark className="mt-0.5 size-5 shrink-0" aria-hidden />
+          <div>
+            <p className="font-medium">Płatności: bezpośrednio od ucznia</p>
+            <p className="text-muted-foreground">
+              W wersji testowej uczniowie płacą Ci bezpośrednio (gotówka, BLIK albo przelew), a my nie pobieramy prowizji. Konta do wypłat nie musisz teraz podłączać.
+            </p>
+          </div>
+        </div>
+      )}
 
       {progress.missing.length > 0 && (
         <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-4 text-sm">

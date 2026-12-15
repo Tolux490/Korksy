@@ -20,7 +20,7 @@ export default async function TutorVerificationPage() {
       <Link href="/tutor/profil" className="text-muted-foreground inline-flex items-center gap-1 text-sm hover:underline">
         <ChevronLeft className="size-4" aria-hidden /> Mój profil
       </Link>
-      <h1 className="text-2xl font-semibold">Znaczek „Zweryfikowany”</h1>
+      <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Znaczek „Zweryfikowany”</h1>
 
       {status === "approved" ? (
         <p className="inline-flex items-center gap-2 rounded-lg bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-400">

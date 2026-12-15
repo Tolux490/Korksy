@@ -86,10 +86,10 @@ export default async function AdminPaymentsPage({ searchParams }: PageProps<"/ad
 
   return (
     <div className="flex flex-col gap-8">
-      <h1 className="text-2xl font-semibold">Płatności</h1>
+      <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Płatności</h1>
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-medium">Wymagają uwagi ({attention?.length ?? 0})</h2>
+        <h2 className="text-lg">Wymagają uwagi ({attention?.length ?? 0})</h2>
         <p className="text-muted-foreground text-xs">
           Np. spóźniona płatność za wygasłą blokadę, nieudany automatyczny zwrot, spór bankowy (chargeback).
         </p>
@@ -135,7 +135,7 @@ export default async function AdminPaymentsPage({ searchParams }: PageProps<"/ad
 
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-end justify-between gap-2">
-          <h2 className="font-medium">Ostatnie płatności</h2>
+          <h2 className="text-lg">Ostatnie płatności</h2>
           <Form action="/admin/platnosci" className="flex gap-2">
             <NativeSelect name="status" defaultValue={status ?? ""} aria-label="Status" className="w-44">
               <option value="">Wszystkie</option>
@@ -173,7 +173,7 @@ export default async function AdminPaymentsPage({ searchParams }: PageProps<"/ad
 
       <div className="grid gap-6 md:grid-cols-2">
         <section className="flex flex-col gap-3">
-          <h2 className="font-medium">Zwroty</h2>
+          <h2 className="text-lg">Zwroty</h2>
           <ul className="divide-y rounded-xl border text-sm">
             {(refunds ?? []).map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
@@ -193,7 +193,7 @@ export default async function AdminPaymentsPage({ searchParams }: PageProps<"/ad
           </ul>
         </section>
         <section className="flex flex-col gap-3">
-          <h2 className="font-medium">Wypłaty dla korepetytorów</h2>
+          <h2 className="text-lg">Wypłaty dla korepetytorów</h2>
           <ul className="divide-y rounded-xl border text-sm">
             {(transfers ?? []).map((t) => (
               <li key={t.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
@@ -211,7 +211,7 @@ export default async function AdminPaymentsPage({ searchParams }: PageProps<"/ad
       </div>
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-medium">Konta Stripe Connect korepetytorów</h2>
+        <h2 className="text-lg">Konta Stripe Connect korepetytorów</h2>
         <ul className="divide-y rounded-xl border text-sm">
           {(tutors ?? []).map((t) => (
             <li key={t.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
@@ -230,7 +230,7 @@ export default async function AdminPaymentsPage({ searchParams }: PageProps<"/ad
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-medium">Webhooki Stripe bez śladu w bazie (3 dni)</h2>
+        <h2 className="text-lg">Webhooki Stripe bez śladu w bazie (3 dni)</h2>
         <p className="text-muted-foreground text-xs">
           Zdarzenia, których nie zapisał webhook. Lokalnie (bez <code>stripe listen</code>) to normalne, bo płatności potwierdza powrót z
           Checkout. „Przetwórz” uruchamia ten sam kod co webhook; jest bezpieczne do powtórzenia.

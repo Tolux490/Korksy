@@ -16,7 +16,7 @@ export function LegalPage({ title, intro, sections }: { title: string; intro: st
       <PublicHeader />
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8">
         <div className="flex flex-col gap-2">
-          <h1 className="text-2xl font-semibold">{title}</h1>
+          <h1 className="text-[1.75rem] leading-tight sm:text-3xl">{title}</h1>
           <p className="text-muted-foreground text-sm">Obowiązuje od {LEGAL.updatedAt}</p>
         </div>
         {LEGAL.DRAFT && (
@@ -28,7 +28,7 @@ export function LegalPage({ title, intro, sections }: { title: string; intro: st
         <ol className="flex flex-col gap-6">
           {sections.map((s, i) => (
             <li key={s.title} className="flex flex-col gap-2">
-              <h2 className="font-semibold">
+              <h2 className="text-lg">
                 {i + 1}. {s.title}
               </h2>
               {s.paragraphs?.map((p) => (

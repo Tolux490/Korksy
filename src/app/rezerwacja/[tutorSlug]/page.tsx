@@ -10,6 +10,7 @@ import { SERIES_WEEKS } from "@/lib/booking/series";
 import { planSeries } from "@/lib/booking/start";
 import { requestTime } from "@/lib/clock";
 import { PAYER_ROLES } from "@/lib/roles";
+import { getSettings } from "@/lib/settings";
 import { stripeConfigured } from "@/lib/stripe/server";
 import { createClient } from "@/lib/supabase/server";
 import { formatLessonTime } from "@/lib/time";
@@ -56,7 +57,7 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
     planSeries(profile.tutor.id, start, Math.max(...SERIES_WEEKS), duration),
   ]);
 
-  const balance = await walletBalance(user.id);
+  const [balance, settings] = await Promise.all([walletBalance(user.id), getSettings()]);
 
   const offerings = profile.offerings
     .filter((o) => offeredDurations(o).includes(duration))
@@ -71,19 +72,21 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
   const available = new Set(series.available);
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-6 px-4 py-6">
+    <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-6 px-4 py-6 sm:py-10">
       <header className="flex items-center justify-between">
         <Logo />
-        <Link href={`/korepetytor/${tutorSlug}`} className="text-muted-foreground text-sm hover:underline">
+        <Link href={`/korepetytor/${tutorSlug}`} className="text-muted-foreground hover:text-ink text-sm font-medium transition-colors">
           Wróć do profilu
         </Link>
       </header>
 
-      <section className="flex items-center gap-4 rounded-xl border p-4">
-        <TutorAvatar name={profile.tutor.display_name ?? ""} photoUrl={profile.tutor.photo_url} />
-        <div>
-          <p className="font-semibold">{profile.tutor.display_name}</p>
-          <p className="text-sm first-letter:uppercase">{formatLessonTime(start)}</p>
+      <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Rezerwacja lekcji</h1>
+
+      <section className="bg-card ring-foreground/[0.06] shadow-soft flex items-center gap-4 rounded-3xl p-4 ring-1 sm:p-5">
+        <TutorAvatar name={profile.tutor.display_name ?? ""} photoUrl={profile.tutor.photo_url} className="rounded-2xl" />
+        <div className="flex flex-col gap-0.5">
+          <p className="font-heading text-ink text-lg font-medium">{profile.tutor.display_name}</p>
+          <p className="text-sm font-medium first-letter:uppercase">{formatLessonTime(start)}</p>
           <p className="text-muted-foreground text-xs">{duration} min · czas polski</p>
         </div>
       </section>
@@ -116,6 +119,7 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
           trialUsedBy={(trials ?? []).map((t) => t.student_id)}
           cancellationWindowH={profile.tutor.cancellation_window_h ?? 24}
           paymentsEnabled={stripeConfigured()}
+          directPayment={!settings.online_payments}
           seriesWeeks={[...SERIES_WEEKS]}
           seriesPlan={[...series.available, ...series.skipped]
             .sort()

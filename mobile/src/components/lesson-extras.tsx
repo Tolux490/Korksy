@@ -64,7 +64,7 @@ const REASONS = [
   { value: 'other', label: 'Inny powód' },
 ] as const;
 
-/** Zgłoszenie problemu w ciągu 48 h: wstrzymuje wypłatę, decyzję podejmuje zespół Korki. */
+/** Zgłoszenie problemu w ciągu 48 h: wstrzymuje wypłatę, decyzję podejmuje nasz zespół. */
 export function DisputeCard({ lessonId, until, onDone }: { lessonId: string; until: string; onDone: () => void }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<(typeof REASONS)[number]['value'] | null>(null);

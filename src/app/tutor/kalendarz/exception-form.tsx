@@ -56,7 +56,7 @@ export function ExceptionsPanel({ today, exceptions }: { today: string; exceptio
     <div className="grid gap-6 md:grid-cols-2">
       <ExceptionForm key={editing?.ids.join(",") ?? "new"} today={today} item={editing} onDone={() => setEditing(null)} />
       <section className="flex flex-col gap-3 rounded-xl border p-4">
-        <h2 className="font-medium">Nadchodzące zmiany</h2>
+        <h2 className="text-lg">Nadchodzące zmiany</h2>
         {items.length === 0 ? (
           <p className="text-muted-foreground text-sm">Brak urlopów i zmian w grafiku.</p>
         ) : (
@@ -100,7 +100,7 @@ function ExceptionForm({ today, item, onDone }: { today: string; item: Item | nu
 
   return (
     <form action={action} className="flex flex-col gap-4 rounded-xl border p-4">
-      <h2 className="font-medium">{item ? "Zmień" : "Dodaj zmianę w grafiku"}</h2>
+      <h2 className="text-lg">{item ? "Zmień" : "Dodaj zmianę w grafiku"}</h2>
       <input type="hidden" name="kind" value={kind} />
       {item && <input type="hidden" name="ids" value={item.ids.join(",")} />}
       <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Rodzaj zmiany">

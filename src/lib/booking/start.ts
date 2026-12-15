@@ -32,7 +32,7 @@ export interface StartBookingInput {
   notes?: string;
   /** Zapłać saldem, jeśli wystarczy (pojedyncza lekcja i próbna). */
   useWallet?: boolean;
-  /** Aplikacja mobilna: po płatności Stripe wraca tu (korki://… albo exp://…), a nie na stronę www. */
+  /** Aplikacja mobilna: po płatności Stripe wraca tu (korksy://… albo exp://…), a nie na stronę www. */
   appReturnUrl?: string;
   /** Seria płatna co tydzień: true (domyślnie) = karta zapisana i pobierana 72 h przed; false = rodzic płaci sam do 24 h przed (BLIK itd.). */
   autoCharge?: boolean;
@@ -112,6 +112,34 @@ export async function startBooking(user: CurrentUser, input: StartBookingInput):
     });
     if (error) return { ok: false, error: dbError(error) };
     return { ok: true, redirectTo: `/panel/lekcje/${data}?nowa=1` };
+  }
+
+  // --- tryb bez płatności w aplikacji: rodzic płaci korepetytorowi bezpośrednio ------------
+  if (!settings.online_payments) {
+    if (input.kind !== "single" && input.kind !== "trial") {
+      return { ok: false, error: "Na razie można rezerwować tylko pojedyncze lekcje." };
+    }
+    const type = input.kind;
+    const price = lessonPrice(offering, input.duration, type, offering.tutor.trial_price_pct);
+    if (price == null) return { ok: false, error: "Wybrana lekcja nie jest dostępna w cenniku." };
+    const args = {
+      p_payer_id: user.id,
+      p_student_id: input.studentId,
+      p_offering_id: input.offeringId,
+      p_type: type,
+      p_starts_at: input.start,
+      p_duration_min: input.duration,
+      p_mode: input.mode,
+      p_notes: input.notes ?? "",
+      p_address: input.address ?? "",
+    };
+    // darmowa próbna jak dotąd (nie ma czego płacić), płatna: potwierdzona od razu z płatnością u korepetytora
+    const { data, error } =
+      price === 0
+        ? await db.rpc("create_booking_hold", { ...args, p_price: 0, p_platform_fee: 0, p_tutor_net: 0, p_hold_minutes: settings.hold_minutes, p_confirm_now: true })
+        : await db.rpc("create_direct_booking", { ...args, p_price: price });
+    if (error || !data?.[0]) return { ok: false, error: error ? dbError(error) : "Nie udało się zarezerwować." };
+    return { ok: true, redirectTo: `/rezerwacja/sukces?rezerwacja=${data[0].booking_id}`, bookingId: data[0].booking_id };
   }
 
   if (!stripeConfigured() && !input.useWallet && !(input.kind === "trial" && offering.tutor.trial_price_pct === 0)) {

@@ -51,7 +51,7 @@ export default async function TutorFinancePage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Finanse</h1>
+        <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Finanse</h1>
         <div className="flex flex-wrap gap-2">
           <a href={`/tutor/finanse/csv?rok=${year}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
             <Download aria-hidden /> CSV {year}
@@ -71,7 +71,7 @@ export default async function TutorFinancePage() {
 
       {limit > 0 && (
         <section className={cn("flex flex-col gap-2 rounded-xl border p-4", quarterPct >= warnPct && "border-amber-500/60 bg-amber-500/5")}>
-          <h2 className="font-medium">Limit działalności nierejestrowanej w tym kwartale</h2>
+          <h2 className="text-lg">Limit działalności nierejestrowanej w tym kwartale</h2>
           <div className="bg-muted h-2 overflow-hidden rounded-full">
             <div
               className={cn("h-full rounded-full", quarterPct >= 100 ? "bg-destructive" : quarterPct >= warnPct ? "bg-amber-500" : "bg-primary")}
@@ -92,7 +92,7 @@ export default async function TutorFinancePage() {
       )}
 
       <section className="flex flex-col gap-2">
-        <h2 className="font-medium">Historia</h2>
+        <h2 className="text-lg">Historia</h2>
         <ul className="divide-y rounded-xl border text-sm">
           {rows.slice(0, 100).map((r) => (
             <li key={r.id}>

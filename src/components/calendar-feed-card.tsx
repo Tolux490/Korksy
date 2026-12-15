@@ -26,7 +26,7 @@ export function CalendarFeedCard({
 
   return (
     <section className="flex flex-col gap-3 rounded-xl border p-4">
-      <h2 className="font-medium">{title}</h2>
+      <h2 className="text-lg">{title}</h2>
       <p className="text-muted-foreground text-sm">{description}</p>
       <div className="flex flex-wrap gap-2">
         <a href={google} target="_blank" rel="noreferrer" className={buttonVariants({ size: "sm" })}>

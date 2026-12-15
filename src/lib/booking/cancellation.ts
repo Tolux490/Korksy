@@ -7,6 +7,9 @@
  * | uczeń < W h przed                     | 0%                     | completed (late_cancel)     |
  * | uczeń, 1. lekcja z korepetytorem ≥ 2h | 100% zwrotu (wyjątek)  | cancelled                   |
  * | korepetytor (kiedykolwiek)            | 100% zwrotu            | cancelled (+1 do licznika)  |
+ *
+ * Płatność u korepetytora (bez płatności w aplikacji): zawsze cancelled bez zwrotu; o zapłacie za późne
+ * odwołanie strony rozmawiają same.
  */
 
 export type CancelledBy = "student" | "tutor";
@@ -30,6 +33,8 @@ export interface CancellationInput {
   isFirstLessonWithTutor: boolean;
   /** Lekcja z pakietu: zamiast zwrotu pieniędzy wraca do puli pakietu. */
   isPackageLesson?: boolean;
+  /** Płatność bezpośrednio u korepetytora: aplikacja nie trzyma pieniędzy, więc nie ma zwrotu ani przepadku. */
+  payDirect?: boolean;
 }
 
 export function decideCancellation(i: CancellationInput): CancellationDecision {
@@ -42,6 +47,17 @@ export function decideCancellation(i: CancellationInput): CancellationDecision {
   }
   const refundText = i.isPackageLesson ? "lekcja wróci do pakietu" : "dostaniesz pełny zwrot";
   const hoursBefore = (i.startsAt.getTime() - i.now.getTime()) / 3_600_000;
+
+  if (i.payDirect) {
+    if (i.by === "tutor") return { kind: "free", message: "Lekcja zostanie odwołana. Uczeń dostanie powiadomienie." };
+    if (hoursBefore <= 0) return { kind: "not_allowed", message: "Lekcja już się zaczęła." };
+    return hoursBefore >= i.windowH
+      ? { kind: "free", message: "Lekcja zostanie odwołana, a termin wróci do kalendarza korepetytora." }
+      : {
+          kind: "free",
+          message: `Do lekcji zostało mniej niż ${i.windowH} h. Korepetytor może poprosić o zapłatę za późne odwołanie, rozliczcie się bezpośrednio.`,
+        };
+  }
 
   if (i.by === "tutor") {
     return i.price === 0

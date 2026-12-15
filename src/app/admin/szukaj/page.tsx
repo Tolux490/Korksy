@@ -132,7 +132,7 @@ export default async function AdminSearchPage({ searchParams }: PageProps<"/admi
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Szukaj: {q}</h1>
+      <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Szukaj: {q}</h1>
       {hits.length === 0 ? (
         <p className="text-muted-foreground text-sm">
           Nic nie znaleziono. Wpisz numer (np. L-1042, P-1001, S-1001), identyfikator ze Stripe (pi_…, re_…) albo e-mail.

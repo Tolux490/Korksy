@@ -23,7 +23,7 @@ export default async function TutorProfileSettingsPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Mój profil</h1>
+        <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Mój profil</h1>
         {isActive && (
           <Link href={`/korepetytor/${tutor.slug}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
             <ExternalLink aria-hidden /> Zobacz publiczny profil

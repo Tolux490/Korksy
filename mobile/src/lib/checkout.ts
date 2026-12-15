@@ -3,7 +3,7 @@ import * as WebBrowser from 'expo-web-browser';
 
 import { apiPost } from './api';
 
-/** Adres w aplikacji, na który Stripe wraca po płatności (korki://platnosc, w Expo Go exp://…/--/platnosc). */
+/** Adres w aplikacji, na który Stripe wraca po płatności (korksy://platnosc, w Expo Go exp://…/--/platnosc). */
 export const checkoutReturnUrl = () => Linking.createURL('platnosc');
 
 export type CheckoutOutcome =

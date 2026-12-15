@@ -1,8 +1,9 @@
 @AGENTS.md
 
-# Korkuj — zasady projektu
+# Korksy — zasady projektu
 
 Specyfikacja produktu: `SPEC.md` (źródło prawdy; budujemy etapami M1–M8 z sekcji „Plan budowy”).
+Ustalenia właściciela, zasady pracy i lista zadań: `docs/PRZEKAZANIE.md` (czytać przed pracą, nowe ustalenia dopisywać tam).
 Interfejs po polsku, mobile-first (390 px), czas `Europe/Warsaw`, kwoty w groszach (integer).
 
 ## Baza (supabase/migrations)

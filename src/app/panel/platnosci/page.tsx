@@ -56,7 +56,7 @@ export default async function PaymentsPage() {
       <Link href="/panel" className="text-muted-foreground inline-flex items-center gap-1 text-sm hover:underline">
         <ChevronLeft className="size-4" aria-hidden /> Moje lekcje
       </Link>
-      <h1 className="text-2xl font-semibold">Płatności</h1>
+      <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Płatności</h1>
 
       {(balance > 0 || (entries ?? []).length > 0) && (
         <section className="flex flex-col gap-3 rounded-xl border p-4">

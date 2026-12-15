@@ -82,3 +82,19 @@ describe("decideCancellation — korepetytor", () => {
     expect(kind({ by: "tutor", price: 0 })).toBe("free");
   });
 });
+
+describe("decideCancellation — płatność bezpośrednio u korepetytora", () => {
+  it("bez zwrotu i bez przepadku: zawsze free, także tuż przed lekcją", () => {
+    expect(kind({ payDirect: true, startsAt: hoursFromNow(48) })).toBe("free");
+    expect(kind({ payDirect: true, startsAt: hoursFromNow(1) })).toBe("free");
+    expect(kind({ payDirect: true, by: "tutor", startsAt: hoursFromNow(1) })).toBe("free");
+  });
+
+  it("późne odwołanie: komunikat o rozliczeniu z korepetytorem", () => {
+    expect(decideCancellation({ ...base, payDirect: true, startsAt: hoursFromNow(3) }).message).toMatch(/rozliczcie się bezpośrednio/);
+  });
+
+  it("po starcie uczeń nie odwoła", () => {
+    expect(kind({ payDirect: true, startsAt: hoursFromNow(-0.5) })).toBe("not_allowed");
+  });
+});

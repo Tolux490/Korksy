@@ -60,10 +60,10 @@ export default async function TutorStudentsPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <h1 className="text-2xl font-semibold">Uczniowie</h1>
+      <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Uczniowie</h1>
 
       <section className="flex flex-col gap-3 rounded-xl border p-4">
-        <h2 className="font-medium">Zaproś własnego ucznia</h2>
+        <h2 className="text-lg">Zaproś własnego ucznia</h2>
         <p className="text-muted-foreground text-sm">
           Uczeń, który przyjdzie z Twojego zaproszenia, płaci niższą opłatę platformy
           {ownFee ? `: ${ownFee.rate_bps / 100}% + ${(ownFee.fixed_grosze / 100).toFixed(2).replace(".", ",")} zł` : ""} zamiast zwykłej prowizji. Każdy link działa dla jednego ucznia. Uczniowie, którzy znaleźli Cię w wyszukiwarce, zostają przy zwykłej prowizji.
@@ -97,7 +97,7 @@ export default async function TutorStudentsPage() {
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-medium">Twoi uczniowie ({pairs?.length ?? 0})</h2>
+        <h2 className="text-lg">Twoi uczniowie ({pairs?.length ?? 0})</h2>
         {(pairs ?? []).length === 0 && <p className="text-muted-foreground text-sm">Zobaczysz ich tu po pierwszej rezerwacji albo po przyjęciu zaproszenia.</p>}
         <ul className="divide-y rounded-xl border">
           {(pairs ?? []).map((p) => {

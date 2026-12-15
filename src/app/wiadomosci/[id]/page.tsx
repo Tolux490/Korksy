@@ -47,7 +47,7 @@ export default async function ConversationPage({ params }: PageProps<"/wiadomosc
         <ChevronLeft className="size-4" aria-hidden /> Wiadomości
       </Link>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold">{partner}</h1>
+        <h1 className="text-2xl leading-tight">{partner}</h1>
         <div className="flex items-center gap-3">
           {!isTutor && tutor?.slug && (
             <Link href={`/korepetytor/${tutor.slug}#terminy`} className="text-sm underline underline-offset-4">

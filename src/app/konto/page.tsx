@@ -57,7 +57,7 @@ export default async function AccountPage() {
   return (
     <div className="flex max-w-2xl flex-col gap-8">
       <div>
-        <h1 className="text-2xl font-semibold">Moje konto</h1>
+        <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Moje konto</h1>
         <p className="text-muted-foreground text-sm">
           {ROLE_LABELS[user.role]}
           {profile?.created_at && ` · z nami od ${formatDate(profile.created_at)}`}
@@ -65,7 +65,7 @@ export default async function AccountPage() {
       </div>
 
       <section className="flex flex-col gap-4">
-        <h2 className="font-medium">Dane</h2>
+        <h2 className="text-lg">Dane</h2>
         <AccountForm
           minor={user.role === "student_minor"}
           values={{
@@ -96,7 +96,7 @@ export default async function AccountPage() {
 
       {pickInterests && (
         <section id="przedmioty" className="flex scroll-mt-20 flex-col gap-3">
-          <h2 className="font-medium">Przedmioty</h2>
+          <h2 className="text-lg">Przedmioty</h2>
           <ActionForm action={updateInterests} className="flex flex-col gap-3">
             <InterestPicker
               subjects={subjects.map((s) => ({ slug: s.slug, name: s.name }))}
@@ -113,7 +113,7 @@ export default async function AccountPage() {
 
       {categories.length > 0 && (
         <section id="powiadomienia" className="flex scroll-mt-20 flex-col gap-3">
-          <h2 className="font-medium">Powiadomienia</h2>
+          <h2 className="text-lg">Powiadomienia</h2>
           <p className="text-muted-foreground text-sm">
             Co ma przychodzić e-mailem i w aplikacji na telefonie. E-maili o rezerwacjach i płatnościach nie da się wyłączyć: to potwierdzenia.
           </p>
@@ -159,12 +159,12 @@ export default async function AccountPage() {
       )}
 
       <section className="flex max-w-sm flex-col gap-4">
-        <h2 className="font-medium">Zmiana hasła</h2>
+        <h2 className="text-lg">Zmiana hasła</h2>
         <PasswordForm />
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-medium">Twoje dane</h2>
+        <h2 className="text-lg">Twoje dane</h2>
         <p className="text-muted-foreground text-sm">
           Pobierz kopię wszystkiego, co o Tobie przechowujemy: profil, lekcje, płatności i wiadomości (plik JSON).{" "}
           <Link href="/polityka-prywatnosci" className="underline underline-offset-4">
@@ -178,7 +178,7 @@ export default async function AccountPage() {
 
       {canDelete && (
         <section className="border-destructive/30 flex max-w-xl flex-col gap-3 rounded-xl border p-4">
-          <h2 className="font-medium">Usuń konto</h2>
+          <h2 className="text-lg">Usuń konto</h2>
           <p className="text-muted-foreground text-sm">
             Od razu wylogujemy Cię i zablokujemy konto{user.role === "parent" ? " (razem z kontami dzieci)" : ""}. Po 30 dniach usuniemy dane
             osobowe. Historię płatności zachowamy bez imion i opisów, bo wymagają tego przepisy o rachunkowości.

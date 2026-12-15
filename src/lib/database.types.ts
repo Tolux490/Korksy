@@ -145,6 +145,7 @@ export type Database = {
           mode: Database["public"]["Enums"]["lesson_mode"]
           notes: string | null
           offering_id: string | null
+          pay_direct: boolean
           payer_id: string
           series_payment: Database["public"]["Enums"]["series_payment"] | null
           series_weeks: number | null
@@ -164,6 +165,7 @@ export type Database = {
           mode: Database["public"]["Enums"]["lesson_mode"]
           notes?: string | null
           offering_id?: string | null
+          pay_direct?: boolean
           payer_id: string
           series_payment?: Database["public"]["Enums"]["series_payment"] | null
           series_weeks?: number | null
@@ -183,6 +185,7 @@ export type Database = {
           mode?: Database["public"]["Enums"]["lesson_mode"]
           notes?: string | null
           offering_id?: string | null
+          pay_direct?: boolean
           payer_id?: string
           series_payment?: Database["public"]["Enums"]["series_payment"] | null
           series_weeks?: number | null
@@ -2394,6 +2397,24 @@ export type Database = {
           booking_id: string
           lesson_id: string
           payment_id: string
+        }[]
+      }
+      create_direct_booking: {
+        Args: {
+          p_address: string
+          p_duration_min: number
+          p_mode: Database["public"]["Enums"]["lesson_mode"]
+          p_notes: string
+          p_offering_id: string
+          p_payer_id: string
+          p_price: number
+          p_starts_at: string
+          p_student_id: string
+          p_type: Database["public"]["Enums"]["booking_type"]
+        }
+        Returns: {
+          booking_id: string
+          lesson_id: string
         }[]
       }
       create_lesson_payment: { Args: { p_lesson_id: string }; Returns: string }

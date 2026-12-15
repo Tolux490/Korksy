@@ -87,8 +87,8 @@ export function SlotPicker({
                 setSelected(null);
               }}
               className={cn(
-                "rounded-full border px-3 py-1 text-sm",
-                d === duration ? "bg-primary text-primary-foreground border-primary" : "hover:bg-muted",
+                "h-9 rounded-full border px-4 text-sm font-medium transition-colors",
+                d === duration ? "bg-ink text-background border-ink" : "bg-card hover:border-foreground/25",
               )}
             >
               {d} min
@@ -107,7 +107,7 @@ export function SlotPicker({
         >
           <ChevronLeft />
         </Button>
-        <span className="text-sm font-medium">
+        <span className="text-ink text-sm font-semibold">
           {formatDay(from)} – {formatDay(addDays(from, 6))}
         </span>
         <Button
@@ -129,9 +129,9 @@ export function SlotPicker({
         {days
           .filter((d) => d.slots.length > 0)
           .map((d) => (
-            <div key={d.date} className="flex flex-col gap-1.5">
-              <p className="text-muted-foreground text-xs capitalize">{formatDay(d.date)}</p>
-              <div className="flex flex-wrap gap-1.5">
+            <div key={d.date} className="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-4">
+              <p className="text-muted-foreground pt-2 text-xs font-medium capitalize sm:w-28 sm:shrink-0">{formatDay(d.date)}</p>
+              <div className="flex flex-wrap gap-2">
                 {d.slots.map((iso) => (
                   <button
                     key={iso}
@@ -139,8 +139,10 @@ export function SlotPicker({
                     aria-pressed={iso === selected}
                     onClick={() => setSelected(iso === selected ? null : iso)}
                     className={cn(
-                      "rounded-lg border px-2.5 py-1 text-sm tabular-nums",
-                      iso === selected ? "bg-primary text-primary-foreground border-primary" : "hover:bg-muted",
+                      "h-9 min-w-[4.5rem] rounded-xl px-3 text-sm font-medium tabular-nums transition-colors",
+                      iso === selected
+                        ? "bg-primary text-primary-foreground shadow-soft"
+                        : "bg-secondary text-secondary-foreground hover:bg-primary/15",
                     )}
                   >
                     {timeLabel.format(new Date(iso))}
@@ -152,13 +154,13 @@ export function SlotPicker({
       </div>
 
       {selected && (
-        <div className="bg-muted rounded-xl p-3 text-sm">
-          <p className="font-medium first-letter:uppercase">
+        <div className="bg-muted/70 flex flex-col gap-3 rounded-2xl p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-ink font-semibold first-letter:uppercase">
             {fullLabel.format(new Date(selected))}, {duration} min
           </p>
           <Link
             href={`/rezerwacja/${slug}?start=${encodeURIComponent(selected)}&duration=${duration}`}
-            className={buttonVariants({ className: "mt-3 w-full" })}
+            className={buttonVariants({ className: "w-full sm:w-auto" })}
           >
             Zarezerwuj ten termin
           </Link>

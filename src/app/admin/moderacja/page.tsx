@@ -61,10 +61,10 @@ export default async function AdminModerationPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <h1 className="text-2xl font-semibold">Moderacja</h1>
+      <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Moderacja</h1>
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-medium">Zgłoszone wiadomości ({reported?.length ?? 0})</h2>
+        <h2 className="text-lg">Zgłoszone wiadomości ({reported?.length ?? 0})</h2>
         <p className="text-muted-foreground text-xs">Priorytet: zgłoszenia dotyczą bezpieczeństwa (m.in. małoletnich). Sprawdź całą rozmowę.</p>
         {(reported ?? []).length === 0 && <p className="text-muted-foreground text-sm">Brak zgłoszeń.</p>}
         <ul className="flex flex-col gap-3">
@@ -98,7 +98,7 @@ export default async function AdminModerationPage() {
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-medium">Zgłoszone opinie ({reviews?.length ?? 0})</h2>
+        <h2 className="text-lg">Zgłoszone opinie ({reviews?.length ?? 0})</h2>
         {(reviews ?? []).length === 0 && <p className="text-muted-foreground text-sm">Brak zgłoszeń.</p>}
         <ul className="flex flex-col gap-3">
           {(reviews ?? []).map((r) => (
@@ -133,7 +133,7 @@ export default async function AdminModerationPage() {
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-medium">Próby podania kontaktu przed 1. lekcją ({attempts.length} osób)</h2>
+        <h2 className="text-lg">Próby podania kontaktu przed 1. lekcją ({attempts.length} osób)</h2>
         <p className="text-muted-foreground text-xs">
           Kontakt został już ukryty automatycznie. Kilka prób od jednej osoby to sygnał, że chce ominąć płatność w aplikacji.
         </p>
@@ -166,7 +166,7 @@ export default async function AdminModerationPage() {
 
       {(hidden ?? []).length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="font-medium">Ukryte opinie</h2>
+          <h2 className="text-lg">Ukryte opinie</h2>
           <ul className="divide-y rounded-xl border text-sm">
             {(hidden ?? []).map((r) => (
               <li key={r.id} className="flex flex-col gap-2 px-3 py-2 md:flex-row md:items-center">

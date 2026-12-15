@@ -119,7 +119,7 @@ export function timeAgo(iso: string, now = Date.now()): string {
   return Math.floor(days / 365) === 1 ? 'rok temu' : `${plural(Math.floor(days / 365), 'rok', 'lata', 'lat')} temu`;
 }
 
-/** "października 2026" (np. "Na Korkuj od października 2026"). */
+/** "października 2026" (np. "Na Korksy od października 2026"). */
 export function monthYear(iso: string): string {
   const d = new Date(iso);
   return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;

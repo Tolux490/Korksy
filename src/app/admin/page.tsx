@@ -76,7 +76,7 @@ export default async function AdminOverviewPage({ searchParams }: PageProps<"/ad
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Przegląd</h1>
+        <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Przegląd</h1>
         <nav className="flex gap-1" aria-label="Okres">
           {PERIODS.map((p) => (
             <Link
@@ -91,7 +91,7 @@ export default async function AdminOverviewPage({ searchParams }: PageProps<"/ad
       </div>
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-medium">Pieniądze</h2>
+        <h2 className="text-lg">Pieniądze</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Stat label="Wpłaty minus zwroty" value={formatPLN(s.gmv ?? 0)} hint={`${s.payments ?? 0} płatności, zwroty ${formatPLN(s.refunds ?? 0)}`} />
           <Stat
@@ -123,7 +123,7 @@ export default async function AdminOverviewPage({ searchParams }: PageProps<"/ad
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-medium">Ruch</h2>
+        <h2 className="text-lg">Ruch</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Stat label="Aktywni korepetytorzy" value={String(s.active_tutors ?? 0)} hint={`${s.tutors_with_lessons ?? 0} z lekcjami w okresie`} />
           <Stat label="Aktywni uczniowie" value={String(s.active_students ?? 0)} hint="z lekcją w okresie" />
@@ -142,7 +142,7 @@ export default async function AdminOverviewPage({ searchParams }: PageProps<"/ad
       </section>
 
       <section className="flex flex-col gap-3 rounded-xl border p-4">
-        <h2 className="font-medium">Zadania w tle</h2>
+        <h2 className="text-lg">Zadania w tle</h2>
         <p className="text-muted-foreground text-sm">
           Obciążenia serii, wygasanie pakietów, wypłaty 48 h po lekcji i wysyłka e-maili. Po wdrożeniu uruchamia je pg_cron (README, sekcja „Wdrożenie”), a lokalnie ten przycisk.
         </p>
@@ -179,7 +179,7 @@ export default async function AdminOverviewPage({ searchParams }: PageProps<"/ad
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-medium">Ostatnie działania adminów</h2>
+        <h2 className="text-lg">Ostatnie działania adminów</h2>
         {(log ?? []).length === 0 ? (
           <p className="text-muted-foreground text-sm">Jeszcze nic.</p>
         ) : (

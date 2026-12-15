@@ -9,7 +9,7 @@ export function SortSelect({ filters, hasCenter }: { filters: SearchFilters; has
   return (
     <NativeSelect
       aria-label="Sortowanie"
-      className="w-auto"
+      className="h-10 w-auto rounded-full pr-8 text-sm font-medium"
       value={filters.sort ?? "trafnosc"}
       onChange={(e) => router.push(searchHref(filters, { sort: e.target.value, strona: undefined }))}
     >

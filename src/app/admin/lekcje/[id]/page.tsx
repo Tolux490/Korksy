@@ -64,7 +64,7 @@ export default async function AdminLessonPage({ params }: PageProps<"/admin/lekc
 
       <section className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold first-letter:uppercase">{formatLessonTime(lesson.starts_at)}</h1>
+          <h1 className="text-[1.75rem] leading-tight sm:text-3xl first-letter:uppercase">{formatLessonTime(lesson.starts_at)}</h1>
           <span className="text-muted-foreground font-mono text-sm">{ref("lesson", lesson.number)}</span>
           <Badge variant={status.tone}>{lesson.status}</Badge>
           {lesson.completion_reason && <Badge variant="outline">{lesson.completion_reason}</Badge>}
@@ -96,7 +96,7 @@ export default async function AdminLessonPage({ params }: PageProps<"/admin/lekc
 
       <div className="grid gap-4 md:grid-cols-2">
         <section className="flex flex-col gap-2 rounded-xl border p-4 text-sm">
-          <h2 className="font-medium">Pieniądze</h2>
+          <h2 className="text-lg">Pieniądze</h2>
           {payment ? (
             <p>
               Płatność <span className="font-mono">{ref("payment", payment.number)}</span> · {formatPLN(payment.amount)} · {payment.status} · {payment.method ?? "brak"}
@@ -125,7 +125,7 @@ export default async function AdminLessonPage({ params }: PageProps<"/admin/lekc
         </section>
 
         <section className="flex flex-col gap-2 rounded-xl border p-4 text-sm">
-          <h2 className="font-medium">Historia statusów</h2>
+          <h2 className="text-lg">Historia statusów</h2>
           <ol className="flex flex-col gap-1">
             {(events ?? []).map((e) => (
               <li key={e.id}>
@@ -145,7 +145,7 @@ export default async function AdminLessonPage({ params }: PageProps<"/admin/lekc
 
       {(disputes ?? []).length > 0 && (
         <section className="flex flex-col gap-2 rounded-xl border border-amber-500/40 p-4 text-sm">
-          <h2 className="font-medium">Zgłoszenia problemu</h2>
+          <h2 className="text-lg">Zgłoszenia problemu</h2>
           {(disputes ?? []).map((d) => (
             <div key={d.id}>
               <p>
@@ -164,7 +164,7 @@ export default async function AdminLessonPage({ params }: PageProps<"/admin/lekc
       )}
 
       <section className="flex flex-col gap-2">
-        <h2 className="font-medium">Czat rodzica z korepetytorem (ostatnie 50)</h2>
+        <h2 className="text-lg">Czat rodzica z korepetytorem (ostatnie 50)</h2>
         {(messages ?? []).length === 0 ? (
           <p className="text-muted-foreground text-sm">Brak wiadomości.</p>
         ) : (
@@ -187,7 +187,7 @@ export default async function AdminLessonPage({ params }: PageProps<"/admin/lekc
       </section>
 
       <section className="flex flex-col gap-2 rounded-xl border p-4">
-        <h2 className="font-medium">Ręczna zmiana statusu</h2>
+        <h2 className="text-lg">Ręczna zmiana statusu</h2>
         <p className="text-muted-foreground text-xs">
           Zmienia tylko status i historię, bez zwrotów ani wypłat w Stripe. Komentarz trafia do historii lekcji i logu audytu.
         </p>

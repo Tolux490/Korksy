@@ -31,10 +31,10 @@ export default async function AdminDisputesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Spory</h1>
+      <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Spory</h1>
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-medium">Otwarte spory ({disputes?.length ?? 0})</h2>
+        <h2 className="text-lg">Otwarte spory ({disputes?.length ?? 0})</h2>
         {(disputes ?? []).length === 0 && <p className="text-muted-foreground text-sm">Brak otwartych sporów.</p>}
         <ul className="flex flex-col gap-4">
           {(disputes ?? []).map((d) => (

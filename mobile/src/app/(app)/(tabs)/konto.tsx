@@ -11,6 +11,7 @@ import { Radius, Spacing, useColors } from '@/constants/theme';
 import { API_URL, useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { THEME_LABELS, useThemeMode } from '@/lib/theme-mode';
+import { BRAND_NAME } from '@/lib/brand';
 
 const ROLE_LABELS: Record<string, string> = {
   parent: 'Rodzic',
@@ -102,7 +103,7 @@ export default function AccountScreen() {
         onPress={() => router.push(role === 'tutor' ? '/profil' : '/dane')}
       />
 
-      <MenuSection title="Moje Korki" items={mine} />
+      <MenuSection title={`Moje ${BRAND_NAME}`} items={mine} />
       <MenuSection title="Na stronie" items={web} />
       <MenuSection title="Ustawienia" items={settings} />
       <MenuSection title="Pomoc i zasady" items={help} />

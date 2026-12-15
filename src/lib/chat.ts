@@ -1,5 +1,6 @@
 import "server-only";
 import type { CurrentUser } from "@/lib/auth";
+import { BRAND_NAME } from "@/lib/brand";
 import type { Json } from "@/lib/database.types";
 import { maskContactInfo } from "@/lib/contact-info";
 import { parsePrefs, wants } from "@/lib/notifications/categories";
@@ -108,7 +109,7 @@ export async function sendMessage(
     p_attachments: attachments as unknown as Json,
   });
   if (error) {
-    if (error.message.includes("conversation_closed")) return { ok: false, error: "Ta rozmowa została zamknięta przez zespół Korkuj. Nie można w niej już pisać." };
+    if (error.message.includes("conversation_closed")) return { ok: false, error: `Ta rozmowa została zamknięta przez zespół ${BRAND_NAME}. Nie można w niej już pisać.` };
     return { ok: false, error: error.message.includes("blocked") ? "Nie możesz pisać w tej rozmowie." : "Nie udało się wysłać wiadomości." };
   }
   const { data: message } = await db.from("messages").select(MESSAGE_COLUMNS).eq("id", id!).maybeSingle();

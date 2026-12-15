@@ -23,6 +23,12 @@
         "8081"
       ],
       "port": 8081
+    },
+    {
+      "name": "korksy-logo",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["C:/Users/antol/Desktop/korksy-logo/serve.mjs"],
+      "port": 4321
     }
   ]
 }

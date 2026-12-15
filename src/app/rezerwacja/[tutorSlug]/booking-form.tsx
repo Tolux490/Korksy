@@ -72,6 +72,8 @@ export function BookingForm(props: {
   trialUsedBy: string[];
   cancellationWindowH: number;
   paymentsEnabled: boolean;
+  /** Tryb bez płatności w aplikacji: tylko pojedyncza lekcja, rodzic płaci korepetytorowi bezpośrednio. */
+  directPayment: boolean;
   seriesWeeks: number[];
   seriesPlan: { start: string; label: string; free: boolean }[];
   packages: PackageOption[];
@@ -102,9 +104,13 @@ export function BookingForm(props: {
           hint: props.trialPricePct === 0 ? `gratis zamiast ${formatPLN(offering.price)}` : `${formatPLN(trialPrice)} zamiast ${formatPLN(offering.price)}`,
         }
       : { value: "single" as const, label: "Jedna lekcja", hint: formatPLN(offering.price) },
-    { value: "series", label: "Co tydzień", hint: "o tej samej godzinie" },
-    ...(offering.package4 ? [{ value: "package4" as const, label: "Pakiet 4 lekcji", hint: formatPLN(offering.package4) }] : []),
-    ...(offering.package8 ? [{ value: "package8" as const, label: "Pakiet 8 lekcji", hint: formatPLN(offering.package8) }] : []),
+    ...(props.directPayment
+      ? []
+      : [
+          { value: "series" as const, label: "Co tydzień", hint: "o tej samej godzinie" },
+          ...(offering.package4 ? [{ value: "package4" as const, label: "Pakiet 4 lekcji", hint: formatPLN(offering.package4) }] : []),
+          ...(offering.package8 ? [{ value: "package8" as const, label: "Pakiet 8 lekcji", hint: formatPLN(offering.package8) }] : []),
+        ]),
   ];
   const effectiveKind = kinds.some((k) => k.value === kind) ? kind : trialAvailable ? "trial" : "single";
   const effectiveMode = offering.modes.includes(mode) ? mode : offering.modes[0];
@@ -132,7 +138,7 @@ export function BookingForm(props: {
   const needsPayment = total > 0;
   const weeklyCard = effectiveKind === "series" && seriesPayment === "weekly";
   // saldo pokrywa całą pojedynczą lekcję albo płatną lekcję próbną
-  const walletCovers = needsPayment && (effectiveKind === "single" || effectiveKind === "trial") && props.walletBalance >= total;
+  const walletCovers = !props.directPayment && needsPayment && (effectiveKind === "single" || effectiveKind === "trial") && props.walletBalance >= total;
   const [useWallet, setUseWallet] = useState(true);
   const payWithWallet = walletCovers && useWallet;
 
@@ -287,13 +293,13 @@ export function BookingForm(props: {
         )}
       </fieldset>
       {effectiveMode === "at_tutor" && (
-        <p className="text-muted-foreground -mt-3 text-xs">Adres korepetytora zobaczysz po opłaceniu lekcji.</p>
+        <p className="text-muted-foreground -mt-3 text-xs">Adres korepetytora zobaczysz po {props.directPayment ? "rezerwacji" : "opłaceniu lekcji"}.</p>
       )}
       {effectiveMode === "at_student" && (
         <div className="flex flex-col gap-2">
           <Label htmlFor="address">Adres lekcji</Label>
           <Input id="address" name="address" placeholder="ul. Przykładowa 1/2, Warszawa" required minLength={5} />
-          <p className="text-muted-foreground text-xs">Korepetytor zobaczy go dopiero po opłaceniu.</p>
+          <p className="text-muted-foreground text-xs">Korepetytor zobaczy go dopiero po {props.directPayment ? "rezerwacji" : "opłaceniu"}.</p>
         </div>
       )}
 
@@ -304,14 +310,23 @@ export function BookingForm(props: {
 
       <div className="bg-muted flex flex-col gap-1 rounded-xl p-4 text-sm">
         <div className="flex justify-between">
-          <span>{effectiveKind === "from_package" ? "Z pakietu" : weeklyCard ? "Teraz (1. lekcja)" : "Do zapłaty"}</span>
+          <span>{effectiveKind === "from_package" ? "Z pakietu" : weeklyCard ? "Teraz (1. lekcja)" : props.directPayment && needsPayment ? "Płacisz korepetytorowi" : "Do zapłaty"}</span>
           <span className="text-lg font-semibold">{formatPLN(total)}</span>
         </div>
-        <p className="text-muted-foreground text-xs">
-          Bezpłatne odwołanie do {props.cancellationWindowH} h przed lekcją
-          {effectiveKind === "from_package" || isPackage ? " (lekcja wraca do pakietu)" : " (pełny zwrot)"}. Później lekcja
-          przepada. Pieniądze trafiają do korepetytora dopiero po lekcji.
-        </p>
+        {props.directPayment ? (
+          <p className="text-muted-foreground text-xs">
+            {needsPayment
+              ? "Nic nie płacisz w aplikacji. Za lekcję płacisz bezpośrednio korepetytorowi (gotówka, BLIK albo przelew), sposób ustalicie na czacie. "
+              : ""}
+            Odwołanie jest bezpłatne do {props.cancellationWindowH} h przed lekcją.
+          </p>
+        ) : (
+          <p className="text-muted-foreground text-xs">
+            Bezpłatne odwołanie do {props.cancellationWindowH} h przed lekcją
+            {effectiveKind === "from_package" || isPackage ? " (lekcja wraca do pakietu)" : " (pełny zwrot)"}. Później lekcja
+            przepada. Pieniądze trafiają do korepetytora dopiero po lekcji.
+          </p>
+        )}
       </div>
 
       {walletCovers && (
@@ -338,13 +353,15 @@ export function BookingForm(props: {
       </label>
 
       <FormMessage error={state.error ?? (seriesTooShort ? "W tym okresie są mniej niż 2 wolne terminy." : undefined)} />
-      {needsPayment && !payWithWallet && !props.paymentsEnabled && (
+      {needsPayment && !payWithWallet && !props.paymentsEnabled && !props.directPayment && (
         <FormMessage error="Płatności są chwilowo niedostępne. Spróbuj później." />
       )}
-      <Button type="submit" size="lg" disabled={pending || seriesTooShort || (needsPayment && !payWithWallet && !props.paymentsEnabled)}>
+      <Button type="submit" size="lg" disabled={pending || seriesTooShort || (needsPayment && !payWithWallet && !props.paymentsEnabled && !props.directPayment)}>
         {pending
           ? "Chwila…"
-          : !needsPayment
+          : props.directPayment && needsPayment
+            ? "Zarezerwuj lekcję"
+            : !needsPayment
             ? effectiveKind === "from_package"
               ? "Zarezerwuj z pakietu"
               : "Zarezerwuj lekcję próbną"
@@ -352,7 +369,7 @@ export function BookingForm(props: {
               ? `Zapłać z salda (${formatPLN(total)})`
               : `Przejdź do płatności (${formatPLN(total)})`}
       </Button>
-      {needsPayment && !payWithWallet && (
+      {needsPayment && !payWithWallet && !props.directPayment && (
         <p className="text-muted-foreground -mt-4 text-center text-xs">
           {weeklyCard ? "Karta" : "BLIK, Przelewy24 lub karta"} · bezpieczna płatność Stripe
         </p>

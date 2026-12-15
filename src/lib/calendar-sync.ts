@@ -1,6 +1,7 @@
 import "server-only";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import { BRAND_NAME } from "@/lib/brand";
 import { parseBusy } from "@/lib/calendar-parse";
 import type { Json } from "@/lib/database.types";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -29,7 +30,7 @@ async function fetchCalendar(url: string): Promise<string> {
   const res = await fetch(url, {
     redirect: "follow",
     signal: AbortSignal.timeout(TIMEOUT_MS),
-    headers: { Accept: "text/calendar, text/plain;q=0.9, */*;q=0.1", "User-Agent": "Korki-Calendar-Sync/1.0" },
+    headers: { Accept: "text/calendar, text/plain;q=0.9, */*;q=0.1", "User-Agent": `${BRAND_NAME}-Calendar-Sync/1.0` },
   });
   if (!res.ok) throw new Error(res.status === 404 ? "Kalendarz nie istnieje albo link został zmieniony (404)." : `Serwer kalendarza odpowiedział błędem ${res.status}.`);
   if (new URL(res.url).protocol !== "https:") throw new Error("Kalendarz przekierował na niezabezpieczony adres.");

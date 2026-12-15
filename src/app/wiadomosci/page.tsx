@@ -36,7 +36,7 @@ export default async function ConversationsPage({ searchParams }: PageProps<"/wi
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Wiadomości</h1>
+      <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Wiadomości</h1>
       {blad === "1" && <FormMessage error="Nie udało się rozpocząć rozmowy z tym korepetytorem." />}
       {(conversations ?? []).length === 0 ? (
         <p className="text-muted-foreground text-sm">

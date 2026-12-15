@@ -49,7 +49,7 @@ export default async function PaymentReceiptPage({ params }: PageProps<"/panel/p
         <header className="flex items-start justify-between gap-4">
           <div>
             <p className="text-lg font-bold">{BRAND_NAME}</p>
-            <h1 className="text-xl font-semibold">Potwierdzenie płatności</h1>
+            <h1 className="text-2xl leading-tight">Potwierdzenie płatności</h1>
           </div>
           <p className="text-muted-foreground text-right text-xs">
             Nr {ref("payment", p.number)}

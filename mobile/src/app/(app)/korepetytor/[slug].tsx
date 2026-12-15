@@ -11,6 +11,7 @@ import { Radius, Spacing, useColors } from '@/constants/theme';
 import { apiPost, errorMessage, useApi } from '@/lib/api';
 import { monthYear, pln, ratingText, timeAgo } from '@/lib/dates';
 import { useSession } from '@/lib/session';
+import { BRAND_NAME } from '@/lib/brand';
 
 const MODE_LABEL: Record<LessonMode, string> = { online: 'Online', at_tutor: 'U korepetytora', at_student: 'U ucznia' };
 /** Ile opinii widać od razu; resztę pokazuje "Pokaż wszystkie". */
@@ -48,7 +49,7 @@ export default function TutorScreen() {
     place && { icon: { ios: 'mappin.and.ellipse', md: 'location_on' }, label: 'Lokalizacja', value: place },
     modes.length > 0 && { icon: { ios: 'video', md: 'videocam' }, label: 'Forma lekcji', value: modes.map((m) => MODE_LABEL[m]).join(', ') },
     t.offerings.length > 0 && { icon: { ios: 'books.vertical', md: 'library_books' }, label: 'Przedmioty', value: t.offerings.map((o) => o.subject).join(', ') },
-    t.verified && { icon: { ios: 'checkmark.seal', md: 'verified' }, label: 'Weryfikacja', value: 'Tożsamość potwierdzona przez Korkuj' },
+    t.verified && { icon: { ios: 'checkmark.seal', md: 'verified' }, label: 'Weryfikacja', value: `Tożsamość potwierdzona przez ${BRAND_NAME}` },
     t.education && { icon: { ios: 'graduationcap', md: 'school' }, label: 'Wykształcenie', value: t.education },
     t.experience && { icon: { ios: 'briefcase', md: 'work' }, label: 'Doświadczenie', value: t.experience },
     t.trialPricePct !== null && {
@@ -57,7 +58,7 @@ export default function TutorScreen() {
       value: t.trialPricePct === 0 ? 'Bezpłatna lekcja próbna' : `Lekcja próbna za ${t.trialPricePct}% ceny`,
     },
     { icon: { ios: 'arrow.uturn.backward.circle', md: 'event_busy' }, label: 'Odwołanie', value: `Bezpłatne do ${t.cancellationWindowH} h przed lekcją` },
-    t.memberSince && { icon: { ios: 'calendar', md: 'calendar_month' }, label: 'Na Korkuj od', value: monthYear(t.memberSince) },
+    t.memberSince && { icon: { ios: 'calendar', md: 'calendar_month' }, label: `Na ${BRAND_NAME} od`, value: monthYear(t.memberSince) },
   ].filter((row) => !!row) as { icon: Parameters<typeof InfoRow>[0]['icon']; label: string; value: string }[];
 
   const distribution = t.ratingDistribution ?? [];
@@ -156,7 +157,7 @@ export default function TutorScreen() {
         </View>
       ) : (
         <AppText variant="muted">
-          Ten profil jest nowy na Korkuj i nie ma jeszcze opinii. Opinię może wystawić tylko rodzic albo uczeń po odbytej lekcji.
+          Ten profil jest nowy na {BRAND_NAME} i nie ma jeszcze opinii. Opinię może wystawić tylko rodzic albo uczeń po odbytej lekcji.
         </AppText>
       )}
 

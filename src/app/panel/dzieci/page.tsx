@@ -21,7 +21,7 @@ export default async function ChildrenPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold">Dzieci</h1>
+        <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Dzieci</h1>
         <p className="text-muted-foreground text-sm">
           Zapisujemy tylko imię i poziom nauki. Nie prosimy o nazwisko, datę urodzenia ani zdjęcie.
         </p>

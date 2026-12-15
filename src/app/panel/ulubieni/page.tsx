@@ -21,7 +21,7 @@ export default async function FavoritesPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Ulubieni</h1>
+      <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Ulubieni</h1>
       {tutors.length === 0 ? (
         <div className="flex flex-col items-start gap-3 rounded-xl border p-6">
           <p className="inline-flex items-center gap-2 font-medium">
@@ -40,7 +40,7 @@ export default async function FavoritesPage() {
                 <TutorAvatar name={t.name} photoUrl={t.photoUrl} />
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <h2 className="font-semibold">{t.name}</h2>
+                    <h2 className="text-lg">{t.name}</h2>
                     {t.verified && (
                       <Badge variant="secondary" className="gap-1">
                         <BadgeCheck className="size-3" aria-hidden /> Zweryfikowany

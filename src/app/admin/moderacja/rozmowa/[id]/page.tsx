@@ -2,6 +2,7 @@ import { ChevronLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BRAND_NAME } from "@/lib/brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { requireRole } from "@/lib/auth";
@@ -51,7 +52,7 @@ export default async function AdminConversationPage({ params }: PageProps<"/admi
         <ChevronLeft className="size-4" aria-hidden /> Moderacja
       </Link>
       <div className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold">
+        <h1 className="text-2xl leading-tight">
           <Link href={`/admin/uzytkownicy/${conv.parent_id}`} className="underline-offset-4 hover:underline">
             {conv.parent?.full_name}
           </Link>{" "}
@@ -102,7 +103,7 @@ export default async function AdminConversationPage({ params }: PageProps<"/admi
       {open.map((m) => (
         <section key={m.id} className="flex flex-col gap-3 rounded-xl border border-red-500/40 p-4 text-sm">
           <div className="flex flex-col gap-1">
-            <h2 className="font-medium">Decyzja w sprawie zgłoszenia</h2>
+            <h2 className="text-lg">Decyzja w sprawie zgłoszenia</h2>
             <p className="whitespace-pre-line [overflow-wrap:anywhere]">„{m.body}”</p>
             <p className="text-muted-foreground text-xs">
               Autor: {nameOf(m.sender_id)} · zgłosił(a): {m.reporter?.full_name ?? "brak"} ·{" "}
@@ -129,14 +130,14 @@ export default async function AdminConversationPage({ params }: PageProps<"/admi
               </Button>
             </div>
             <p className="text-muted-foreground text-xs">
-              Usunięcie zostawia w rozmowie informację „Wiadomość usunięta przez zespół Korkuj”. Zawieszenie blokuje logowanie; przyszłe lekcje sprawdź na karcie konta.
+              Usunięcie zostawia w rozmowie informację „Wiadomość usunięta przez zespół {BRAND_NAME}”. Zawieszenie blokuje logowanie; przyszłe lekcje sprawdź na karcie konta.
             </p>
           </ActionForm>
         </section>
       ))}
 
       <section className="flex flex-col gap-3 rounded-xl border p-4 text-sm">
-        <h2 className="font-medium">{conv.closed_at ? "Rozmowa zamknięta" : "Zamknij rozmowę"}</h2>
+        <h2 className="text-lg">{conv.closed_at ? "Rozmowa zamknięta" : "Zamknij rozmowę"}</h2>
         <p className="text-muted-foreground text-xs">
           {conv.closed_at
             ? "Żadna ze stron nie może pisać. Lekcje i płatności działają dalej."

@@ -35,7 +35,7 @@ export default async function PayoutsPage({ searchParams }: PageProps<"/tutor/wy
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Wypłaty</h1>
+      <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Wypłaty</h1>
 
       {done === "1" && tutor?.payouts_enabled && <FormMessage message="Konto podłączone. Wypłaty są aktywne." />}
       {refresh === "1" && <FormMessage error="Link do formularza wygasł. Kliknij przycisk jeszcze raz." />}

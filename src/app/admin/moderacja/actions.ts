@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { FormState } from "@/app/(auth)/actions";
 import { logAdminAction } from "@/lib/admin";
+import { BRAND_NAME } from "@/lib/brand";
 import { requireRole } from "@/lib/auth";
 import { ATTACHMENT_BUCKET } from "@/lib/chat";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -63,7 +64,7 @@ export async function moderateReview(_prev: FormState, formData: FormData): Prom
 }
 
 /** Treść, którą widzą uczestnicy zamiast usuniętej wiadomości (oryginał zostaje w dzienniku admina). */
-const REMOVED_BODY = "Wiadomość usunięta przez zespół Korkuj (naruszenie regulaminu).";
+const REMOVED_BODY = `Wiadomość usunięta przez zespół ${BRAND_NAME} (naruszenie regulaminu).`;
 
 const decisionSchema = z.object({ messageId: z.uuid(), op: z.enum(["keep", "remove", "warn", "suspend"]) });
 

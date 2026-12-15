@@ -35,7 +35,7 @@ export default async function BookingCancelledPage({ searchParams }: PageProps<"
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-6 px-4 py-6">
       <Logo />
-      <h1 className="text-2xl font-semibold">Rezerwacja anulowana</h1>
+      <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Rezerwacja anulowana</h1>
       <p className="text-muted-foreground text-sm">Nie pobraliśmy żadnych pieniędzy, a termin jest znowu wolny.</p>
       <Link href={`/korepetytor/${booking.tutor?.slug}#terminy`} className={buttonVariants({ className: "self-start" })}>
         Wybierz termin ponownie

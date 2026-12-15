@@ -91,7 +91,7 @@ export default async function TutorCalendarPage({ searchParams }: PageProps<"/tu
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Kalendarz</h1>
+        <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Kalendarz</h1>
         <div className="flex gap-2">
           <Link href={`/tutor/kalendarz/dzien/${today}`} className={buttonVariants({ size: "sm" })}>
             Plan na dziś

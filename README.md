@@ -1,4 +1,4 @@
-# Korkuj
+# Korksy
 
 Prototyp aplikacji do rezerwacji i opłacania korepetycji („Booksy dla korepetytorów”).
 Pełna specyfikacja: [SPEC.md](SPEC.md). Stan: **etap M8 — wszystkie etapy prototypu gotowe** — M1 fundament, M2 profile i wyszukiwarka, M3 kalendarz, M4 płatności Stripe, M5 po lekcji, M6 pakiety, serie i Pro, M7 czat, notatki, opinie, e-maile i ranking, M8 panel admina (użytkownicy, weryfikacja, lekcje, spory, płatności, moderacja, ustawienia, statystyki), uczniowie i zaproszenia, finanse z CSV, płatności rodzica, harmonogram zadań i wdrożenie na Vercel.

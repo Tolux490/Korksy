@@ -13,7 +13,7 @@ export default async function SignUpPage({ searchParams }: PageProps<"/rejestrac
   return (
     <>
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold">Załóż konto</h1>
+        <h1 className="text-4xl leading-tight">Załóż konto</h1>
         <p className="text-muted-foreground text-sm">
           Masz już konto?{" "}
           <Link href={typeof next === "string" ? `/logowanie?next=${encodeURIComponent(next)}` : "/logowanie"} className="text-foreground underline underline-offset-4">

@@ -76,7 +76,7 @@ function RuleForm({ rule, onDone }: { rule: Rule | null; onDone: () => void }) {
 
   return (
     <div className="flex flex-col gap-3 rounded-xl border p-4">
-      <h2 className="font-medium">{rule ? "Zmień przedział" : "Dodaj przedział"}</h2>
+      <h2 className="text-lg">{rule ? "Zmień przedział" : "Dodaj przedział"}</h2>
       <form action={action} className="flex flex-col gap-3">
         {rule && <input type="hidden" name="id" value={rule.id} />}
         <div className="grid grid-cols-3 gap-2">
@@ -124,7 +124,7 @@ function CalendarSettings({ tutor }: { tutor: OwnTutor["tutor"] }) {
   const [state, action, pending] = useActionState<StepState, FormData>(saveCalendarSettings, {});
   return (
     <form action={action} className="flex flex-col gap-3 rounded-xl border p-4">
-      <h2 className="font-medium">Ustawienia rezerwacji</h2>
+      <h2 className="text-lg">Ustawienia rezerwacji</h2>
       <div className="grid grid-cols-3 gap-2">
         <Field label="Przerwa" htmlFor="bufferMin">
           <NativeSelect id="bufferMin" name="bufferMin" defaultValue={String(tutor.buffer_min)}>

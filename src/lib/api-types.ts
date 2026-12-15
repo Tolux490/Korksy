@@ -90,6 +90,8 @@ export interface LessonDetail {
   meetingUrl: string | null;
   joinOpensLater: boolean;
   price: number; // grosze
+  /** płatność bezpośrednio u korepetytora (bez płatności w aplikacji) */
+  payDirect: boolean;
   prep: { label: string; text: string }[];
   note: { topic: string | null; wentWell: string | null; toImprove: string | null; homework: string | null; progress: number | null } | null;
   privateNote: string | null;
@@ -279,7 +281,9 @@ export interface TutorDetail {
   walletBalance: number;
   /** liczba tygodni do wyboru przy rezerwacji co tydzień */
   seriesWeeks: number[];
-  /** od kiedy na Korkuj (ISO) */
+  /** tryb bez płatności w aplikacji: tylko pojedyncza lekcja, płatność bezpośrednio u korepetytora */
+  directPayment: boolean;
+  /** od kiedy w serwisie (ISO) */
   memberSince: string | null;
   /** liczba opinii z 1..5 gwiazdkami (indeks 0 = 1★) */
   ratingDistribution: number[];

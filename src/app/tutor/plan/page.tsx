@@ -61,9 +61,18 @@ export default async function TutorPlanPage({ searchParams }: PageProps<"/tutor/
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center gap-3">
-        <h1 className="text-2xl font-semibold">Plan</h1>
+        <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Plan</h1>
         <Badge variant={isPro ? "default" : "secondary"}>{isPro ? "Pro" : "Free"}</Badge>
       </div>
+
+      {!settings.online_payments && (
+        <div className="rounded-xl border border-emerald-600/30 bg-emerald-500/10 p-4 text-sm">
+          <p className="font-medium">Wersja testowa: bez prowizji</p>
+          <p className="text-muted-foreground">
+            Teraz uczniowie płacą Ci bezpośrednio, a my nie pobieramy żadnych opłat. Plan Pro nie jest Ci teraz potrzebny.
+          </p>
+        </div>
+      )}
 
       {introEnd && (
         <div className="rounded-xl border border-emerald-600/30 bg-emerald-500/10 p-4 text-sm">

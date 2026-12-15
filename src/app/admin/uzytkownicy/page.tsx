@@ -56,7 +56,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Użytkownicy</h1>
+      <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Użytkownicy</h1>
 
       <Form action="/admin/uzytkownicy" className="flex flex-wrap items-end gap-2">
         <Input name="q" defaultValue={q} placeholder="Imię, nazwisko lub e-mail" aria-label="Szukaj" className="w-full sm:w-64" />

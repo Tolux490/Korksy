@@ -12,8 +12,8 @@ import { homePathFor, ROLE_LABELS } from "@/lib/roles";
 export function AppShell({ user, children }: { user: CurrentUser; children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="bg-background/95 sticky top-0 z-10 border-b backdrop-blur print:hidden">
-        <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-4 px-4">
+      <header className="bg-background/80 supports-[backdrop-filter]:bg-background/70 border-border/60 sticky top-0 z-20 border-b backdrop-blur-xl print:hidden">
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-6 px-4 sm:px-6">
           <Logo href={homePathFor(user.role)} />
           <AppNav role={user.role} variant="top" />
           <div className="ml-auto flex items-center gap-1">
@@ -23,7 +23,7 @@ export function AppShell({ user, children }: { user: CurrentUser; children: Reac
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-24 md:pb-10">{children}</main>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-28 sm:px-6 md:pt-10 md:pb-16">{children}</main>
 
       <AppNav role={user.role} variant="bottom" />
     </div>

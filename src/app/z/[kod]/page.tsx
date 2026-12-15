@@ -4,6 +4,7 @@ import { PublicHeader } from "@/components/public-header";
 import { TutorAvatar } from "@/components/tutor-avatar";
 import { buttonVariants } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth";
+import { getSettings } from "@/lib/settings";
 import { PAYER_ROLES, type UserRole } from "@/lib/roles";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -30,6 +31,7 @@ export default async function InvitePage({ params }: PageProps<"/z/[kod]">) {
   const { data: students } = isPayer
     ? await (await createClient()).from("students").select("id, first_name").eq("parent_id", user!.id).order("created_at")
     : { data: [] };
+  const direct = !(await getSettings()).online_payments;
   const next = encodeURIComponent(`/z/${kod}`);
 
   return (
@@ -38,7 +40,7 @@ export default async function InvitePage({ params }: PageProps<"/z/[kod]">) {
       <main className="mx-auto flex w-full max-w-md flex-col gap-6 px-4 py-8">
         {!usable || !tutor ? (
           <>
-            <h1 className="text-2xl font-semibold">Zaproszenie nieaktywne</h1>
+            <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Zaproszenie nieaktywne</h1>
             <p className="text-muted-foreground text-sm">
               Ten link został już wykorzystany albo nie istnieje. Poproś korepetytora o nowy albo znajdź go w{" "}
               <Link href="/szukaj" className="underline underline-offset-4">
@@ -53,12 +55,14 @@ export default async function InvitePage({ params }: PageProps<"/z/[kod]">) {
               <TutorAvatar name={tutor.display_name} photoUrl={tutor.photo_url} size="lg" />
               <div>
                 <p className="text-muted-foreground text-sm">Zaproszenie na lekcje od</p>
-                <h1 className="text-2xl font-semibold">{tutor.display_name}</h1>
+                <h1 className="text-[1.75rem] leading-tight sm:text-3xl">{tutor.display_name}</h1>
                 <p className="text-muted-foreground text-sm">{[...new Set(tutor.offerings.map((o) => o.subject?.name))].filter(Boolean).join(", ")}</p>
               </div>
             </div>
             <p className="text-sm">
-              Lekcje rezerwujesz i opłacasz w aplikacji: BLIK-iem, kartą albo przelewem. Dostajesz przypomnienia i notatki z lekcji, a gdy korepetytor odwoła lekcję, oddajemy pieniądze.
+              {direct
+                ? "Lekcje rezerwujesz w aplikacji, a za lekcję płacisz bezpośrednio korepetytorowi. Dostajesz przypomnienia i notatki z lekcji."
+                : "Lekcje rezerwujesz i opłacasz w aplikacji: BLIK-iem, kartą albo przelewem. Dostajesz przypomnienia i notatki z lekcji, a gdy korepetytor odwoła lekcję, oddajemy pieniądze."}
             </p>
 
             {!user ? (

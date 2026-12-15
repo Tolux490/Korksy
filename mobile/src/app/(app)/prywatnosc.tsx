@@ -7,6 +7,7 @@ import { AppText, Button, Card, Field, Screen } from '@/components/ui';
 import { Radius, Spacing, useColors } from '@/constants/theme';
 import { apiGet, apiPost, errorMessage, useApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
+import { BRAND_NAME } from '@/lib/brand';
 
 /** Twoje dane (RODO): kopia danych i usunięcie konta (wymóg App Store i Google Play). */
 export default function PrivacyScreen() {
@@ -35,7 +36,7 @@ function DataCard({ canDelete, onDeleted }: { canDelete: boolean; onDeleted: () 
       if (file.exists) file.delete();
       file.create();
       file.write(JSON.stringify(res.data, null, 2));
-      await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: 'Moje dane z Korki' });
+      await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: `Moje dane z ${BRAND_NAME}` });
     } catch (e) {
       Alert.alert('Nie udało się', errorMessage(e));
     } finally {

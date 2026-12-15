@@ -39,13 +39,13 @@ export default async function AdminVerificationPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Weryfikacja</h1>
+      <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Weryfikacja</h1>
       <p className="text-muted-foreground text-sm">
         Profile aktywują się same po kreatorze. Tu nadajesz znaczek „Zweryfikowany” po sprawdzeniu tożsamości i zaświadczenia z rejestru.
       </p>
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-medium">Do sprawdzenia ({queue?.length ?? 0})</h2>
+        <h2 className="text-lg">Do sprawdzenia ({queue?.length ?? 0})</h2>
         {(queue ?? []).length === 0 && <p className="text-muted-foreground text-sm">Kolejka pusta.</p>}
         <ul className="flex flex-col gap-4">
           {(queue ?? []).map((v) => (
@@ -96,7 +96,7 @@ export default async function AdminVerificationPage() {
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-medium">Ostatnie decyzje</h2>
+        <h2 className="text-lg">Ostatnie decyzje</h2>
         <ul className="divide-y rounded-xl border text-sm">
           {(recent ?? []).map((v) => (
             <li key={v.tutor_id} className="flex flex-wrap items-center gap-2 px-3 py-2">

@@ -35,7 +35,7 @@ export default async function PayerLessonPage({ params }: PageProps<"/panel/lekc
   const { data: lesson } = await supabase
     .from("lessons")
     .select(
-      "id, number, starts_at, ends_at, status, completion_reason, mode, address, meeting_url, price, tutor_id, package_purchase_id, payment:payments!lessons_payment_id_fkey(method), student:students(first_name), booking:bookings!lessons_booking_id_fkey(type, notes, series_payment, stripe_payment_method_id, offering:tutor_offerings(subject:subjects(name)))",
+      "id, number, starts_at, ends_at, status, completion_reason, mode, address, meeting_url, price, tutor_id, package_purchase_id, payment:payments!lessons_payment_id_fkey(method), student:students(first_name), booking:bookings!lessons_booking_id_fkey(type, notes, series_payment, pay_direct, stripe_payment_method_id, offering:tutor_offerings(subject:subjects(name)))",
     )
     .eq("id", id)
     .maybeSingle();
@@ -68,7 +68,7 @@ export default async function PayerLessonPage({ params }: PageProps<"/panel/lekc
   const cancellation =
     isPayer && ["confirmed", "scheduled"].includes(lesson.status) && starts > now ? await previewCancellation(id, "student") : null;
   const disputeDeadline = ends + DISPUTE_WINDOW_H * 3_600_000;
-  const canDispute = isPayer && lesson.status === "completed" && lesson.price > 0 && now <= disputeDeadline;
+  const canDispute = isPayer && lesson.status === "completed" && lesson.price > 0 && !lesson.booking?.pay_direct && now <= disputeDeadline;
   const refunded = (refunds ?? []).reduce((sum, r) => sum + r.amount, 0);
 
   return (
@@ -79,7 +79,7 @@ export default async function PayerLessonPage({ params }: PageProps<"/panel/lekc
 
       <section className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold first-letter:uppercase">{formatLessonTime(lesson.starts_at)}</h1>
+          <h1 className="text-[1.75rem] leading-tight sm:text-3xl first-letter:uppercase">{formatLessonTime(lesson.starts_at)}</h1>
           <Badge variant={status.tone}>{status.label}</Badge>
           <span className="text-muted-foreground text-xs">Nr {ref("lesson", lesson.number)}</span>
         </div>
@@ -157,7 +157,7 @@ export default async function PayerLessonPage({ params }: PageProps<"/panel/lekc
 
       {isPayer && lesson.status === "scheduled" && (
         <section className="flex flex-col gap-3 rounded-xl border border-amber-500/40 bg-amber-500/5 p-4">
-          <h2 className="font-medium">Lekcja z serii czeka na płatność</h2>
+          <h2 className="text-lg">Lekcja z serii czeka na płatność</h2>
           <p className="text-muted-foreground text-sm">
             {lesson.booking?.stripe_payment_method_id
               ? "Pobierzemy opłatę z zapisanej karty 72 h przed lekcją. Możesz też zapłacić od razu."
@@ -180,7 +180,7 @@ export default async function PayerLessonPage({ params }: PageProps<"/panel/lekc
 
       {cancellation && cancellation.kind !== "not_allowed" && (
         <section className="flex flex-col gap-4 rounded-xl border p-4">
-          <h2 className="font-medium">Zmiana planów?</h2>
+          <h2 className="text-lg">Zmiana planów?</h2>
           {lesson.status === "scheduled" ? null : pendingRequest ? (
             <p className="text-sm">
               Czekasz na odpowiedź korepetytora w sprawie terminu:{" "}
@@ -200,7 +200,7 @@ export default async function PayerLessonPage({ params }: PageProps<"/panel/lekc
 
       {note && (
         <section className="flex flex-col gap-2 rounded-xl border p-4 text-sm">
-          <h2 className="font-medium">Notatka z lekcji{note.progress ? ` · postęp ${note.progress}/5` : ""}</h2>
+          <h2 className="text-lg">Notatka z lekcji{note.progress ? ` · postęp ${note.progress}/5` : ""}</h2>
           {[
             ["Temat", note.topic],
             ["Co poszło dobrze", note.went_well],
@@ -219,7 +219,7 @@ export default async function PayerLessonPage({ params }: PageProps<"/panel/lekc
 
       {canReview && (
         <section className="flex flex-col gap-3 rounded-xl border p-4">
-          <h2 className="font-medium">Jak oceniasz lekcję?</h2>
+          <h2 className="text-lg">Jak oceniasz lekcję?</h2>
           <ReviewForm lessonId={id} />
         </section>
       )}
@@ -231,14 +231,14 @@ export default async function PayerLessonPage({ params }: PageProps<"/panel/lekc
 
       {canDispute && (
         <section className="flex flex-col gap-3 rounded-xl border p-4">
-          <h2 className="font-medium">Coś poszło nie tak?</h2>
+          <h2 className="text-lg">Coś poszło nie tak?</h2>
           <DisputeForm lessonId={id} deadline={formatLessonTime(new Date(disputeDeadline))} />
         </section>
       )}
 
       {(disputes ?? []).length > 0 && (
         <section className="rounded-xl border p-4 text-sm">
-          <h2 className="font-medium">Zgłoszenie</h2>
+          <h2 className="text-lg">Zgłoszenie</h2>
           <p className="text-muted-foreground mt-1">
             {disputes![0].status === "open" ? "Sprawdzamy zgłoszenie." : "Rozpatrzone. Szczegóły wysłaliśmy e-mailem."}
           </p>
@@ -258,6 +258,9 @@ export default async function PayerLessonPage({ params }: PageProps<"/panel/lekc
             )}
             {paymentMethod === "wallet" && " · zapłacono z salda"}
           </p>
+          {lesson.booking?.pay_direct && (
+            <p>Płacisz bezpośrednio korepetytorowi (gotówka, BLIK albo przelew). Sposób płatności ustalcie na czacie.</p>
+          )}
         </section>
       )}
     </div>

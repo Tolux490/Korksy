@@ -21,7 +21,7 @@ const schema = z.object({
   address: z.string().trim().max(200).optional(),
   notes: z.string().trim().max(2000).optional(),
   useWallet: z.boolean().optional(),
-  /** adres aplikacji, do którego Stripe wraca po płatności (korki://… / exp://…) */
+  /** adres aplikacji, do którego Stripe wraca po płatności (korksy://… / exp://…) */
   appReturnUrl: z.string().max(300).optional(),
 });
 

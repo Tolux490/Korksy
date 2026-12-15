@@ -107,7 +107,7 @@ function OfferingForm({ subjects, initial, onDone }: { subjects: { id: number; n
 
   return (
     <form ref={formRef} action={action} className="flex flex-col gap-4 rounded-xl border p-4">
-      <h2 className="font-medium">{initial ? `Zmień: ${initial.subject?.name ?? "przedmiot"}` : "Dodaj przedmiot"}</h2>
+      <h2 className="text-lg">{initial ? `Zmień: ${initial.subject?.name ?? "przedmiot"}` : "Dodaj przedmiot"}</h2>
       {initial && <input type="hidden" name="id" value={initial.id} />}
 
       {!initial && (
@@ -222,7 +222,7 @@ function LocationForm({
   const [state, action, pending] = useActionState<StepState, FormData>(saveLocation, {});
   return (
     <form action={action} className="flex flex-col gap-4 rounded-xl border p-4">
-      <h2 className="font-medium">Lekcje stacjonarne</h2>
+      <h2 className="text-lg">Lekcje stacjonarne</h2>
       {needsAddress ? (
         <Field
           label="Adres lekcji u Ciebie"

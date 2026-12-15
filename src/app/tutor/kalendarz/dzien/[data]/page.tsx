@@ -50,7 +50,7 @@ export default async function TutorDayPage({ params }: PageProps<"/tutor/kalenda
           <ChevronLeft />
         </Link>
         <div className="text-center">
-          <h1 className="text-xl font-semibold first-letter:uppercase">{titleFormat.format(at(date))}</h1>
+          <h1 className="text-2xl leading-tight first-letter:uppercase">{titleFormat.format(at(date))}</h1>
           <p className="text-muted-foreground text-sm">
             {count === 0 ? "Brak lekcji" : `${count} ${count === 1 ? "lekcja" : count < 5 ? "lekcje" : "lekcji"}`}
             {plan.isVacation && " · urlop"}

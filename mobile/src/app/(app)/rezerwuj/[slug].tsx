@@ -60,12 +60,18 @@ function BookingForm({ tutor, students }: { tutor: TutorDetail; students: Studen
   const lessonPrice = base === null ? null : trial ? Math.round((base * tutor.trialPricePct!) / 100) : base;
   // aktywny pakiet tego dziecka na ten przedmiot i długość: rezerwacja bez płacenia
   const pkg = tutor.packages.find((p) => p.studentId === studentId && p.offeringId === offering.id && p.duration === duration);
+  // tryb bez płatności w aplikacji: tylko pojedyncza lekcja (albo z już opłaconego pakietu), płatność u korepetytora
+  const direct = tutor.directPayment === true;
   const kinds: { value: Kind; label: string }[] = [
     ...(pkg ? [{ value: 'from_package' as const, label: `Z pakietu (zostało ${pkg.left})` }] : []),
     { value: 'lesson', label: trial ? 'Pierwsza lekcja' : 'Jedna lekcja' },
-    { value: 'series', label: 'Co tydzień' },
-    ...(priceRow?.package4 ? [{ value: 'package4' as const, label: `Pakiet 4 lekcji · ${pln(priceRow.package4)}` }] : []),
-    ...(priceRow?.package8 ? [{ value: 'package8' as const, label: `Pakiet 8 lekcji · ${pln(priceRow.package8)}` }] : []),
+    ...(direct
+      ? []
+      : [
+          { value: 'series' as const, label: 'Co tydzień' },
+          ...(priceRow?.package4 ? [{ value: 'package4' as const, label: `Pakiet 4 lekcji · ${pln(priceRow.package4)}` }] : []),
+          ...(priceRow?.package8 ? [{ value: 'package8' as const, label: `Pakiet 8 lekcji · ${pln(priceRow.package8)}` }] : []),
+        ]),
   ];
   const effectiveKind: Kind = kinds.some((k) => k.value === kind) ? kind : 'lesson';
   const price =
@@ -79,7 +85,7 @@ function BookingForm({ tutor, students }: { tutor: TutorDetail; students: Studen
             ? base
             : lessonPrice;
   // saldo pokrywa pojedynczą (albo pierwszą) lekcję w całości
-  const walletCovers = effectiveKind === 'lesson' && price !== null && price > 0 && tutor.walletBalance >= price;
+  const walletCovers = !direct && effectiveKind === 'lesson' && price !== null && price > 0 && tutor.walletBalance >= price;
   const selectedDay = slots?.find((d) => d.date === day) ?? null;
   const chosen = selectedDay?.slots.find((s) => s.start === start) ?? null;
 
@@ -133,7 +139,14 @@ function BookingForm({ tutor, students }: { tutor: TutorDetail; students: Studen
         }
       } else {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-        Alert.alert('Zarezerwowano', effectiveKind === 'series' ? 'Lekcje są w zakładce Lekcje.' : 'Lekcja jest w zakładce Lekcje.');
+        Alert.alert(
+          'Zarezerwowano',
+          effectiveKind === 'series'
+            ? 'Lekcje są w zakładce Lekcje.'
+            : direct && price
+              ? 'Lekcja jest w zakładce Lekcje. Płatność ustalcie z korepetytorem na czacie.'
+              : 'Lekcja jest w zakładce Lekcje.',
+        );
       }
       router.replace('/');
     } catch (e) {
@@ -250,10 +263,12 @@ function BookingForm({ tutor, students }: { tutor: TutorDetail; students: Studen
             </AppText>
           )}
           <AppText variant="muted">
-            Płacisz BLIK-iem, kartą albo Apple Pay. Bezpłatne odwołanie do {tutor.cancellationWindowH} h przed lekcją.
+            {direct
+              ? `${price ? 'Nic nie płacisz w aplikacji. Za lekcję płacisz bezpośrednio korepetytorowi (gotówka, BLIK albo przelew), sposób ustalicie na czacie. ' : ''}Bezpłatne odwołanie do ${tutor.cancellationWindowH} h przed lekcją.`
+              : `Płacisz BLIK-iem, kartą albo Apple Pay. Bezpłatne odwołanie do ${tutor.cancellationWindowH} h przed lekcją.`}
           </AppText>
           <Button
-            title={price === 0 || effectiveKind === 'from_package' || (walletCovers && useWallet) ? 'Zarezerwuj' : 'Zarezerwuj i zapłać'}
+            title={direct || price === 0 || effectiveKind === 'from_package' || (walletCovers && useWallet) ? 'Zarezerwuj' : 'Zarezerwuj i zapłać'}
             loading={submitting}
             disabled={!start}
             onPress={book}

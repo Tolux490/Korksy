@@ -27,7 +27,7 @@ export default async function AdminSettingsPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold">Ustawienia</h1>
+        <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Ustawienia</h1>
         <p className="text-muted-foreground text-sm">
           Wartości w JSON. Kwoty w groszach, stawki w punktach bazowych (1500 = 15%). Każda zmiana trafia do logu z komentarzem.
         </p>
@@ -63,7 +63,7 @@ export default async function AdminSettingsPage() {
       </ul>
 
       <section className="flex flex-col gap-2">
-        <h2 className="font-medium">Historia zmian</h2>
+        <h2 className="text-lg">Historia zmian</h2>
         {(log ?? []).length === 0 ? (
           <p className="text-muted-foreground text-sm">Brak zmian.</p>
         ) : (

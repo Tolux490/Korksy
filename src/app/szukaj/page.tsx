@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PublicHeader } from "@/components/public-header";
+import { SiteFooter } from "@/components/site-footer";
 import { TutorResults, tutorsCount } from "@/components/tutor-results";
 import { todayInWarsaw } from "@/lib/availability";
 import { referencePoint } from "@/lib/geo";
@@ -23,13 +24,19 @@ export default async function SearchPage({ searchParams }: PageProps<"/szukaj">)
   return (
     <>
       <PublicHeader />
-      <main className="mx-auto grid w-full max-w-5xl gap-6 px-4 py-6 md:grid-cols-[240px_1fr] md:gap-8">
-        <aside aria-label="Filtry">
+      <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 pt-8 pb-16 sm:px-6 md:pt-12">
+        <section aria-label="Filtry" className="flex flex-col gap-6">
+          <div className="flex flex-col gap-2">
+            <h1 className="text-3xl sm:text-4xl">Znajdź korepetytora</h1>
+            <p className="text-muted-foreground">Wolne terminy, opinie po prawdziwych lekcjach i rezerwacja w minutę.</p>
+          </div>
           <SearchFiltersForm filters={filters} subjects={subjects} activeCount={activeFilterCount(filters)} today={todayInWarsaw()} />
-        </aside>
+        </section>
         <section className="flex min-w-0 flex-col gap-4">
-          <div className="flex items-center justify-between gap-3">
-            <h1 className="text-lg font-semibold">{tutorsCount(total)}</h1>
+          <div className="flex items-center justify-between gap-3 border-b pb-4">
+            <p className="text-sm">
+              <span className="font-heading text-ink text-xl font-medium tracking-tight">{tutorsCount(total)}</span>
+            </p>
             <SortSelect filters={filters} hasCenter={hasCenter} />
           </div>
           <TutorResults
@@ -41,6 +48,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/szukaj">)
           />
         </section>
       </main>
+      <SiteFooter />
     </>
   );
 }

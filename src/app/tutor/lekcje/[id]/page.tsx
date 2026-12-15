@@ -37,7 +37,7 @@ export default async function TutorLessonPage({ params }: PageProps<"/tutor/lekc
   const { data: lesson } = await supabase
     .from("lessons")
     .select(
-      "id, number, starts_at, ends_at, status, completion_reason, mode, address, meeting_url, price, platform_fee, tutor_net, student:students(first_name, level, goals, notes), booking:bookings(type, notes, offering:tutor_offerings(subject:subjects(name)))",
+      "id, number, starts_at, ends_at, status, completion_reason, mode, address, meeting_url, price, platform_fee, tutor_net, student:students(first_name, level, goals, notes), booking:bookings(type, notes, pay_direct, offering:tutor_offerings(subject:subjects(name)))",
     )
     .eq("id", id)
     .eq("tutor_id", user.id)
@@ -72,7 +72,7 @@ export default async function TutorLessonPage({ params }: PageProps<"/tutor/lekc
 
       <section className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold first-letter:uppercase">{formatLessonTime(lesson.starts_at)}</h1>
+          <h1 className="text-[1.75rem] leading-tight sm:text-3xl first-letter:uppercase">{formatLessonTime(lesson.starts_at)}</h1>
           <Badge variant={status.tone}>{status.label}</Badge>
           <span className="text-muted-foreground text-xs">Nr {ref("lesson", lesson.number)}</span>
         </div>
@@ -159,7 +159,7 @@ export default async function TutorLessonPage({ params }: PageProps<"/tutor/lekc
 
       {request && lesson.status === "confirmed" && (
         <section className="flex flex-col gap-3 rounded-xl border border-amber-500/40 bg-amber-500/5 p-4">
-          <h2 className="font-medium">Prośba o przeniesienie</h2>
+          <h2 className="text-lg">Prośba o przeniesienie</h2>
           <p className="text-sm">
             Nowy termin: <span className="font-medium first-letter:uppercase">{formatLessonTime(request.new_starts_at)}</span>
           </p>
@@ -170,42 +170,51 @@ export default async function TutorLessonPage({ params }: PageProps<"/tutor/lekc
 
       {lesson.status === "confirmed" && started && (
         <section className="flex flex-col gap-3 rounded-xl border p-4">
-          <h2 className="font-medium">Jak poszła lekcja?</h2>
+          <h2 className="text-lg">Jak poszła lekcja?</h2>
           <OutcomeForm lessonId={id} />
         </section>
       )}
 
       {started && ["confirmed", "completed", "paid_out", "disputed"].includes(lesson.status) && lesson.completion_reason !== "late_cancel" && (
         <section className="flex flex-col gap-3 rounded-xl border p-4">
-          <h2 className="font-medium">Notatka z lekcji</h2>
+          <h2 className="text-lg">Notatka z lekcji</h2>
           <LessonNoteForm lessonId={id} note={note} privateNote={privateNote?.body ?? null} />
         </section>
       )}
 
       {cancellation && cancellation.kind !== "not_allowed" && (
         <section className="flex flex-col gap-3 rounded-xl border p-4">
-          <h2 className="font-medium">{started ? "Lekcja się nie odbyła?" : "Nie możesz poprowadzić lekcji?"}</h2>
+          <h2 className="text-lg">{started ? "Lekcja się nie odbyła?" : "Nie możesz poprowadzić lekcji?"}</h2>
           <TutorCancelForm lessonId={id} message={cancellation.message} started={started} />
         </section>
       )}
 
-      <section className="text-muted-foreground flex flex-col gap-1 text-sm">
-        <p>
-          Cena: {formatPLN(lesson.price)} · prowizja: {formatPLN(lesson.platform_fee ?? 0)} · dla Ciebie:{" "}
-          <span className="text-foreground font-medium">{formatPLN(lesson.tutor_net ?? 0)}</span>
-        </p>
-        <p>
-          {lesson.status === "paid_out"
-            ? transfer
-              ? `Wypłacone ${formatLessonTime(transfer.created_at)}.`
-              : "Rozliczone."
-            : ["completed", "confirmed"].includes(lesson.status)
-              ? "Wypłata 48 h po lekcji. Tyle czasu uczeń ma na zgłoszenie problemu."
-              : lesson.status === "disputed"
-                ? "Wypłata wstrzymana. Uczeń zgłosił problem i czekamy na decyzję zespołu."
-                : ""}
-        </p>
-      </section>
+      {lesson.booking?.pay_direct ? (
+        <section className="text-muted-foreground flex flex-col gap-1 text-sm">
+          <p>
+            Cena: <span className="text-foreground font-medium">{formatPLN(lesson.price)}</span> · bez prowizji
+          </p>
+          <p>Uczeń płaci Ci bezpośrednio (gotówka, BLIK albo przelew). Sposób płatności ustalcie na czacie.</p>
+        </section>
+      ) : (
+        <section className="text-muted-foreground flex flex-col gap-1 text-sm">
+          <p>
+            Cena: {formatPLN(lesson.price)} · prowizja: {formatPLN(lesson.platform_fee ?? 0)} · dla Ciebie:{" "}
+            <span className="text-foreground font-medium">{formatPLN(lesson.tutor_net ?? 0)}</span>
+          </p>
+          <p>
+            {lesson.status === "paid_out"
+              ? transfer
+                ? `Wypłacone ${formatLessonTime(transfer.created_at)}.`
+                : "Rozliczone."
+              : ["completed", "confirmed"].includes(lesson.status)
+                ? "Wypłata 48 h po lekcji. Tyle czasu uczeń ma na zgłoszenie problemu."
+                : lesson.status === "disputed"
+                  ? "Wypłata wstrzymana. Uczeń zgłosił problem i czekamy na decyzję zespołu."
+                  : ""}
+          </p>
+        </section>
+      )}
     </div>
   );
 }

@@ -52,7 +52,7 @@ export default async function AdminLessonsPage({ searchParams }: PageProps<"/adm
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Lekcje</h1>
+      <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Lekcje</h1>
       <Form action="/admin/lekcje" className="flex flex-wrap items-end gap-2">
         <NativeSelect name="status" defaultValue={status ?? ""} aria-label="Status" className="w-48">
           <option value="">Wszystkie statusy</option>

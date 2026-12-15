@@ -41,7 +41,7 @@ export default async function BookingSuccessPage({ searchParams }: PageProps<"/r
   const { data: booking } = await supabase
     .from("bookings")
     .select(
-      "id, type, total_amount, status, series_payment, tutor:tutors(slug, display_name), offering:tutor_offerings(subject:subjects(name)), lessons(id, starts_at, ends_at, status, mode, address, meeting_url)",
+      "id, type, total_amount, status, series_payment, pay_direct, tutor:tutors(slug, display_name), offering:tutor_offerings(subject:subjects(name)), lessons(id, starts_at, ends_at, status, mode, address, meeting_url)",
     )
     .eq("id", bookingId)
     .eq("payer_id", user.id)
@@ -59,47 +59,51 @@ export default async function BookingSuccessPage({ searchParams }: PageProps<"/r
       <Logo />
       {state === "confirmed" && confirmed ? (
         <div className="flex flex-col gap-2">
-          <CheckCircle2 className="size-10 text-emerald-600" aria-hidden />
-          <h1 className="text-2xl font-semibold">Lekcja zarezerwowana</h1>
-          <p className="text-muted-foreground text-sm">
-            {booking.total_amount > 0 ? `Zapłacono ${formatPLN(booking.total_amount)}. ` : ""}
+          <span className="bg-highlight text-ink mb-2 flex size-14 items-center justify-center rounded-full"><CheckCircle2 className="size-7" aria-hidden /></span>
+          <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Lekcja zarezerwowana</h1>
+          <p className="text-muted-foreground">
+            {booking.pay_direct
+              ? `Za lekcję (${formatPLN(booking.total_amount)}) płacisz bezpośrednio korepetytorowi. Sposób płatności ustalcie na czacie. `
+              : booking.total_amount > 0
+                ? `Zapłacono ${formatPLN(booking.total_amount)}. `
+                : ""}
             Przed lekcją wyślemy Ci przypomnienie e-mailem.
           </p>
         </div>
       ) : state === "conflict" && booking.type === "package" ? (
         <div className="flex flex-col gap-2">
-          <CheckCircle2 className="size-10 text-emerald-600" aria-hidden />
-          <h1 className="text-2xl font-semibold">Pakiet aktywny</h1>
-          <p className="text-muted-foreground text-sm">
+          <span className="bg-highlight text-ink mb-2 flex size-14 items-center justify-center rounded-full"><CheckCircle2 className="size-7" aria-hidden /></span>
+          <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Pakiet aktywny</h1>
+          <p className="text-muted-foreground">
             Płatność przyszła po czasie, a pierwszy termin zajął już ktoś inny. Pakiet jest opłacony w całości. Ta lekcja wróciła do pakietu, więc wybierz dla niej inny termin.
           </p>
         </div>
       ) : state === "conflict" ? (
         <div className="flex flex-col gap-2">
-          <XCircle className="text-destructive size-10" aria-hidden />
-          <h1 className="text-2xl font-semibold">Ten termin zajął ktoś inny</h1>
-          <p className="text-muted-foreground text-sm">
+          <span className="bg-destructive/10 text-destructive mb-2 flex size-14 items-center justify-center rounded-full"><XCircle className="size-7" aria-hidden /></span>
+          <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Ten termin zajął ktoś inny</h1>
+          <p className="text-muted-foreground">
             Płatność przyszła po czasie, a termin był już zajęty. Zwróciliśmy całą kwotę. Pieniądze wrócą na Twoje konto w ciągu kilku dni roboczych.
           </p>
         </div>
       ) : state === "failed" || lesson?.status === "expired" ? (
         <div className="flex flex-col gap-2">
-          <XCircle className="text-destructive size-10" aria-hidden />
-          <h1 className="text-2xl font-semibold">Płatność nie doszła do skutku</h1>
-          <p className="text-muted-foreground text-sm">Termin jest znowu wolny. Możesz zarezerwować go jeszcze raz.</p>
+          <span className="bg-destructive/10 text-destructive mb-2 flex size-14 items-center justify-center rounded-full"><XCircle className="size-7" aria-hidden /></span>
+          <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Płatność nie doszła do skutku</h1>
+          <p className="text-muted-foreground">Termin jest znowu wolny. Możesz zarezerwować go jeszcze raz.</p>
         </div>
       ) : (
         <div className="flex flex-col gap-2">
-          <Clock className="size-10 text-amber-500" aria-hidden />
-          <h1 className="text-2xl font-semibold">Czekamy na potwierdzenie płatności</h1>
-          <p className="text-muted-foreground text-sm">
+          <span className="mb-2 flex size-14 items-center justify-center rounded-full bg-amber-100 text-amber-700"><Clock className="size-7" aria-hidden /></span>
+          <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Czekamy na potwierdzenie płatności</h1>
+          <p className="text-muted-foreground">
             Przy przelewie przez Przelewy24 bank potwierdza płatność z opóźnieniem. Do tego czasu trzymamy dla Ciebie termin. Odśwież stronę za chwilę.
           </p>
         </div>
       )}
 
       {lesson && (
-        <section className="flex flex-col gap-1 rounded-xl border p-4 text-sm">
+        <section className="bg-card ring-foreground/[0.06] shadow-soft flex flex-col gap-1.5 rounded-3xl p-5 text-sm ring-1">
           <p className="font-medium">
             {booking.offering?.subject?.name ?? "Lekcja"} · {booking.tutor?.display_name}
             {booking.type === "trial" && " · lekcja próbna"}

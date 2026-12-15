@@ -27,7 +27,7 @@ export function ExternalCalendars({ calendars }: { calendars: ExternalCalendar[]
   return (
     <section className="flex flex-col gap-4 rounded-xl border p-4">
       <div className="flex flex-col gap-1">
-        <h2 className="font-medium">Twój kalendarz blokuje terminy</h2>
+        <h2 className="text-lg">Twój kalendarz blokuje terminy</h2>
         <p className="text-muted-foreground text-sm">
           Podepnij kalendarz Google, Apple albo Outlook. Godziny, w których masz tam coś zaplanowanego, znikną z wolnych terminów
           (sprawdzamy co 15 minut). Widzimy tylko godziny zajętości, bez tytułów i opisów.

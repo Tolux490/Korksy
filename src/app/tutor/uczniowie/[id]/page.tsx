@@ -44,7 +44,7 @@ export default async function TutorStudentPage({ params }: PageProps<"/tutor/ucz
       </Link>
       <section className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold">{student.first_name}</h1>
+          <h1 className="text-[1.75rem] leading-tight sm:text-3xl">{student.first_name}</h1>
           <Badge variant={pair.source === "own" ? "default" : "secondary"}>{pair.source === "own" ? "własny uczeń" : "z wyszukiwarki"}</Badge>
         </div>
         <p className="text-muted-foreground text-sm">
@@ -69,7 +69,7 @@ export default async function TutorStudentPage({ params }: PageProps<"/tutor/ucz
       </Link>
 
       <section className="flex flex-col gap-2">
-        <h2 className="font-medium">Lekcje ({lessons?.length ?? 0})</h2>
+        <h2 className="text-lg">Lekcje ({lessons?.length ?? 0})</h2>
         <ul className="divide-y rounded-xl border text-sm">
           {(lessons ?? []).map((l) => {
             const s = lessonStatus(l.status);

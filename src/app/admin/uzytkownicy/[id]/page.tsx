@@ -77,7 +77,7 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/uzytko
 
       <section className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold">{profile.full_name || "brak"}</h1>
+          <h1 className="text-[1.75rem] leading-tight sm:text-3xl">{profile.full_name || "brak"}</h1>
           <Badge variant="secondary">{ROLE_LABELS[profile.role as UserRole]}</Badge>
           {profile.is_suspended && <Badge variant="destructive">zawieszone</Badge>}
           {profile.deleted_at ? (
@@ -104,7 +104,7 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/uzytko
 
       {tutor && (
         <section className="flex flex-col gap-2 rounded-xl border p-4 text-sm">
-          <h2 className="font-medium">Profil korepetytora</h2>
+          <h2 className="text-lg">Profil korepetytora</h2>
           <p>
             Status: <span className="font-medium">{tutor.status}</span> · plan {tutor.plan} ·{" "}
             <Link href={`/korepetytor/${tutor.slug}`} className="underline underline-offset-4">
@@ -125,7 +125,7 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/uzytko
 
       {(children ?? []).length > 0 && (
         <section className="flex flex-col gap-2 text-sm">
-          <h2 className="font-medium">Uczniowie na koncie</h2>
+          <h2 className="text-lg">Uczniowie na koncie</h2>
           <ul className="flex flex-wrap gap-2">
             {(children ?? []).map((c) => (
               <li key={c.id} className="rounded-md border px-2 py-1">
@@ -138,7 +138,7 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/uzytko
       )}
 
       <section className="flex flex-col gap-2">
-        <h2 className="font-medium">Ostatnie lekcje</h2>
+        <h2 className="text-lg">Ostatnie lekcje</h2>
         {(lessons ?? []).length === 0 ? (
           <p className="text-muted-foreground text-sm">Brak.</p>
         ) : (
@@ -165,7 +165,7 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/uzytko
 
       {profile.deletion_requested_at && !profile.deleted_at && (
         <section className="flex max-w-xl flex-col gap-2 rounded-xl border p-4">
-          <h2 className="font-medium">Prośba o usunięcie konta</h2>
+          <h2 className="text-lg">Prośba o usunięcie konta</h2>
           <p className="text-muted-foreground text-sm">
             Użytkownik usunął konto {formatDate(profile.deletion_requested_at)}. Dane zostaną zanonimizowane po okresie karencji (ustawienie
             account_deletion_grace_days). Do tego czasu możesz konto przywrócić.
@@ -177,11 +177,11 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/uzytko
       {!isSelf && (
         <section className="grid gap-4 md:grid-cols-3">
           <div className="flex flex-col gap-2 rounded-xl border p-4">
-            <h2 className="font-medium">{profile.is_suspended ? "Odwieszenie" : "Zawieszenie"}</h2>
+            <h2 className="text-lg">{profile.is_suspended ? "Odwieszenie" : "Zawieszenie"}</h2>
             <SuspendForm userId={id} suspended={profile.is_suspended} />
           </div>
           <div className="flex flex-col gap-2 rounded-xl border p-4">
-            <h2 className="font-medium">Rola</h2>
+            <h2 className="text-lg">Rola</h2>
             {profile.role === "student_minor" ? (
               <p className="text-muted-foreground text-sm">Konto dziecka. Rolą zarządza rodzic.</p>
             ) : (
@@ -189,7 +189,7 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/uzytko
             )}
           </div>
           <div className="flex flex-col gap-2 rounded-xl border p-4">
-            <h2 className="font-medium">Hasło</h2>
+            <h2 className="text-lg">Hasło</h2>
             <p className="text-muted-foreground text-xs">Jednorazowy link do ustawienia nowego hasła. Przekaż go użytkownikowi.</p>
             <ResetLinkForm userId={id} />
           </div>
@@ -197,7 +197,7 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/uzytko
       )}
 
       <section className="flex flex-col gap-2">
-        <h2 className="font-medium">Historia działań adminów</h2>
+        <h2 className="text-lg">Historia działań adminów</h2>
         {(log ?? []).length === 0 ? (
           <p className="text-muted-foreground text-sm">Brak.</p>
         ) : (

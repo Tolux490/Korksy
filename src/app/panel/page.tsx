@@ -86,7 +86,7 @@ export default async function PanelPage({ searchParams }: PageProps<"/panel">) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">Cześć, {firstName}!</h1>
+        <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Cześć, {firstName}!</h1>
         {user.role !== "student_minor" && (
           <Link href="/panel/platnosci" className="text-muted-foreground text-sm underline-offset-4 hover:underline">
             {balance > 0 ? `Saldo: ${formatPLN(balance)}` : "Płatności i potwierdzenia"}
@@ -200,7 +200,7 @@ export default async function PanelPage({ searchParams }: PageProps<"/panel">) {
               <CardDescription>
                 {user.role === "student_minor"
                   ? "Gdy rodzic zarezerwuje lekcję, zobaczysz ją tutaj."
-                  : "Znajdź korepetytora, wybierz termin i zapłać BLIK-iem."}
+                  : "Znajdź korepetytora i zarezerwuj wolny termin."}
               </CardDescription>
             )}
           </CardHeader>
@@ -217,7 +217,7 @@ export default async function PanelPage({ searchParams }: PageProps<"/panel">) {
       {isParent && (
         <section className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
-            <h2 className="font-medium">Dzieci</h2>
+            <h2 className="text-lg">Dzieci</h2>
             <Link href="/panel/dzieci" className={buttonVariants({ variant: "outline", size: "sm" })}>
               Zarządzaj
             </Link>

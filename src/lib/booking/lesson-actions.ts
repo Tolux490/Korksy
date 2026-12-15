@@ -19,6 +19,7 @@ const DB_ERRORS: Record<string, string> = {
   dispute_window_closed: "Od lekcji minęło już 48 h, więc nie można jej zgłosić.",
   lesson_not_disputable: "Tej lekcji nie można zgłosić.",
   free_lesson_not_disputable: "Bezpłatnej lekcji nie można zgłosić.",
+  direct_payment_not_disputable: "Za tę lekcję płaci się bezpośrednio korepetytorowi, więc ewentualny zwrot ustalacie między sobą. Jeśli coś było nie w porządku, napisz do nas.",
   reschedule_one_pending: "Czekasz już na odpowiedź w sprawie innego terminu.",
   lesson_not_reschedulable: "Tej lekcji nie można już przenieść.",
   request_not_pending: "Ta prośba została już rozpatrzona.",
@@ -34,7 +35,7 @@ async function loadLesson(lessonId: string) {
   const { data } = await createAdminClient()
     .from("lessons")
     .select(
-      "id, tutor_id, student_id, starts_at, ends_at, status, price, payment_id, booking_id, package_purchase_id, student:students(parent_id), tutor:tutors(cancellation_window_h, stripe_account_id, payouts_enabled), payment:payments!lessons_payment_id_fkey(stripe_payment_intent_id, stripe_charge_id, method)",
+      "id, tutor_id, student_id, starts_at, ends_at, status, price, payment_id, booking_id, package_purchase_id, student:students(parent_id), tutor:tutors(cancellation_window_h, stripe_account_id, payouts_enabled), payment:payments!lessons_payment_id_fkey(stripe_payment_intent_id, stripe_charge_id, method), booking:bookings!lessons_booking_id_fkey(pay_direct)",
     )
     .eq("id", lessonId)
     .maybeSingle();
@@ -101,6 +102,7 @@ export async function previewCancellation(lessonId: string, by: CancelledBy): Pr
     firstLessonFreeH: Number(settings.data?.value ?? 2),
     isFirstLessonWithTutor: await isFirstLessonWithTutor(lesson),
     isPackageLesson: !!lesson.package_purchase_id,
+    payDirect: lesson.booking?.pay_direct ?? false,
   });
 }
 

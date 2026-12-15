@@ -10,6 +10,7 @@ import { Radius, Spacing, useColors, useHue } from '@/constants/theme';
 import { apiPut, errorMessage } from '@/lib/api';
 import { isoToLocal, pln, ratingText, weekdayShort } from '@/lib/dates';
 import { subjectLook } from '@/lib/subjects';
+import { BRAND_NAME } from '@/lib/brand';
 
 /** 1 opinia, 3 opinie, 12 opinii */
 export function reviewsCount(n: number): string {
@@ -71,7 +72,7 @@ function NameRow({ name, verified, size = 17 }: { name: string; verified: boolea
   );
 }
 
-/** Gwiazdka z oceną i liczbą opinii albo "Nowy na Korkuj" (jeszcze bez opinii). */
+/** Gwiazdka z oceną i liczbą opinii albo "Nowy na Korksy" (jeszcze bez opinii). */
 export function TrustRow({ tutor: t, compact }: { tutor: Pick<TutorCard, 'rating' | 'ratingCount'>; compact?: boolean }) {
   const c = useColors();
   return (
@@ -83,7 +84,7 @@ export function TrustRow({ tutor: t, compact }: { tutor: Pick<TutorCard, 'rating
           <Text style={[styles.ratingCount, { color: c.textMuted }]}>{compact ? `(${t.ratingCount})` : `(${reviewsCount(t.ratingCount)})`}</Text>
         </View>
       ) : (
-        <Pill label="Nowy na Korkuj" tone="accent" />
+        <Pill label={`Nowy na ${BRAND_NAME}`} tone="accent" />
       )}
     </View>
   );

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 /**
- * App Links (Android): strona potwierdza, że aplikacja pl.korki.app może otwierać jej linki.
+ * App Links (Android): strona potwierdza, że aplikacja pl.korksy.app może otwierać jej linki.
  * ANDROID_CERT_SHA256: odcisk certyfikatu z EAS (eas credentials) albo Google Play (kilka po przecinku).
  */
 export function GET() {
@@ -10,7 +10,7 @@ export function GET() {
   return NextResponse.json([
     {
       relation: ["delegate_permission/common.handle_all_urls"],
-      target: { namespace: "android_app", package_name: "pl.korki.app", sha256_cert_fingerprints: fingerprints },
+      target: { namespace: "android_app", package_name: "pl.korksy.app", sha256_cert_fingerprints: fingerprints },
     },
   ]);
 }

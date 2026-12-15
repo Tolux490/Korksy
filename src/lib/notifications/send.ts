@@ -23,7 +23,7 @@ async function lessonContext(admin: Admin, lessonId: string) {
   const { data } = await admin
     .from("lessons")
     .select(
-      "id, starts_at, ends_at, mode, address, meeting_url, student:students(first_name), booking:bookings(offering:tutor_offerings(subject:subjects(name)), tutor:tutors(display_name))",
+      "id, starts_at, ends_at, mode, address, meeting_url, price, student:students(first_name), booking:bookings(pay_direct, offering:tutor_offerings(subject:subjects(name)), tutor:tutors(display_name))",
     )
     .eq("id", lessonId)
     .maybeSingle();
@@ -67,6 +67,8 @@ async function buildContext(admin: Admin, userId: string, type: string, payload:
     ctx.tutorName = lesson?.booking?.tutor?.display_name;
     ctx.studentName = lesson?.student?.first_name;
     ctx.mode = lesson?.mode;
+    ctx.payDirect = lesson?.booking?.pay_direct ?? false;
+    if (ctx.payDirect) ctx.amount ??= lesson?.price;
   }
   if (type === "package_ending" && str(payload.package_id)) {
     const { data: pkg } = await admin

@@ -27,6 +27,8 @@ export interface EmailContext {
   note?: string;
   /** stały termin: "wtorki 17:00" */
   standingWhen?: string;
+  /** Płatność bezpośrednio u korepetytora (tryb bez płatności w aplikacji); amount = cena lekcji. */
+  payDirect?: boolean;
 }
 
 export interface RenderedEmail {
@@ -65,7 +67,7 @@ export function renderEmail(type: string, c: EmailContext): RenderedEmail | null
   switch (type) {
     case "booking_confirmed":
       return {
-        ...wrap(`Lekcja zarezerwowana: ${line}`, [hello, `Rezerwacja opłacona: ${line}.`, "W załączniku jest plik .ics. Kliknij go, żeby dodać lekcję do kalendarza."], {
+        ...wrap(`Lekcja zarezerwowana: ${line}`, [hello, c.payDirect ? `Rezerwacja potwierdzona: ${line}. Za lekcję (${formatPLN(c.amount ?? 0)}) płacisz bezpośrednio korepetytorowi, ustalcie sposób na czacie.` : `Rezerwacja opłacona: ${line}.`, "W załączniku jest plik .ics. Kliknij go, żeby dodać lekcję do kalendarza."], {
           label: "Szczegóły lekcji",
           href: lessonLink(c),
         }),
@@ -73,7 +75,7 @@ export function renderEmail(type: string, c: EmailContext): RenderedEmail | null
       };
     case "booking_confirmed_tutor":
       return {
-        ...wrap(`Nowa lekcja: ${line}`, [hello, `Masz nową, opłaconą lekcję: ${line}.`, "Pieniądze trafią do Ciebie 48 h po lekcji."], {
+        ...wrap(`Nowa lekcja: ${line}`, c.payDirect ? [hello, `Masz nową lekcję: ${line}.`, `Uczeń płaci Ci bezpośrednio (${formatPLN(c.amount ?? 0)}), ustalcie sposób na czacie.`] : [hello, `Masz nową, opłaconą lekcję: ${line}.`, "Pieniądze trafią do Ciebie 48 h po lekcji."], {
           label: "Otwórz lekcję",
           href: lessonLink(c),
         }),
@@ -85,7 +87,7 @@ export function renderEmail(type: string, c: EmailContext): RenderedEmail | null
         href: lessonLink(c),
       });
     case "lesson_cancelled":
-      return wrap(`Lekcja odwołana: ${line}`, [hello, `Lekcja ${line} została odwołana.`, c.recipientIsTutor ? "Termin wrócił do Twojego kalendarza." : "Jeśli należy Ci się zwrot, znajdziesz go na saldzie w aplikacji albo na koncie, zależnie od wybranej opcji."], {
+      return wrap(`Lekcja odwołana: ${line}`, [hello, `Lekcja ${line} została odwołana.`, c.recipientIsTutor ? "Termin wrócił do Twojego kalendarza." : c.payDirect ? "Termin jest znowu wolny w kalendarzu korepetytora." : "Jeśli należy Ci się zwrot, znajdziesz go na saldzie w aplikacji albo na koncie, zależnie od wybranej opcji."], {
         label: "Szczegóły",
         href: lessonLink(c),
       });
@@ -121,7 +123,7 @@ export function renderEmail(type: string, c: EmailContext): RenderedEmail | null
             { label: "Wgraj dokument", href: `${c.appUrl}/tutor/weryfikacja` },
           );
     case "moderation_warning":
-      return wrap("Wiadomość od zespołu Korkuj", [
+      return wrap(`Wiadomość od zespołu ${BRAND_NAME}`, [
         hello,
         c.note ?? "Jedna z Twoich wiadomości naruszyła regulamin.",
         "Prosimy o kulturalny kontakt. Kolejne naruszenia regulaminu mogą skończyć się zawieszeniem konta.",

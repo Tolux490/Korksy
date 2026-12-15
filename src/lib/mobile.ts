@@ -39,7 +39,7 @@ const one = <T>(value: T | T[] | null | undefined): T | null => (Array.isArray(v
 const mapsUrl = (place: string | null) => (place ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}` : null);
 
 const LESSON_FIELDS =
-  "id, number, starts_at, ends_at, status, completion_reason, mode, address, meeting_url, price, tutor_id, student_id, package_purchase_id, payment:payments!lessons_payment_id_fkey(method), student:students(first_name, level, goals, notes, parent_id, user_id), booking:bookings!lessons_booking_id_fkey(notes, offering:tutor_offerings(subject:subjects(name)))";
+  "id, number, starts_at, ends_at, status, completion_reason, mode, address, meeting_url, price, tutor_id, student_id, package_purchase_id, payment:payments!lessons_payment_id_fkey(method), student:students(first_name, level, goals, notes, parent_id, user_id), booking:bookings!lessons_booking_id_fkey(notes, pay_direct, offering:tutor_offerings(subject:subjects(name)))";
 
 export async function getLessonDetail(supabase: Db, user: ApiUser, lessonId: string, now: number): Promise<LessonDetail | null> {
   const { data: l } = await supabase.from("lessons").select(LESSON_FIELDS).eq("id", lessonId).maybeSingle();
@@ -103,6 +103,7 @@ export async function getLessonDetail(supabase: Db, user: ApiUser, lessonId: str
     meetingUrl: canJoin ? l.meeting_url : null,
     joinOpensLater: joinOpensLater(l, now),
     price: l.price,
+    payDirect: l.booking?.pay_direct ?? false,
     prep:
       viewer === "tutor"
         ? prepNotes({ bookingNotes: l.booking?.notes ?? null, goals: l.student?.goals ?? null, studentNotes: l.student?.notes ?? null, lastNote: null, privateNote: null })
@@ -133,7 +134,7 @@ export async function getLessonDetail(supabase: Db, user: ApiUser, lessonId: str
       review:
         viewer === "payer" && !review && ["completed", "paid_out"].includes(l.status) && !["late_cancel", "student_no_show"].includes(l.completion_reason ?? ""),
       disputeUntil:
-        viewer === "payer" && l.status === "completed" && l.price > 0 && now <= disputeUntil && !disputes?.length ? new Date(disputeUntil).toISOString() : null,
+        viewer === "payer" && l.status === "completed" && l.price > 0 && !l.booking?.pay_direct && now <= disputeUntil && !disputes?.length ? new Date(disputeUntil).toISOString() : null,
       reschedule: viewer === "payer" && l.status === "confirmed" && starts > now && !pending && !!cancel,
       decideReschedule: viewer === "tutor" && l.status === "confirmed" && !!pending,
     },

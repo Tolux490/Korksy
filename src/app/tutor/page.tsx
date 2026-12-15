@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { requireRole } from "@/lib/auth";
 import { requestTime } from "@/lib/clock";
 import { formatPLN } from "@/lib/money/split";
+import { getSettings } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { formatLessonTime } from "@/lib/time";
 import { toWarsaw, warsawToUtc } from "@/lib/warsaw-time";
@@ -67,7 +68,7 @@ export default async function TutorDashboardPage({ searchParams }: PageProps<"/t
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold">Pulpit</h1>
+        <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Pulpit</h1>
         <Badge variant={tutor?.status === "active" ? "default" : "secondary"}>{status.label}</Badge>
         {tutor?.plan === "pro" && <Badge variant="outline">Pro</Badge>}
       </div>
@@ -111,7 +112,7 @@ export default async function TutorDashboardPage({ searchParams }: PageProps<"/t
 
       {((toMark ?? []).length > 0 || (requests ?? []).length > 0) && (
         <section className="flex flex-col gap-3">
-          <h2 className="font-medium">Do zrobienia</h2>
+          <h2 className="text-lg">Do zrobienia</h2>
           <ul className="flex flex-col divide-y rounded-xl border border-amber-500/40">
             {(requests ?? []).map((r) => (
               <li key={r.id}>
@@ -139,7 +140,7 @@ export default async function TutorDashboardPage({ searchParams }: PageProps<"/t
 
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <h2 className="font-medium">Najbliższe lekcje</h2>
+          <h2 className="text-lg">Najbliższe lekcje</h2>
           <Link href="/tutor/kalendarz" className="text-muted-foreground text-sm underline underline-offset-4">
             Kalendarz
           </Link>
@@ -172,7 +173,7 @@ export default async function TutorDashboardPage({ searchParams }: PageProps<"/t
         )}
       </section>
 
-      {!tutor?.payouts_enabled && tutor?.status !== "draft" && (
+      {(await getSettings()).online_payments && !tutor?.payouts_enabled && tutor?.status !== "draft" && (
         <Card>
           <CardHeader>
             <CardTitle>Podłącz konto do wypłat</CardTitle>

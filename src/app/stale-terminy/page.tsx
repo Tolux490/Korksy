@@ -29,7 +29,7 @@ export default async function StandingPage() {
   return (
     <div className="flex max-w-2xl flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold">Stałe terminy</h1>
+        <h1 className="text-[1.75rem] leading-tight sm:text-3xl">Stałe terminy</h1>
         <p className="text-muted-foreground text-sm">
           Ta sama godzina co tydzień, zarezerwowana dla ucznia. Każdą lekcję trzeba opłacić najpóźniej 24 h przed (albo automatycznie z karty), inaczej
           termin się zwalnia.
@@ -58,7 +58,7 @@ export default async function StandingPage() {
         return (
           <section key={s.id} className="flex flex-col gap-3 rounded-xl border p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-semibold">{label.charAt(0).toUpperCase() + label.slice(1)}</h2>
+              <h2 className="text-lg">{label.charAt(0).toUpperCase() + label.slice(1)}</h2>
               <Badge variant={s.status === "active" && !s.awaitingPayment ? "default" : "secondary"}>
                 {s.status === "proposed" ? "propozycja" : s.awaitingPayment ? "czeka na płatność" : "aktywny"}
               </Badge>

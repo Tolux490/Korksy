@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
@@ -7,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText, Button } from '@/components/ui';
 import { Radius, Spacing, useColors } from '@/constants/theme';
 import { API_URL } from '@/lib/api';
+import { BRAND_NAME } from '@/lib/brand';
 import { useSession } from '@/lib/session';
 
 export default function LoginScreen() {
@@ -38,9 +40,12 @@ export default function LoginScreen() {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.screen}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={{ gap: 6 }}>
-            <AppText variant="title" style={{ fontSize: 32 }}>
-              Korki
-            </AppText>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Image source={require('@/assets/images/logo-mark.png')} style={{ width: 40, height: 40 }} accessibilityIgnoresInvertColors />
+              <AppText variant="title" style={{ fontSize: 32 }}>
+                {BRAND_NAME}
+              </AppText>
+            </View>
             <AppText variant="muted">Zaloguj się tym samym kontem co na stronie.</AppText>
           </View>
 

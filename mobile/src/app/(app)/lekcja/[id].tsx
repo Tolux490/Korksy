@@ -99,6 +99,13 @@ export default function LessonScreen() {
           </>
         )}
         {l.viewer !== 'tutor' && l.price > 0 && <AppText variant="muted">Cena: {pln(l.price)}</AppText>}
+        {l.payDirect && l.price > 0 && (
+          <AppText variant="muted">
+            {l.viewer === 'tutor'
+              ? `Uczeń płaci Ci bezpośrednio (${pln(l.price)}), bez prowizji. Sposób płatności ustalcie na czacie.`
+              : 'Płacisz bezpośrednio korepetytorowi (gotówka, BLIK albo przelew). Sposób ustalcie na czacie.'}
+          </AppText>
+        )}
       </Card>
 
       {l.prep.length > 0 && (

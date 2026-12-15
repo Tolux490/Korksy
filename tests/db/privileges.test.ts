@@ -56,7 +56,7 @@ describe("uprawnienia do funkcji", () => {
   });
 
   it("funkcje płatności i statusów są tylko dla serwera", async () => {
-    for (const fn of ["confirm_booking_payment", "create_booking_hold", "transition_lesson", "fail_booking_payment", "expire_stale_holds"]) {
+    for (const fn of ["confirm_booking_payment", "create_booking_hold", "create_direct_booking", "transition_lesson", "fail_booking_payment", "expire_stale_holds"]) {
       const { rows } = await db.query<{ anon: boolean; auth: boolean; service: boolean }>(
         `select has_function_privilege('anon', p.oid, 'EXECUTE') as anon,
                 has_function_privilege('authenticated', p.oid, 'EXECUTE') as auth,

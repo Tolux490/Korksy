@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { STEPS, type StepNumber } from "@/lib/onboarding";
+import { getSettings } from "@/lib/settings";
 import { getOwnTutor } from "@/lib/tutor-self";
 import { getSubjects } from "@/lib/tutors";
 import { cn } from "@/lib/utils";
@@ -63,14 +64,14 @@ export default async function OnboardingStepPage({ params }: PageProps<"/onboard
         <p className="text-muted-foreground text-xs">
           Krok {step} z {STEPS.length}
         </p>
-        <h1 className="text-2xl font-semibold">{current.title}</h1>
+        <h1 className="text-[1.75rem] leading-tight sm:text-3xl">{current.title}</h1>
       </div>
 
       {step === 1 && <StepBasics own={own} />}
       {step === 2 && <StepOfferings own={own} subjects={await getSubjects()} />}
       {step === 3 && <StepAbout own={own} />}
       {step === 4 && <StepAvailability own={own} />}
-      {step === 5 && <StepPublish own={own} />}
+      {step === 5 && <StepPublish own={own} onlinePayments={(await getSettings()).online_payments} />}
     </>
   );
 }

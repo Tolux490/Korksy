@@ -10,6 +10,7 @@ import { apiPost, errorMessage, useApi } from '@/lib/api';
 import { permissionDenied } from '@/lib/permissions';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
+import { BRAND_NAME } from '@/lib/brand';
 
 const STATUS: Record<VerificationData['status'], { label: string; tone: 'default' | 'secondary' | 'destructive' | 'outline'; text: string }> = {
   none: { label: 'brak', tone: 'secondary', text: 'Wgraj dokument tożsamości albo zaświadczenie z Rejestru Sprawców Przestępstw na Tle Seksualnym.' },
@@ -21,7 +22,7 @@ const STATUS: Record<VerificationData['status'], { label: string; tone: 'default
 
 const MAX_BYTES = 10 * 1024 * 1024;
 
-/** Weryfikacja korepetytora: dokument do prywatnego schowka (tylko zespół Korki go widzi) i zgłoszenie. */
+/** Weryfikacja korepetytora: dokument do prywatnego schowka (tylko nasz zespół go widzi) i zgłoszenie. */
 export default function VerificationScreen() {
   const { user } = useSession();
   const { data, error, refreshing, reload } = useApi<VerificationData>('/api/v1/tutor/verification');
@@ -79,7 +80,7 @@ export default function VerificationScreen() {
       </Card>
       {data.status !== 'approved' && data.status !== 'submitted' && (
         <Card>
-          <AppText variant="muted">Dokument trafia do prywatnego schowka. Zobaczy go tylko osoba z zespołu Korki, która go sprawdza.</AppText>
+          <AppText variant="muted">Dokument trafia do prywatnego schowka. Zobaczy go tylko osoba z zespołu {BRAND_NAME}, która go sprawdza.</AppText>
           <Button title="Zrób zdjęcie dokumentu" loading={busy} onPress={fromCamera} />
           <Button variant="outline" title="Wybierz plik (PDF, JPG, PNG)" disabled={busy} onPress={fromFiles} />
         </Card>

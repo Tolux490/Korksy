@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PublicHeader } from "@/components/public-header";
+import { SiteFooter } from "@/components/site-footer";
 import { TutorResults, tutorsCount } from "@/components/tutor-results";
 import { buttonVariants } from "@/components/ui/button";
 import { type City, findCity, findDistrict, type Place } from "@/lib/geo";
 import { PAGE_SIZE, parseSearchParams, searchHref } from "@/lib/search-params";
 import { getSubjects, searchTutors } from "@/lib/tutors";
+import { getSettings } from "@/lib/settings";
 
 type Props = PageProps<"/korepetycje/[przedmiot]/[miasto]/[[...dzielnica]]">;
 
@@ -31,7 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const path = `/korepetycje/${subject.slug}/${city.slug}${district ? `/${district.slug}` : ""}`;
   return {
     title: heading(subject.name_genitive, city, district),
-    description: `Sprawdzeni korepetytorzy: ${subject.name.toLowerCase()} ${city.locative}${district ? ` (${district.name})` : ""}. Opinie po opłaconych lekcjach, rezerwacja i płatność BLIK online.`,
+    description: `Sprawdzeni korepetytorzy: ${subject.name.toLowerCase()} ${city.locative}${district ? ` (${district.name})` : ""}. Opinie po lekcjach i rezerwacja wolnych terminów online.`,
     alternates: { canonical: path },
   };
 }
@@ -44,16 +46,17 @@ export default async function SeoListingPage({ params, searchParams }: Props) {
   const page = parseSearchParams(await searchParams).strona ?? 1;
 
   const filters = parseSearchParams({ przedmiot: subject.slug, miasto: city.slug, dzielnica: district?.slug });
-  const [{ results, total }, subjects] = await Promise.all([
+  const [{ results, total }, subjects, settings] = await Promise.all([
     searchTutors({ ...filters, strona: page }),
     getSubjects(),
+    getSettings(),
   ]);
   const basePath = `/korepetycje/${subject.slug}/${city.slug}${district ? `/${district.slug}` : ""}`;
 
   return (
     <>
       <PublicHeader />
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6">
+      <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 pt-8 pb-16 sm:px-6 md:pt-12">
         <nav className="text-muted-foreground text-xs" aria-label="Okruszki">
           <Link href="/szukaj" className="hover:underline">
             Korepetycje
@@ -65,12 +68,13 @@ export default async function SeoListingPage({ params, searchParams }: Props) {
           {district && ` / ${district.name}`}
         </nav>
 
-        <div className="flex flex-col gap-2">
-          <h1 className="text-2xl font-semibold">{heading(subject.name_genitive, city, district)}</h1>
-          <p className="text-muted-foreground text-sm">
-            {tutorsCount(total)} · opinie tylko po opłaconych lekcjach · płatność BLIK, Przelewy24 lub kartą
+        <div className="flex flex-col gap-3 border-b pb-6">
+          <h1 className="text-4xl leading-[1.05] sm:text-5xl">{heading(subject.name_genitive, city, district)}</h1>
+          <p className="text-muted-foreground">
+            {tutorsCount(total)} · opinie tylko po lekcjach
+            {settings.online_payments ? " · płatność BLIK, Przelewy24 lub kartą" : " · rezerwacja w kalendarzu"}
           </p>
-          <Link href={searchHref(filters)} className={buttonVariants({ variant: "outline", size: "sm", className: "self-start" })}>
+          <Link href={searchHref(filters)} className={buttonVariants({ variant: "outline", className: "mt-1 self-start" })}>
             Więcej filtrów: cena, dni, poziom
           </Link>
         </div>
@@ -109,21 +113,22 @@ export default async function SeoListingPage({ params, searchParams }: Props) {
             .map((s) => ({ href: `/korepetycje/${s.slug}/${city.slug}`, label: s.name }))}
         />
       </main>
+      <SiteFooter />
     </>
   );
 }
 
 function LinkList({ title, links }: { title: string; links: { href: string; label: string; current?: boolean }[] }) {
   return (
-    <section className="flex flex-col gap-2">
-      <h2 className="text-sm font-medium">{title}</h2>
+    <section className="flex flex-col gap-3">
+      <h2 className="text-lg">{title}</h2>
       <ul className="flex flex-wrap gap-2">
         {links.map((l) => (
           <li key={l.href}>
             <Link
               href={l.href}
               aria-current={l.current ? "page" : undefined}
-              className="bg-muted hover:bg-muted/70 aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground rounded-full px-3 py-1 text-xs"
+              className="bg-card hover:border-foreground/25 aria-[current=page]:bg-primary aria-[current=page]:border-primary aria-[current=page]:text-primary-foreground rounded-full border px-3.5 py-1.5 text-sm transition-colors"
             >
               {l.label}
             </Link>
