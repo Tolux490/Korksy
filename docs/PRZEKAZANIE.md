@@ -62,3 +62,8 @@ Przed prawdziwym startem:
   (`npx vercel env pull .env.local` po `vercel login` i `vercel link`) albo trzeba je wpisać w ustawieniach
   środowiska sesji w chmurze. Bez `SUPABASE_SERVICE_ROLE_KEY` nie działają skrypty administracyjne.
 - `npm install`, potem `npm run dev` (port 3000). Testy: `npm run typecheck && npm run lint && npm test`.
+- Ustalenie z 15.12: wszystko idzie przez chmurę. Właściciel nie uruchamia plików ani poleceń, tylko pisze w czacie.
+  Claude pracuje w środowisku „Korksy” (instaluje paczki strony, reklamy i aplikacji na starcie) i wysyła zmiany na GitHuba.
+  Vercel połączony z repozytorium Tolux490/Korksy: gałąź robocza daje link podglądu (do pokazywania koledze),
+  `master` = produkcja (scalać do `master` tylko na prośbę właściciela). Komputer w Holandii (Desktop\korki) po powrocie
+  aktualizuje się przez `git pull` z GitHuba; robi to Claude na tym komputerze.
