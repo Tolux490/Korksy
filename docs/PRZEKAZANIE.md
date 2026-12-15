@@ -67,3 +67,8 @@ Przed prawdziwym startem:
   Vercel połączony z repozytorium Tolux490/Korksy: gałąź robocza daje link podglądu (do pokazywania koledze),
   `master` = produkcja (scalać do `master` tylko na prośbę właściciela). Komputer w Holandii (Desktop\korki) po powrocie
   aktualizuje się przez `git pull` z GitHuba; robi to Claude na tym komputerze.
+- Dostępy w środowisku „Korksy” (od 15.12): token Vercel (api.vercel.com) i klucz Secret Supabase (nagłówek `apikey`)
+  zapisane jako sekrety sieciowe; proxy je wstawia, wartości nie ma w plikach. W `.env.local` w chmurze:
+  `SUPABASE_SERVICE_ROLE_KEY=sb_secret_proxyinjected` (atrapa), resztę daje `vercel env pull` z tokenem-atrapą.
+  Skrypty Node uruchamiać z `NODE_USE_ENV_PROXY=1` (inaczej fetch nie przechodzi przez proxy).
+  Projekt Vercel „korki” jest połączony z GitHubem (Tolux490/Korksy), produkcja = `master`.
