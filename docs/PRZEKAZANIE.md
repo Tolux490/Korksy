@@ -45,10 +45,10 @@ Właściciel:
 - `npx.cmd vercel login`, potem `npx.cmd vercel deploy --prod` (na produkcji jest jeszcze stare logo „korki”).
 - W Supabase → Authentication → URL Configuration dodać Redirect URL `korksy://**` (nowy schemat aplikacji).
 - Kupić korksy.pl przed publikacją reklamy (reklama kończy się adresem korksy.pl).
-- Wygenerować portrety testowych korepetytorów (prompty: `reklama/dla-elevenlabs/PORTRETY.txt`).
+- Zdjęcia testowych korepetytorów: decyzja z 15.12 to darmowe zdjęcia z Unsplash, nie portrety AI. Są w `scripts/demo-photos/` (21 osób). Wgrać na bazę poleceniem `npx tsx scripts/demo-photos.mts` (potrzebny `.env.local`).
 
 Przed prawdziwym startem:
-- Ukryć testowych korepetytorów (`@korkuj.test`, 22 profile) na stronie, bo prawdziwi rodzice mogliby ich rezerwować.
+- Ukryć testowych korepetytorów (`@korkuj.test`, 22 profile) na stronie, bo prawdziwi rodzice mogliby ich rezerwować. Zdjęcia z Unsplash przedstawiają prawdziwych ludzi, więc zdjąć je razem z kontami (`npx tsx scripts/demo-photos.mts --usun`).
 
 ## Powiązane projekty
 
