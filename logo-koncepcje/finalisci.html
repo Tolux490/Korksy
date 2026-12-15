@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Korksy: finaliści</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@500;600;700&family=Funnel+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root { --green: #006d48; --deep: #043726; --ink: #0b1f17; --ivory: #fbfaf6; --lime: #d9ef7c; --mk: var(--green); --mk-fg: #fff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ivory); color: var(--ink); font-family: "Funnel Sans", system-ui, sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 48px 24px 96px; }
+  h1, h2, h3, .wm { font-family: "Funnel Display", system-ui, sans-serif; letter-spacing: -0.03em; }
+  h1 { font-size: 40px; font-weight: 600; margin: 0 0 8px; }
+  h2 { font-size: 24px; font-weight: 600; margin: 48px 0 6px; }
+  .lead, .sub { color: #4b5a53; line-height: 1.5; max-width: 720px; }
+  .lead { margin: 0 0 32px; }
+  .sub { margin: 0 0 18px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: #fff; border-radius: 24px; padding: 20px; box-shadow: 0 0 0 1px rgb(11 31 23 / 0.06); }
+  .card h3 { margin: 0 0 4px; font-size: 18px; font-weight: 600; display: flex; gap: 8px; align-items: center; }
+  .card p { margin: 0 0 16px; font-size: 13px; color: #6b7a73; line-height: 1.45; }
+  .pill { font-size: 11px; font-family: "Funnel Display"; font-weight: 600; border-radius: 999px; padding: 2px 8px; background: #e8ece9; }
+  .pill.new { background: var(--lime); }
+  .big { background: var(--ivory); border-radius: 18px; display: grid; place-items: center; padding: 18px; }
+  .big svg { width: 120px; height: 120px; }
+  .sizes { display: flex; align-items: end; gap: 14px; margin-top: 14px; }
+  .sizes svg { display: block; }
+  .on-dark { background: var(--deep); --mk: #fff; --mk-fg: var(--deep); }
+
+  /* nagłówek strony */
+  .site { background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 1px rgb(11 31 23 / 0.08); margin-bottom: 12px; }
+  .site-bar { height: 60px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; border-bottom: 1px solid rgb(11 31 23 / 0.07); background: rgb(251 250 246 / 0.9); }
+  .brand { display: flex; align-items: center; gap: 8px; }
+  .brand svg { width: 30px; height: 30px; }
+  .brand .wm { font-size: 22px; font-weight: 600; }
+  .wm i { font-style: normal; color: #9bc23a; }
+  .on-dark .wm { color: #fff; }
+  .on-dark .wm i { color: var(--lime); }
+  .nav { display: flex; gap: 18px; align-items: center; font-size: 14px; color: #3e4c46; }
+  .btn { background: var(--green); color: #fff; border-radius: 999px; padding: 8px 14px; font-weight: 500; }
+  @media (max-width: 700px) { .nav .hide { display: none; } }
+
+  /* telefon */
+  .phones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 900px) { .phones { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 600px) { .phones { grid-template-columns: 1fr; } }
+  .phones > div { min-width: 0; }
+  .phone { border-radius: 28px; padding: 22px 16px; background: linear-gradient(160deg, #2c3b53, #6b4f6a 60%, #c98a6b); }
+  .phone .apps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 8px; }
+  .app { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; color: #fff; }
+  .ic { width: 100%; max-width: 54px; aspect-ratio: 1; border-radius: 14px; overflow: hidden; }
+  .ic.ph { background: rgb(255 255 255 / 0.22); }
+  .ic.ph2 { background: rgb(255 255 255 / 0.35); }
+  .ic svg { width: 100%; height: 100%; display: block; }
+  .ic.ours { background: var(--green); --mk: #fff; --mk-fg: var(--green); }
+  .phone-name { color: rgb(255 255 255 / 0.85); font-size: 12px; margin-top: 14px; text-align: center; font-family: "Funnel Display"; }
+
+  /* karty przeglądarki */
+  .tabs { background: #dfe3e1; border-radius: 14px; padding: 8px 8px 0; display: flex; flex-wrap: wrap; gap: 4px; }
+  .tab { display: inline-flex; align-items: center; gap: 7px; background: #eef1ef; border-radius: 9px 9px 0 0; padding: 8px 12px; font-size: 12px; color: #444; }
+  .tab.ours { background: #fff; color: var(--ink); }
+  .tab .ph { width: 16px; height: 16px; border-radius: 4px; background: #b9c0bd; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="D" viewBox="0 0 120 120">
+      <path d="M40 12H82Q108 12 108 38V70Q108 96 82 96H46L22 110Q17 113 18 107L20 92Q12 84 12 70V38Q12 12 40 12Z" fill="var(--mk)"/>
+      <path d="M47 30V78M75 42 52 60 77 78" stroke="var(--mk-fg)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <circle cx="86" cy="30" r="7" fill="var(--lime)"/>
+    </symbol>
+    <symbol id="E" viewBox="0 0 120 120">
+      <path d="M16 28Q15.5 21 22.5 20L97 11Q104 10 104.3 17L106 92Q106.3 99 99.3 100L25 109Q18 110 17.7 103Z" fill="var(--lime)"/>
+      <path d="M47 30V90M79 44 54 64 81 90" stroke="var(--ink)" stroke-width="12.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </symbol>
+    <symbol id="H" viewBox="0 0 120 120">
+      <rect x="14" y="22" width="92" height="88" rx="24" fill="var(--mk)"/>
+      <rect x="34" y="10" width="11" height="24" rx="5.5" fill="var(--lime)"/>
+      <rect x="75" y="10" width="11" height="24" rx="5.5" fill="var(--lime)"/>
+      <path d="M48 46V92M75 56 53 72 77 92" stroke="var(--mk-fg)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </symbol>
+    <symbol id="I" viewBox="0 0 120 120">
+      <rect width="120" height="120" rx="30" fill="var(--green)"/>
+      <path d="M40 24V94M72 48 46 70 74 94" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <circle cx="91" cy="88" r="9" fill="var(--lime)"/>
+    </symbol>
+    <!-- Hybryda D+E: dymek-naklejka z zakreślacza -->
+    <symbol id="DE" viewBox="0 0 120 120">
+      <g transform="rotate(-6 60 60)">
+        <path d="M40 14H82Q107 14 107 39V69Q107 94 82 94H48L25 108Q20 111 21 105L23 91Q13 83 13 69V39Q13 14 40 14Z" fill="var(--lime)"/>
+      </g>
+      <path d="M48 30V80M76 43 54 61 78 80" stroke="var(--ink)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </symbol>
+    <!-- Hybryda H+I: kartka kalendarza z k. -->
+    <symbol id="HI" viewBox="0 0 120 120">
+      <rect x="12" y="20" width="96" height="92" rx="26" fill="var(--mk)"/>
+      <rect x="34" y="8" width="11" height="24" rx="5.5" fill="var(--mk)"/>
+      <rect x="75" y="8" width="11" height="24" rx="5.5" fill="var(--mk)"/>
+      <rect x="36.5" y="14" width="6" height="12" rx="3" fill="var(--lime)"/>
+      <rect x="77.5" y="14" width="6" height="12" rx="3" fill="var(--lime)"/>
+      <path d="M42 44V94M70 60 48 76 72 94" stroke="var(--mk-fg)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <circle cx="88" cy="89" r="7.5" fill="var(--lime)"/>
+    </symbol>
+  </defs>
+</svg>
+
+<main>
+  <h1>Korksy: finaliści</h1>
+  <p class="lead">Twoje cztery (D, E, H, I) plus dwie hybrydy z nich. Każdy pokazany tam, gdzie ludzie naprawdę go zobaczą: nagłówek strony, ekran telefonu, karta przeglądarki.</p>
+
+  <h2>Znaki</h2>
+  <p class="sub">Duży znak, wersja na ciemnym tle i małe rozmiary (32, 24, 16 px). Najważniejszy test: czy w 16 px dalej wiesz, co to jest.</p>
+  <div class="grid" id="marks"></div>
+
+  <h2>Nagłówek strony</h2>
+  <p class="sub">Tak będzie wyglądał pasek na górze korksy.pl.</p>
+  <div id="headers"></div>
+
+  <h2>Ekran telefonu</h2>
+  <p class="sub">Ikona aplikacji wśród innych (szare kwadraty zastępują cudze aplikacje).</p>
+  <div class="phones" id="phones"></div>
+
+  <h2>Karta przeglądarki</h2>
+  <p class="sub">Favicon 16 px między innymi kartami.</p>
+  <div class="tabs" id="tabs"></div>
+</main>
+
+<script>
+  const C = [
+    { id: "D", name: "Dymek z k", note: "Rozmowa z korepetytorem i kropka przypomnienia." },
+    { id: "E", name: "Zakreślacz", note: "k na limonkowym pociągnięciu zakreślacza." },
+    { id: "H", name: "Kartka z kalendarza", note: "Wolne terminy i rezerwacja." },
+    { id: "I", name: "k. z kropką", note: "Minimalizm, napis z kropką.", dot: true },
+    { id: "DE", name: "Dymek-zakreślacz", note: "Hybryda D+E: dymek w kolorze zakreślacza, przechylony jak naklejka.", hybrid: true },
+    { id: "HI", name: "Kalendarz z k.", note: "Hybryda H+I: kartka kalendarza z k i kropką, kółka jak spirala notesu.", hybrid: true, dot: true },
+  ];
+  const svg = (id, s, cls = "") => `<svg ${s ? `width="${s}" height="${s}"` : ""} class="${cls}"><use href="#${id}"/></svg>`;
+  const wm = (c) => `<span class="wm">korksy${c.dot ? "<i>.</i>" : ""}</span>`;
+  const iconInner = (c) =>
+    c.id === "I" ? svg("I") : c.id === "E" || c.id === "DE"
+      ? `<svg viewBox="-12 -12 144 144"><use href="#${c.id}" width="120" height="120"/></svg>`
+      : `<svg viewBox="-16 -16 152 152"><use href="#${c.id}" width="120" height="120"/></svg>`;
+
+  document.getElementById("marks").innerHTML = C.map((c) => `
+    <div class="card">
+      <h3>${c.id} · ${c.name}${c.hybrid ? ' <span class="pill new">nowe</span>' : ""}</h3>
+      <p>${c.note}</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="big">${svg(c.id)}</div>
+        <div class="big on-dark">${svg(c.id)}</div>
+      </div>
+      <div class="sizes">${svg(c.id, 32)}${svg(c.id, 24)}${svg(c.id, 16)}</div>
+    </div>`).join("");
+
+  document.getElementById("headers").innerHTML = C.map((c) => `
+    <div class="site"><div class="site-bar">
+      <div class="brand">${svg(c.id)}${wm(c)}</div>
+      <div class="nav"><span class="hide">Znajdź korepetytora</span><span class="hide">Dla korepetytorów</span><span>Zaloguj się</span><span class="btn">Załóż konto</span></div>
+    </div></div>`).join("");
+
+  const ph = (n, k = 1) => `<div class="app"><div class="ic ${k ? "ph" : "ph2"}"></div><span>&nbsp;</span></div>`;
+  document.getElementById("phones").innerHTML = C.map((c) => `
+    <div><div class="phone"><div class="apps">
+      ${ph()}${ph(0, 0)}${ph()}${ph()}
+      ${ph(0, 0)}<div class="app"><div class="ic ours">${iconInner(c)}</div><span>Korksy</span></div>${ph()}${ph(0, 0)}
+      ${ph()}${ph()}${ph(0, 0)}${ph()}
+    </div></div><div class="phone-name" style="color:var(--ink)">${c.id} · ${c.name}</div></div>`).join("");
+
+  document.getElementById("tabs").innerHTML = C.map((c) => `
+    <span class="tab"><span class="ph"></span>Poczta</span>
+    <span class="tab ours">${svg(c.id, 16)}Korksy (${c.id})</span>`).join("");
+</script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!doctype html><html lang=pl><head><meta charset=utf-8>
+<link href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@500;600&family=Funnel+Sans:wght@400;500&display=swap" rel=stylesheet>
+<style>
+:root{--green:#006d48;--deep:#043726;--ink:#0b1f17;--ivory:#fbfaf6;--lime:#d9ef7c;--mk:var(--green);--mk-fg:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--ivory);color:var(--ink);font-family:'Funnel Sans',sans-serif;width:1200px;padding:36px 40px}
+h1{font-family:'Funnel Display';font-weight:600;letter-spacing:-.03em;font-size:34px;margin:0 0 6px}
+.lead{color:#5b6a63;margin:0 0 22px;font-size:15px}
+.head,.row{display:grid;grid-template-columns:190px 130px 130px 150px 300px 130px;gap:14px;align-items:center}
+.head{font-size:12px;color:#6b7a73;padding:0 0 8px}
+.row{background:#fff;border-radius:22px;padding:14px 16px;margin-bottom:12px;box-shadow:0 0 0 1px rgb(11 31 23/.06)}
+.name b{font-family:'Funnel Display';font-weight:600;font-size:22px;letter-spacing:-.02em;display:block}
+.name span{font-size:13px;color:#6b7a73}
+.name em{font-style:normal;font-size:11px;background:var(--lime);border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:middle;font-family:'Funnel Display';font-weight:600}
+.box{height:110px;border-radius:16px;display:grid;place-items:center;background:var(--ivory)}
+.box svg{width:84px;height:84px}
+.dark{background:var(--deep);--mk:#fff;--mk-fg:var(--deep)}
+.sizes{display:flex;align-items:end;gap:12px}.sizes svg{display:block}
+.bar{height:56px;border-radius:14px;background:#fff;box-shadow:0 0 0 1px rgb(11 31 23/.1);display:flex;align-items:center;justify-content:space-between;padding:0 14px}
+.brand{display:flex;align-items:center;gap:7px}.brand svg{width:28px;height:28px}
+.wm{font-family:'Funnel Display';font-weight:600;font-size:21px;letter-spacing:-.03em}.wm i{font-style:normal;color:#9bc23a}
+.btn{background:var(--green);color:#fff;border-radius:99px;padding:7px 12px;font-size:13px}
+.wall{height:110px;border-radius:16px;background:linear-gradient(160deg,#2c3b53,#6b4f6a 60%,#c98a6b);display:grid;place-items:center}
+.ic{width:60px;height:60px;border-radius:15px;overflow:hidden;background:var(--green);--mk:#fff;--mk-fg:var(--green)}.ic svg{width:100%;height:100%;display:block}
+.lbl{color:#fff;font-size:11px;text-align:center;margin-top:4px}
+</style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="D" viewBox="0 0 120 120">
+      <path d="M40 12H82Q108 12 108 38V70Q108 96 82 96H46L22 110Q17 113 18 107L20 92Q12 84 12 70V38Q12 12 40 12Z" fill="var(--mk)"/>
+      <path d="M47 30V78M75 42 52 60 77 78" stroke="var(--mk-fg)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <circle cx="86" cy="30" r="7" fill="var(--lime)"/>
+    </symbol>
+    <symbol id="E" viewBox="0 0 120 120">
+      <path d="M16 28Q15.5 21 22.5 20L97 11Q104 10 104.3 17L106 92Q106.3 99 99.3 100L25 109Q18 110 17.7 103Z" fill="var(--lime)"/>
+      <path d="M47 30V90M79 44 54 64 81 90" stroke="var(--ink)" stroke-width="12.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </symbol>
+    <symbol id="H" viewBox="0 0 120 120">
+      <rect x="14" y="22" width="92" height="88" rx="24" fill="var(--mk)"/>
+      <rect x="34" y="10" width="11" height="24" rx="5.5" fill="var(--lime)"/>
+      <rect x="75" y="10" width="11" height="24" rx="5.5" fill="var(--lime)"/>
+      <path d="M48 46V92M75 56 53 72 77 92" stroke="var(--mk-fg)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </symbol>
+    <symbol id="I" viewBox="0 0 120 120">
+      <rect width="120" height="120" rx="30" fill="var(--green)"/>
+      <path d="M40 24V94M72 48 46 70 74 94" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <circle cx="91" cy="88" r="9" fill="var(--lime)"/>
+    </symbol>
+    <!-- Hybryda D+E: dymek-naklejka z zakreślacza -->
+    <symbol id="DE" viewBox="0 0 120 120">
+      <g transform="rotate(-6 60 60)">
+        <path d="M40 14H82Q107 14 107 39V69Q107 94 82 94H48L25 108Q20 111 21 105L23 91Q13 83 13 69V39Q13 14 40 14Z" fill="var(--lime)"/>
+      </g>
+      <path d="M48 30V80M76 43 54 61 78 80" stroke="var(--ink)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </symbol>
+    <!-- Hybryda H+I: kartka kalendarza z k. -->
+    <symbol id="HI" viewBox="0 0 120 120">
+      <rect x="12" y="20" width="96" height="92" rx="26" fill="var(--mk)"/>
+      <rect x="34" y="8" width="11" height="24" rx="5.5" fill="var(--mk)"/>
+      <rect x="75" y="8" width="11" height="24" rx="5.5" fill="var(--mk)"/>
+      <rect x="36.5" y="14" width="6" height="12" rx="3" fill="var(--lime)"/>
+      <rect x="77.5" y="14" width="6" height="12" rx="3" fill="var(--lime)"/>
+      <path d="M42 44V94M70 60 48 76 72 94" stroke="var(--mk-fg)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <circle cx="88" cy="89" r="7.5" fill="var(--lime)"/>
+    </symbol>
+  </defs>
+</svg>
+
+<h1>Korksy: finaliści</h1><p class=lead>D, E, H, I i dwie hybrydy. W każdym wierszu: znak na jasnym i ciemnym tle, małe rozmiary (32 / 24 / 16 px), nagłówek strony i ikona na telefonie.</p>
+<div class=head><span></span><span>Jasne tło</span><span>Ciemne tło</span><span>32 / 24 / 16 px</span><span>Nagłówek strony</span><span>Telefon</span></div>
+<div id=rows></div>
+<script>
+const C=[['D','Dymek z k','rozmowa i przypomnienie'],['E','Zakreślacz','k na pociągnięciu zakreślacza'],['H','Kartka z kalendarza','wolne terminy'],['I','k. z kropką','minimalizm',1],['DE','Dymek-zakreślacz','hybryda D+E',0,1],['HI','Kalendarz z k.','hybryda H+I',1,1]];
+const s=(id,n)=>'<svg '+(n?'width='+n+' height='+n:'')+'><use href=#'+id+' /></svg>';
+const ic=id=>id==='I'?s('I'):'<svg viewBox="'+((id==='E'||id==='DE')?'-12 -12 144 144':'-16 -16 152 152')+'"><use href=#'+id+' width=120 height=120 /></svg>';
+document.getElementById('rows').innerHTML=C.map(([id,n,d,dot,h])=>'<div class=row><div class=name><b>'+id+' · '+n+(h?'<em>nowe</em>':'')+'</b><span>'+d+'</span></div><div class=box>'+s(id)+'</div><div class="box dark">'+s(id)+'</div><div class=sizes>'+s(id,32)+s(id,24)+s(id,16)+'</div><div class=bar><div class=brand>'+s(id)+'<span class=wm>korksy'+(dot?'<i>.</i>':'')+'</span></div><span class=btn>Załóż konto</span></div><div class=wall><div><div class=ic>'+ic(id)+'</div><div class=lbl>Korksy</div></div></div></div>').join('');
+</script></body></html>

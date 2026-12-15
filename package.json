@@ -1,0 +1,26 @@
+{
+  "name": "korksy-reklama",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Reklama Korksy 9:16 (Remotion). Na tym PC node_modules to dowiązanie do Desktop/YT/shorts; gdzie indziej: npm install.",
+  "scripts": {
+    "studio": "remotion studio",
+    "render": "remotion render korksy-9x16 out/korksy-reklama-9x16.mp4",
+    "still": "remotion still",
+    "render-v2": "remotion render korksy-v2 out/korksy-reklama-v2-oscar.mp4"
+  },
+  "dependencies": {
+    "remotion": "4.0.540",
+    "@remotion/cli": "4.0.540",
+    "@remotion/bundler": "4.0.540",
+    "@remotion/renderer": "4.0.540",
+    "@remotion/media-utils": "4.0.540",
+    "@remotion/google-fonts": "4.0.540",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "@types/react": "19.2.2"
+  }
+}

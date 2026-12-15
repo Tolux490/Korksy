@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Korksy: koncepcje logo, runda 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@500;600;700&family=Funnel+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --green: #006d48;
+    --deep: #043726;
+    --ink: #0b1f17;
+    --ivory: #fbfaf6;
+    --lime: #d9ef7c;
+    --mk: var(--green);
+    --mk-fg: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ivory); color: var(--ink); font-family: "Funnel Sans", system-ui, sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 48px 24px 96px; }
+  h1, h2, .wm { font-family: "Funnel Display", system-ui, sans-serif; letter-spacing: -0.03em; }
+  h1 { font-size: 40px; font-weight: 600; margin: 0 0 8px; }
+  .lead { color: #4b5a53; margin: 0 0 32px; max-width: 680px; line-height: 1.5; }
+  .compare { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 40px; }
+  @media (max-width: 860px) { .compare { grid-template-columns: repeat(3, 1fr); } }
+  .compare a { background: #fff; border-radius: 22px; padding: 18px 12px 14px; text-align: center; color: inherit; text-decoration: none; box-shadow: 0 0 0 1px rgb(11 31 23 / 0.06); }
+  .compare svg { width: 72px; height: 72px; display: block; margin: 0 auto 10px; }
+  .compare b { font-family: "Funnel Display"; font-weight: 600; font-size: 15px; display: block; }
+  .compare span { font-size: 12px; color: #6b7a73; }
+  .concept { background: #fff; border-radius: 28px; box-shadow: 0 0 0 1px rgb(11 31 23 / 0.06), 0 12px 40px -20px rgb(11 31 23 / 0.25); padding: 28px; margin-bottom: 28px; }
+  .head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+  .tag { font-family: "Funnel Display"; font-weight: 600; background: var(--ink); color: #fff; border-radius: 999px; padding: 4px 12px; font-size: 14px; }
+  .tag.rec { background: var(--lime); color: var(--ink); }
+  .tag.ref { background: #e8ece9; color: var(--ink); }
+  h2 { font-size: 26px; font-weight: 600; margin: 0; }
+  .why { color: #4b5a53; margin: 0 0 24px; line-height: 1.5; max-width: 760px; }
+  .row { display: grid; grid-template-columns: 220px 1fr; gap: 20px; }
+  @media (max-width: 760px) { .row { grid-template-columns: 1fr; } }
+  .hero { background: var(--ivory); border-radius: 22px; display: grid; place-items: center; padding: 20px; }
+  .hero svg { width: 160px; height: 160px; }
+  .uses { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 560px) { .uses { grid-template-columns: 1fr; } }
+  .tile { border-radius: 22px; padding: 20px; display: flex; flex-direction: column; justify-content: center; gap: 14px; min-height: 110px; }
+  .tile.light { background: var(--ivory); }
+  .tile.dark { background: var(--deep); color: #fff; --mk: #ffffff; --mk-fg: var(--deep); }
+  .lockup { display: flex; align-items: center; gap: 10px; }
+  .lockup svg { width: 40px; height: 40px; flex: none; }
+  .wm { font-size: 34px; font-weight: 600; line-height: 1; }
+  .wm i { font-style: normal; color: var(--lime); }
+  .light .wm i { color: #9bc23a; }
+  .dark .wm { color: #fff; }
+  .small { display: flex; align-items: end; gap: 18px; }
+  .appicon { width: 72px; height: 72px; border-radius: 18px; overflow: hidden; background: var(--green); --mk: #ffffff; --mk-fg: var(--green); box-shadow: 0 6px 18px -8px rgb(0 0 0 / 0.4); }
+  .appicon svg { width: 100%; height: 100%; display: block; }
+  .fav { display: flex; align-items: end; gap: 10px; }
+  .fav svg { display: block; }
+  .label { font-size: 12px; color: #6b7a73; }
+  .dark .label { color: rgb(255 255 255 / 0.6); }
+  .tab { display: inline-flex; align-items: center; gap: 8px; background: #fff; border-radius: 10px 10px 0 0; padding: 8px 14px; font-size: 13px; box-shadow: 0 0 0 1px rgb(11 31 23 / 0.08); align-self: flex-start; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- D: Dymek z k (porównanie) -->
+    <symbol id="chat" viewBox="0 0 120 120">
+      <path d="M40 12H82Q108 12 108 38V70Q108 96 82 96H46L22 110Q17 113 18 107L20 92Q12 84 12 70V38Q12 12 40 12Z" fill="var(--mk)"/>
+      <path d="M47 30V78M75 42 52 60 77 78" stroke="var(--mk-fg)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <circle cx="86" cy="30" r="7" fill="var(--lime)"/>
+    </symbol>
+
+    <!-- E: Zakreślacz -->
+    <symbol id="hl" viewBox="0 0 120 120">
+      <path d="M16 28Q15.5 21 22.5 20L97 11Q104 10 104.3 17L106 92Q106.3 99 99.3 100L25 109Q18 110 17.7 103Z" fill="var(--lime)"/>
+      <path d="M47 30V90M79 44 54 64 81 90" stroke="var(--ink)" stroke-width="12.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </symbol>
+
+    <!-- F: Ołówek k -->
+    <symbol id="pencil" viewBox="0 0 120 120">
+      <rect x="31" y="6" width="22" height="15" rx="6" fill="var(--lime)"/>
+      <rect x="31" y="19" width="22" height="8" fill="#c7d2cd"/>
+      <rect x="31" y="27" width="22" height="57" fill="var(--mk)"/>
+      <path d="M31 84H53L42 107Z" fill="#ecca9c"/>
+      <path d="M38.2 99.2H45.8L42 107Z" fill="var(--ink)"/>
+      <path d="M87 30 58 59 89 92" stroke="var(--mk)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </symbol>
+
+    <!-- G: Iskra (moment „aha”) -->
+    <symbol id="spark" viewBox="0 0 120 120">
+      <path d="M36 16V102M70 52 42 76 74 102" stroke="var(--mk)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <path d="M88 10Q90.5 27.5 108 30Q90.5 32.5 88 50Q85.5 32.5 68 30Q85.5 27.5 88 10Z" fill="var(--lime)"/>
+    </symbol>
+
+    <!-- H: Kartka z kalendarza -->
+    <symbol id="calk" viewBox="0 0 120 120">
+      <rect x="14" y="22" width="92" height="88" rx="24" fill="var(--mk)"/>
+      <rect x="34" y="10" width="11" height="24" rx="5.5" fill="var(--lime)"/>
+      <rect x="75" y="10" width="11" height="24" rx="5.5" fill="var(--lime)"/>
+      <path d="M48 46V92M75 56 53 72 77 92" stroke="var(--mk-fg)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </symbol>
+
+    <!-- I: k. z kropką -->
+    <symbol id="dot" viewBox="0 0 120 120">
+      <rect width="120" height="120" rx="30" fill="var(--green)"/>
+      <path d="M40 24V94M72 48 46 70 74 94" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <circle cx="91" cy="88" r="9" fill="var(--lime)"/>
+    </symbol>
+  </defs>
+</svg>
+
+<main>
+  <h1>Korksy: runda 2</h1>
+  <p class="lead">Pięć nowych kierunków i dymek do porównania. Korek zostaje w odwodzie jako maskotka (puste stany, strona 404, mailing), nie jako logo.</p>
+  <nav class="compare" id="compare"></nav>
+  <div id="list"></div>
+</main>
+
+<script>
+  const C = [
+    { id: "chat", tag: "D", cls: "ref", name: "Dymek z k", short: "porównanie",
+      why: "Z poprzedniej rundy. Rozmowa z korepetytorem plus kropka przypomnienia. Czytelny w każdym rozmiarze, ale dymki ma wiele aplikacji do czatu, więc łatwo go pomylić." },
+    { id: "hl", tag: "E", cls: "rec", name: "Zakreślacz", short: "polecam",
+      why: "Litera k na limonkowym pociągnięciu zakreślacza, lekko pod kątem. Każdy uczeń zna ten gest: tu jest najważniejsze. Wyrasta wprost z wyglądu strony (limonkowe wyróżnienia), działa na jasnym i ciemnym tle bez zmian i wygląda jak naklejka. Najbardziej „marka”, najmniej „szablon”." },
+    { id: "pencil", tag: "F", cls: "", name: "Ołówek k", short: "nauka wprost",
+      why: "Pionowa kreska litery k to ołówek z limonkową gumką. Od razu mówi „nauka”, jest zabawny i nadal czytelny jako litera. W 16 px ołówek zamienia się w zwykłą kreskę, ale k zostaje." },
+    { id: "spark", tag: "G", cls: "", name: "Iskra „aha”", short: "zrozumienie",
+      why: "Mocne k i limonkowa iskra w miejscu, gdzie „zaskakuje”: moment, w którym uczeń w końcu rozumie. Lekki, optymistyczny, dobrze wygląda w animacji (iskra może błysnąć po rezerwacji)." },
+    { id: "calk", tag: "H", cls: "", name: "Kartka z kalendarza", short: "terminy",
+      why: "Kartka kalendarza z limonkowymi kółkami i literą k. Mówi o tym, co nas wyróżnia: wolne terminy i rezerwacja. Bardzo czytelna jako ikona aplikacji, trochę bardziej użytkowa niż charakterystyczna." },
+    { id: "dot", tag: "I", cls: "", name: "k. z kropką", short: "minimalizm",
+      why: "Najprostszy i najbardziej „premium”: k z limonkową kropką, jak pewne siebie zdanie. Napis to „korksy” z kropką. Ponadczasowy i elegancki, ale opowiada najmniej o tym, co robimy.", dotted: true },
+  ];
+
+  const use = (id, w, h, extra = "") => `<svg ${w ? `width="${w}" height="${h}"` : ""} ${extra}><use href="#${id}"/></svg>`;
+  const wm = (c) => `<span class="wm">korksy${c.dotted ? "<i>.</i>" : ""}</span>`;
+  const icon = (c) =>
+    c.id === "dot"
+      ? `<div class="appicon">${use("dot")}</div>`
+      : c.id === "hl"
+      ? `<div class="appicon"><svg viewBox="-12 -12 144 144"><use href="#hl" width="120" height="120"/></svg></div>`
+      : `<div class="appicon"><svg viewBox="-16 -16 152 152"><use href="#${c.id}" width="120" height="120"/></svg></div>`;
+
+  document.getElementById("compare").innerHTML = C.map(
+    (c) => `<a href="#${c.id}-sec">${use(c.id)}<b>${c.tag} · ${c.name}</b><span>${c.short}</span></a>`
+  ).join("");
+
+  document.getElementById("list").innerHTML = C.map(
+    (c) => `<section class="concept" id="${c.id}-sec">
+      <div class="head"><span class="tag ${c.cls}">${c.tag}${c.cls === "rec" ? " · polecam" : c.cls === "ref" ? " · porównanie" : ""}</span><h2>${c.name}</h2></div>
+      <p class="why">${c.why}</p>
+      <div class="row">
+        <div class="hero">${use(c.id)}</div>
+        <div class="uses">
+          <div class="tile light"><div class="lockup">${use(c.id)}${wm(c)}</div><span class="label">Nagłówek, jasne tło</span></div>
+          <div class="tile dark"><div class="lockup">${use(c.id)}${wm(c)}</div><span class="label">Ciemna sekcja</span></div>
+          <div class="tile light"><div class="small">${icon(c)}<div class="fav">${use(c.id, 32, 32)}${use(c.id, 16, 16)}</div></div><span class="label">Ikona aplikacji · favicon 32 i 16 px</span></div>
+          <div class="tile light"><span class="tab">${use(c.id, 16, 16)}Korksy: korepetycje</span><span class="label">Karta przeglądarki</span></div>
+        </div>
+      </div>
+    </section>`
+  ).join("");
+</script>
+</body>
+</html>

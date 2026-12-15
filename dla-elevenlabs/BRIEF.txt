@@ -1,0 +1,109 @@
+REKLAMA KORKSY: BRIEF
+
+Wklej ten tekst w ElevenLabs i dołącz pliki z folderów logo, nagrania i zrzuty.
+WAŻNE: użyj DOKŁADNIE tych kolorów i tego logo. Nie twórz nowego logo ani innej palety (żadnego turkusu ani koralu).
+Zamiast makiet ekranu użyj prawdziwych nagrań i zrzutów aplikacji z folderów "nagrania" i "zrzuty".
+
+
+1. CO TO JEST
+
+Korksy to polska strona i aplikacja do znajdowania i rezerwowania korepetycji.
+Rodzic albo uczeń wpisuje przedmiot i miasto, od razu widzi korepetytorów z wolnym terminem w tym tygodniu,
+czyta opinie (wystawiają je tylko osoby po odbytej lekcji) i rezerwuje godzinę bez dzwonienia.
+Potem pisze z korepetytorem na czacie i dostaje przypomnienie przed lekcją. Działa na telefonie i na komputerze.
+
+
+2. REKLAMA
+
+Format: pionowy 9:16, 1080 × 1920, ok. 30 sekund (TikTok, Instagram Reels, YouTube Shorts, Facebook).
+Dla kogo: rodzice uczniów szkół podstawowych i liceów (30–50 lat), drugi odbiorca: licealiści.
+Ton: spokojny, ciepły, konkretny. Bez krzyku, bez „rewolucji”, bez przesadnych obietnic.
+Cel: wejście na stronę i wyszukanie korepetytora.
+Muzyka: lekka, pogodna, akustyczna lub delikatna elektronika, cicho pod lektorem.
+
+Zasady:
+- Pierwsza sekunda pokazuje problem, nie logo.
+- Napisy na ekranie niosą sens (większość ogląda bez dźwięku). Krótkie, 2–5 słów.
+- Tekst nie w dolnych 20% i nie w prawych 15% kadru (tam są przyciski TikToka i Instagrama).
+- Nie obiecuj płatności online ani BLIK w aplikacji (na start płaci się korepetytorowi bezpośrednio).
+- Nie podawaj liczb, których nie mamy (np. „1000 korepetytorów”, „10 000 rodziców”).
+- Ludzie w scenach z życia: zwykły dom, rodzic przy telefonie, uczeń przy biurku. Polska, nie USA.
+
+
+3. SCENY
+
+1) 0–3 s
+Lektor: „Pięć telefonów. Zero wolnych terminów.”
+Obraz: rodzic przy kuchennym stole dzwoni, zmęczony. Na ekranie lista połączeń: „Nie odbiera”, „Brak miejsc”, „Odezwę się”.
+Napis: 5 telefonów. 0 terminów.
+
+2) 3–8 s
+Lektor: „Na Korksy wpisujesz przedmiot i miasto…”
+Obraz: telefon w dłoni, na ekranie nagranie nagrania/telefon-1-wyszukiwanie.mp4 (pierwsza połowa).
+Napis: Wpisz przedmiot i miasto
+
+3) 8–12 s
+Lektor: „…i od razu widzisz, kto ma wolny termin w tym tygodniu.”
+Obraz: nagrania/telefon-1-wyszukiwanie.mp4 (druga połowa: lista korepetytorów z zielonym „Wolny termin”).
+Napis: Wolne terminy od razu
+
+4) 12–17 s
+Lektor: „Opinie są tylko od osób po lekcji. Wybierasz godzinę i gotowe.”
+Obraz: nagrania/telefon-2-profil-i-rezerwacja.mp4 (profil, terminy, stuknięcie w godzinę, rezerwacja).
+Napis: Opinie tylko po lekcji
+
+5) 17–22 s
+Lektor: „Działa na telefonie i na komputerze.”
+Obraz: laptop na biurku z nagrania/komputer-1-wyszukiwarka.mp4 lub komputer-2-profil-i-terminy.mp4, obok telefon.
+Napis: Telefon i komputer
+
+6) 22–27 s
+Lektor: „Z korepetytorem piszesz na czacie, a o lekcji przypomnimy Ci sami.”
+Obraz: nagrania/telefon-3-czat.mp4, potem na telefonie wyskakuje powiadomienie
+„Korksy: Jutro 17:00, matematyka z Ewą M.”
+Napis: Czat i przypomnienia
+
+7) 27–30 s
+Lektor: „Korksy. Korepetytor z wolnym terminem.”
+Obraz: jasne tło #FBFAF6, na środku logo (logo/korksy-logo-na-jasne-tlo.png), pod nim hasło
+„Korepetytor z wolnym terminem.”, niżej zielony przycisk z adresem strony.
+Napis: korksy.pl
+
+
+4. LEKTOR
+
+Głos: ciepły, spokojny, polski, w wieku rodzica (30–45 lat), naturalny, nie radiowy.
+Tempo: normalne, pauza po każdej kropce. Linia 7 wolniej, z pauzą po „Korksy”.
+Tekst (każda linia = jedna scena):
+Pięć telefonów. Zero wolnych terminów.
+Na Korksy wpisujesz przedmiot i miasto…
+…i od razu widzisz, kto ma wolny termin w tym tygodniu.
+Opinie są tylko od osób po lekcji. Wybierasz godzinę i gotowe.
+Działa na telefonie i na komputerze.
+Z korepetytorem piszesz na czacie, a o lekcji przypomnimy Ci sami.
+Korksy. Korepetytor z wolnym terminem.
+
+
+5. MARKA
+
+Nazwa: Korksy (w logo małymi literami z kropką: „korksy.”)
+Logo: zielona kartka kalendarza z białą literą k i limonkową kropką + napis „korksy.”
+Pliki: folder logo (PNG z przezroczystym tłem i SVG).
+  korksy-logo-na-jasne-tlo.png   na jasnym tle
+  korksy-logo-na-ciemne-tlo.png  na ciemnozielonym tle
+  korksy-znak.png                sam znak
+  korksy-ikona-aplikacji.png     ikona aplikacji (np. w powiadomieniu)
+Nie zmieniaj kształtu ani kolorów logo, nie dodawaj cieni ani efektów 3D.
+
+Kolory:
+  Zieleń główna     #006D48   przyciski, logo
+  Ciemna zieleń     #043726   ciemne tła, plansze
+  Limonka           #D9EF7C   akcenty, wyróżnienia (jak zakreślacz)
+  Kość słoniowa     #FBFAF6   jasne tło
+  Tekst             #0B1F17   prawie czarny z nutą zieleni
+  Szary tekst       #5B6A63
+Zasada: dużo jasnego tła, zieleń jako kolor główny, limonka tylko jako akcent.
+
+Fonty: Funnel Display (nagłówki, waga 600, ciasne odstępy) i Funnel Sans (tekst). Oba z Google Fonts.
+Napisy w reklamie: Funnel Display 600, ciemny tekst na jasnym tle albo biały na ciemnozielonym,
+kluczowe słowo podkreślone limonkowym „zakreślaczem”.
