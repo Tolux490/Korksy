@@ -69,11 +69,12 @@ to grafika, nie nagranie.
 
 ## Praca na innym komputerze / w chmurze
 
-- `npm install` (na PC właściciela NIE uruchamiać: node_modules to dowiązanie do Desktop/YT/shorts).
+- Reklama jest folderem `reklama/` w repozytorium aplikacji (GitHub Tolux490/Korksy). `cd reklama && npm install`.
+  (Na PC właściciela oryginał leży w Desktop/korksy-reklama, a node_modules to dowiązanie do Desktop/YT/shorts: tam nie instalować.)
 - Render: `npx remotion render korksy-v2 out/korksy-reklama-v2-oscar.mp4`. Gotowe reklamy, lektor i muzyka są w `out/` w repo.
 - Skrypty `scripts/record.mjs`, `set-photos.mjs`, `pack.mjs` zakładają, że obok leży repo aplikacji (`Desktop/korki`
   z `.env.local` i uruchomionym `npm run dev`) oraz Playwright z projektu Tutova: na innym komputerze trzeba poprawić
   ścieżki na górze skryptów.
 - Głos/muzyka: connector „Elevenlabs MCP” w Claude (konto właściciela), nie klucz w `.env`.
 - Koncepcje logo: `logo-koncepcje/` (otwierać przez `node logo-koncepcje/serve.mjs`, port 4321).
-- Projekt aplikacji: repo `korksy` (ustalenia w `docs/PRZEKAZANIE.md`).
+- Aplikacja: katalog nadrzędny (ustalenia w `../docs/PRZEKAZANIE.md`); skrypty mogą wskazywać `..` zamiast Desktop/korki.

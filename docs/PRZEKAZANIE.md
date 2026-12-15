@@ -45,15 +45,16 @@ Właściciel:
 - `npx.cmd vercel login`, potem `npx.cmd vercel deploy --prod` (na produkcji jest jeszcze stare logo „korki”).
 - W Supabase → Authentication → URL Configuration dodać Redirect URL `korksy://**` (nowy schemat aplikacji).
 - Kupić korksy.pl przed publikacją reklamy (reklama kończy się adresem korksy.pl).
-- Wygenerować portrety testowych korepetytorów (prompty w repozytorium reklamy: `dla-elevenlabs/PORTRETY.txt`).
+- Wygenerować portrety testowych korepetytorów (prompty: `reklama/dla-elevenlabs/PORTRETY.txt`).
 
 Przed prawdziwym startem:
 - Ukryć testowych korepetytorów (`@korkuj.test`, 22 profile) na stronie, bo prawdziwi rodzice mogliby ich rezerwować.
 
 ## Powiązane projekty
 
-- **Reklama** (Remotion, ElevenLabs): osobne repozytorium `korksy-reklama`, stan w jego `STATUS.md`.
-- Koncepcje logo (HTML/PNG): w repozytorium reklamy, folder `logo-koncepcje/`.
+- **Reklama** (Remotion, ElevenLabs): folder `reklama/` w tym repozytorium, stan w `reklama/STATUS.md`.
+  Ma własne `package.json` (`cd reklama && npm install`); wyłączona z typecheck, lint i wdrożeń Vercel.
+- Koncepcje logo (HTML/PNG): `reklama/logo-koncepcje/`.
 
 ## Praca zdalnie / w chmurze
 

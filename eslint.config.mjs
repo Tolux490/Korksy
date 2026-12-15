@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // aplikacja mobilna ma własną konfigurację (mobile/)
     "mobile/**",
+    // reklama (Remotion) ma własne pakiety i konfigurację
+    "reklama/**",
   ]),
 ]);
 
