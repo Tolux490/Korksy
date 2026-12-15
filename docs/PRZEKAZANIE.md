@@ -65,7 +65,8 @@ Przed prawdziwym startem:
 - Ustalenie z 15.12: wszystko idzie przez chmurę. Właściciel nie uruchamia plików ani poleceń, tylko pisze w czacie.
   Claude pracuje w środowisku „Korksy” (instaluje paczki strony, reklamy i aplikacji na starcie) i wysyła zmiany na GitHuba.
   Vercel połączony z repozytorium Tolux490/Korksy: gałąź robocza daje link podglądu (do pokazywania koledze),
-  `master` = produkcja (scalać do `master` tylko na prośbę właściciela). Komputer w Holandii (Desktop\korki) po powrocie
+  `master` = produkcja. Decyzja właściciela z 15.12: zmiany mają od razu trafiać na stronę, więc po każdej
+  sprawdzonej zmianie (typecheck, lint, testy) gałąź robocza idzie też do `master` (fast-forward). Komputer w Holandii (Desktop\korki) po powrocie
   aktualizuje się przez `git pull` z GitHuba; robi to Claude na tym komputerze.
 - Dostępy w środowisku „Korksy” (od 15.12): token Vercel (api.vercel.com) i klucz Secret Supabase (nagłówek `apikey`)
   zapisane jako sekrety sieciowe; proxy je wstawia, wartości nie ma w plikach. W `.env.local` w chmurze:
