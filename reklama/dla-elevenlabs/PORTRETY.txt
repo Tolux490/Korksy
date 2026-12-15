@@ -1,0 +1,44 @@
+PORTRETY TESTOWYCH KOREPETYTORÓW (generuj w ElevenLabs, np. GPT Image)
+
+Gotowe pliki zapisz w:  C:\Users\antol\Desktop\korksy-reklama\zdjecia\
+Nazwa pliku = pierwsza kolumna + .jpg albo .png (np. ewa-m.jpg). Kwadrat 1:1, najlepiej 1024 × 1024.
+Potem napisz mi „zdjęcia są”, a ja wstawię je testowym kontom i nagram ujęcia od nowa.
+
+
+WSPÓLNY PROMPT (dopisz na początku opis osoby z listy):
+
+Realistic portrait photo for a tutoring website profile. [OPIS OSOBY].
+Head and shoulders, looking at the camera, natural friendly smile, Central European (Polish) person,
+soft natural daylight from a window, plain light warm-beige or light grey background, slightly blurred,
+casual-smart clothes (sweater, shirt or blouse), shot on a phone camera, natural skin texture,
+no text, no logo, no watermark, no glasses unless stated, square 1:1.
+
+Ważne: każda osoba ma wyglądać inaczej (inne włosy, ubranie, wiek), ale wszystkie zdjęcia w tym samym świetle i stylu,
+żeby lista wyników wyglądała spójnie. Bez „idealnych” modelowych twarzy: zwykli, sympatyczni ludzie.
+
+
+LISTA (plik | osoba do promptu | czego uczy)
+
+ewa-m         | woman, about 32, shoulder-length light brown hair, beige sweater         | matematyka, fizyka   (NAJWAŻNIEJSZA, gra główną rolę w reklamie)
+tomasz-z      | man, about 38, short dark hair, light stubble, navy sweater                | fizyka, matematyka
+pawel-m       | man, about 27, short blond hair, white shirt                               | matematyka
+karolina-m    | woman, about 29, long dark hair tied back, green blouse                    | matematyka, chemia
+piotr-w       | man, about 45, greying short hair, glasses, grey cardigan                  | matematyka
+michal-w      | man, about 24, curly brown hair, dark t-shirt and open shirt               | informatyka, matematyka
+natalia-j     | woman, about 26, red-brown wavy hair, cream blouse                         | biologia
+krzysztof-k   | man, about 52, short grey hair, beard, blue shirt                          | chemia
+katarzyna-l   | woman, about 35, short black bob haircut, striped top                      | angielski
+magdalena-s   | woman, about 41, blond hair in a bun, light blue shirt                     | chemia, biologia
+aleksandra-d  | woman, about 47, chin-length brown hair, glasses, burgundy sweater         | polski, historia
+julia-p       | woman, about 24, long straight blond hair, white sweater                   | polski
+weronika-n    | woman, about 30, dark curly hair, mustard sweater                          | angielski
+zuzanna-k     | woman, about 28, light brown hair with fringe, denim shirt                 | niemiecki, angielski
+ewa-w         | woman, about 55, short silver hair, olive cardigan                         | geografia, biologia
+adam-k        | man, about 31, short brown hair, hoodie                                    | informatyka
+bartosz-g     | man, about 36, dark hair, beard, checked shirt                             | historia, geografia
+jakub-k       | man, about 29, brown hair, smiling widely, light green shirt               | angielski, hiszpański
+marcin-p      | man, about 42, bald, round glasses, dark polo shirt                        | fizyka
+szymon-j      | man, about 26, black hair, white t-shirt under a jacket                    | hiszpański
+
+Anna K. ma już zdjęcie, a Nowy K. to konto do testów nowego profilu: tych dwóch nie zmieniamy.
+Na początek wystarczy pierwszych 7 (matematyka w Warszawie, to widać w reklamie) + natalia-j, krzysztof-k, katarzyna-l (czat).

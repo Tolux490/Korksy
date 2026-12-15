@@ -1,0 +1,10 @@
+.env
+node_modules
+# robocze pliki; zostają gotowe reklamy, lektor i muzyka
+out/*
+!out/korksy-reklama-v2-oscar.mp4
+!out/korksy-reklama-9x16.mp4
+!out/v2/
+!out/lektor-calosc/
+!out/muzyka/
+!out/probki/

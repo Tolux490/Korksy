@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Korksy: koncepcje logo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@500;600;700&family=Funnel+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --green: #006d48;
+    --deep: #043726;
+    --ink: #0b1f17;
+    --ivory: #fbfaf6;
+    --lime: #d9ef7c;
+    --cork: #d8a46a;
+    --cork-dark: #b8834b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ivory); color: var(--ink); font-family: "Funnel Sans", system-ui, sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 48px 24px 96px; }
+  h1, h2, .wm { font-family: "Funnel Display", system-ui, sans-serif; letter-spacing: -0.03em; }
+  h1 { font-size: 40px; font-weight: 600; margin: 0 0 8px; }
+  .lead { color: #4b5a53; margin: 0 0 40px; max-width: 640px; line-height: 1.5; }
+  .concept { background: #fff; border-radius: 28px; box-shadow: 0 0 0 1px rgb(11 31 23 / 0.06), 0 12px 40px -20px rgb(11 31 23 / 0.25); padding: 28px; margin-bottom: 28px; }
+  .head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+  .tag { font-family: "Funnel Display"; font-weight: 600; background: var(--ink); color: #fff; border-radius: 999px; padding: 4px 12px; font-size: 14px; }
+  .tag.rec { background: var(--lime); color: var(--ink); }
+  h2 { font-size: 26px; font-weight: 600; margin: 0; }
+  .why { color: #4b5a53; margin: 0 0 24px; line-height: 1.5; max-width: 720px; }
+  .row { display: grid; grid-template-columns: 220px 1fr; gap: 20px; align-items: stretch; }
+  @media (max-width: 760px) { .row { grid-template-columns: 1fr; } }
+  .hero { background: var(--ivory); border-radius: 22px; display: grid; place-items: center; padding: 20px; }
+  .hero svg { width: 160px; height: 160px; }
+  .uses { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 560px) { .uses { grid-template-columns: 1fr; } }
+  .tile { border-radius: 22px; padding: 20px; display: flex; flex-direction: column; justify-content: center; gap: 14px; min-height: 110px; }
+  .tile.light { background: var(--ivory); }
+  .tile.dark { background: var(--deep); color: #fff; }
+  .lockup { display: flex; align-items: center; gap: 10px; }
+  .lockup svg { width: 40px; height: 40px; flex: none; }
+  .wm { font-size: 34px; font-weight: 600; line-height: 1; }
+  .dark .wm { color: #fff; }
+  .small { display: flex; align-items: end; gap: 18px; }
+  .appicon { width: 72px; height: 72px; border-radius: 18px; overflow: hidden; box-shadow: 0 6px 18px -8px rgb(0 0 0 / 0.4); }
+  .appicon svg { width: 100%; height: 100%; display: block; }
+  .fav { display: flex; align-items: end; gap: 10px; }
+  .fav svg { display: block; }
+  .label { font-size: 12px; color: #6b7a73; }
+  .dark .label { color: rgb(255 255 255 / 0.6); }
+  .tab { display: inline-flex; align-items: center; gap: 8px; background: #fff; border-radius: 10px 10px 0 0; padding: 8px 14px; font-size: 13px; box-shadow: 0 0 0 1px rgb(11 31 23 / 0.08); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- A: Korek (maskotka) -->
+    <symbol id="cork" viewBox="0 0 120 120">
+      <path d="M28 20V96A32 10 0 0 0 92 96V20Z" fill="var(--cork)"/>
+      <ellipse cx="60" cy="20" rx="32" ry="10" fill="#efcd9a"/>
+      <g fill="#d6a467"><circle cx="47" cy="19" r="1.7"/><circle cx="70" cy="22" r="1.5"/><circle cx="61" cy="15" r="1.2"/><circle cx="79" cy="17" r="1.1"/><circle cx="40" cy="23" r="1"/></g>
+      <g fill="var(--cork-dark)">
+        <circle cx="36" cy="38" r="2.2"/><circle cx="84" cy="40" r="1.9"/><circle cx="35" cy="84" r="2.1"/>
+        <circle cx="85" cy="80" r="2.5"/><circle cx="50" cy="99" r="1.8"/><circle cx="71" cy="101" r="2.2"/><circle cx="62" cy="38" r="1.4"/><circle cx="60" cy="92" r="1.3"/>
+      </g>
+      <circle cx="48" cy="57" r="10" fill="#fff"/>
+      <circle cx="72" cy="57" r="10" fill="#fff"/>
+      <circle cx="49.3" cy="59" r="4.8" fill="var(--ink)"/>
+      <circle cx="73.3" cy="59" r="4.8" fill="var(--ink)"/>
+      <circle cx="51" cy="57.3" r="1.6" fill="#fff"/>
+      <circle cx="75" cy="57.3" r="1.6" fill="#fff"/>
+      <path d="M53 74Q60 80.5 67 74" stroke="var(--ink)" stroke-width="4" stroke-linecap="round" fill="none"/>
+    </symbol>
+    <symbol id="cork-tile" viewBox="0 0 120 120">
+      <rect width="120" height="120" fill="var(--green)"/>
+      <use href="#cork" x="15" y="16" width="90" height="90"/>
+    </symbol>
+
+    <!-- B: Korek absolwent -->
+    <symbol id="grad" viewBox="0 0 120 120">
+      <path d="M26 40V96A34 10 0 0 0 94 96V40Z" fill="var(--cork)"/>
+      <g fill="var(--cork-dark)">
+        <circle cx="35" cy="90" r="2.2"/><circle cx="85" cy="88" r="2.4"/><circle cx="60" cy="101" r="1.8"/><circle cx="86" cy="58" r="1.8"/><circle cx="34" cy="60" r="1.6"/>
+      </g>
+      <path d="M40 28V42Q60 48 80 42V28Z" fill="var(--ink)"/>
+      <path d="M60 8 101 22 60 36 19 22Z" fill="var(--ink)"/>
+      <path d="M60 22 93 27V44" stroke="var(--lime)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <circle cx="93" cy="46" r="4.6" fill="var(--lime)"/>
+      <circle cx="49" cy="66" r="9.5" fill="#fff"/>
+      <circle cx="71" cy="66" r="9.5" fill="#fff"/>
+      <circle cx="50.3" cy="68" r="4.6" fill="var(--ink)"/>
+      <circle cx="72.3" cy="68" r="4.6" fill="var(--ink)"/>
+      <path d="M53.5 82Q60 88 66.5 82" stroke="var(--ink)" stroke-width="3.8" stroke-linecap="round" fill="none"/>
+    </symbol>
+    <symbol id="grad-tile" viewBox="0 0 120 120">
+      <rect width="120" height="120" fill="var(--green)"/>
+      <use href="#grad" x="13" y="12" width="94" height="94"/>
+    </symbol>
+
+    <!-- C: Kalendarz K -->
+    <symbol id="cal" viewBox="0 0 120 120">
+      <rect width="120" height="120" rx="30" fill="var(--green)"/>
+      <g fill="#fff">
+        <rect x="27" y="18" width="14" height="14" rx="4.5"/>
+        <rect x="27" y="35" width="14" height="14" rx="4.5"/>
+        <rect x="27" y="52" width="14" height="14" rx="4.5"/>
+        <rect x="27" y="69" width="14" height="14" rx="4.5"/>
+        <rect x="27" y="86" width="14" height="14" rx="4.5"/>
+        <rect x="44" y="52" width="14" height="14" rx="4.5"/>
+        <rect x="61" y="35" width="14" height="14" rx="4.5"/>
+        <rect x="61" y="69" width="14" height="14" rx="4.5"/>
+        <rect x="78" y="86" width="14" height="14" rx="4.5"/>
+      </g>
+      <g fill="#fff" opacity="0.16">
+        <rect x="44" y="18" width="14" height="14" rx="4.5"/>
+        <rect x="61" y="18" width="14" height="14" rx="4.5"/>
+        <rect x="44" y="35" width="14" height="14" rx="4.5"/>
+        <rect x="78" y="35" width="14" height="14" rx="4.5"/>
+        <rect x="61" y="52" width="14" height="14" rx="4.5"/>
+        <rect x="78" y="52" width="14" height="14" rx="4.5"/>
+        <rect x="44" y="69" width="14" height="14" rx="4.5"/>
+        <rect x="78" y="69" width="14" height="14" rx="4.5"/>
+        <rect x="44" y="86" width="14" height="14" rx="4.5"/>
+        <rect x="61" y="86" width="14" height="14" rx="4.5"/>
+      </g>
+      <rect x="78" y="18" width="14" height="14" rx="4.5" fill="var(--lime)"/>
+    </symbol>
+
+    <!-- D: Dymek z k -->
+    <symbol id="chat" viewBox="0 0 120 120">
+      <path d="M40 12H82Q108 12 108 38V70Q108 96 82 96H46L22 110Q17 113 18 107L20 92Q12 84 12 70V38Q12 12 40 12Z" fill="var(--green)"/>
+      <path d="M47 30V78M75 42 52 60 77 78" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <circle cx="86" cy="30" r="7" fill="var(--lime)"/>
+    </symbol>
+  </defs>
+</svg>
+
+<main>
+  <h1>Korksy: koncepcje logo</h1>
+  <p class="lead">Cztery kierunki. Każdy pokazany tak, jak będzie żył: duży znak, nagłówek strony (jasny i ciemny), ikona aplikacji i favicon w karcie przeglądarki. Kolory z obecnej strony: zieleń, limonka, kość słoniowa.</p>
+
+  <!-- A -->
+  <section class="concept">
+    <div class="head"><span class="tag rec">A · polecam</span><h2>Korek</h2></div>
+    <p class="why">Maskotka jak sowa w Tutovie: korek z buzią. Gra słów „korki = korki”, którą każdy Polak łapie od razu, a za granicą to po prostu sympatyczna postać. Porowata faktura mówi „korek” nawet w małym rozmiarze.</p>
+    <div class="row">
+      <div class="hero"><svg><use href="#cork"/></svg></div>
+      <div class="uses">
+        <div class="tile light"><div class="lockup"><svg><use href="#cork"/></svg><span class="wm">korksy</span></div><span class="label">Nagłówek, jasne tło</span></div>
+        <div class="tile dark"><div class="lockup"><svg><use href="#cork"/></svg><span class="wm">korksy</span></div><span class="label">Ciemna sekcja</span></div>
+        <div class="tile light"><div class="small"><div class="appicon"><svg><use href="#cork-tile"/></svg></div><div class="fav"><svg width="32" height="32"><use href="#cork"/></svg><svg width="16" height="16"><use href="#cork"/></svg></div></div><span class="label">Ikona aplikacji · favicon 32 i 16 px</span></div>
+        <div class="tile light"><span class="tab"><svg width="16" height="16"><use href="#cork"/></svg>Korksy: korepetycje</span><span class="label">Karta przeglądarki</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- B -->
+  <section class="concept">
+    <div class="head"><span class="tag">B</span><h2>Korek absolwent</h2></div>
+    <p class="why">Ten sam korek w biretze z limonkowym chwostem. Od razu widać „nauka”, nie tylko „korek”. Trochę bardziej szczegółowy, więc w 16 px traci detale szybciej niż A.</p>
+    <div class="row">
+      <div class="hero"><svg><use href="#grad"/></svg></div>
+      <div class="uses">
+        <div class="tile light"><div class="lockup"><svg><use href="#grad"/></svg><span class="wm">korksy</span></div><span class="label">Nagłówek, jasne tło</span></div>
+        <div class="tile dark"><div class="lockup"><svg><use href="#grad"/></svg><span class="wm">korksy</span></div><span class="label">Ciemna sekcja</span></div>
+        <div class="tile light"><div class="small"><div class="appicon"><svg><use href="#grad-tile"/></svg></div><div class="fav"><svg width="32" height="32"><use href="#grad"/></svg><svg width="16" height="16"><use href="#grad"/></svg></div></div><span class="label">Ikona aplikacji · favicon 32 i 16 px</span></div>
+        <div class="tile light"><span class="tab"><svg width="16" height="16"><use href="#grad"/></svg>Korksy: korepetycje</span><span class="label">Karta przeglądarki</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- C -->
+  <section class="concept">
+    <div class="head"><span class="tag">C</span><h2>Kalendarz K</h2></div>
+    <p class="why">Siatka dni z kalendarza, z której wypełnione pola układają się w literę K. Jedno pole limonkowe to Twoja zarezerwowana lekcja. Opowiada o tym, co nas wyróżnia (wolne terminy), bardziej „tech”, mniej ciepłe niż maskotka.</p>
+    <div class="row">
+      <div class="hero"><svg><use href="#cal"/></svg></div>
+      <div class="uses">
+        <div class="tile light"><div class="lockup"><svg><use href="#cal"/></svg><span class="wm">korksy</span></div><span class="label">Nagłówek, jasne tło</span></div>
+        <div class="tile dark"><div class="lockup"><svg><use href="#cal"/></svg><span class="wm">korksy</span></div><span class="label">Ciemna sekcja</span></div>
+        <div class="tile light"><div class="small"><div class="appicon"><svg><use href="#cal"/></svg></div><div class="fav"><svg width="32" height="32"><use href="#cal"/></svg><svg width="16" height="16"><use href="#cal"/></svg></div></div><span class="label">Ikona aplikacji · favicon 32 i 16 px</span></div>
+        <div class="tile light"><span class="tab"><svg width="16" height="16"><use href="#cal"/></svg>Korksy: korepetycje</span><span class="label">Karta przeglądarki</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- D -->
+  <section class="concept">
+    <div class="head"><span class="tag">D</span><h2>Dymek z k</h2></div>
+    <p class="why">Dymek rozmowy z literą k i limonkową kropką powiadomienia: rozmowa z korepetytorem i przypomnienie o lekcji. Najprostszy i najczytelniejszy w małych rozmiarach, ale najmniej charakterystyczny.</p>
+    <div class="row">
+      <div class="hero"><svg><use href="#chat"/></svg></div>
+      <div class="uses">
+        <div class="tile light"><div class="lockup"><svg><use href="#chat"/></svg><span class="wm">korksy</span></div><span class="label">Nagłówek, jasne tło</span></div>
+        <div class="tile dark"><div class="lockup"><svg><use href="#chat"/></svg><span class="wm">korksy</span></div><span class="label">Ciemna sekcja</span></div>
+        <div class="tile light"><div class="small"><div class="appicon" style="background:var(--ivory)"><svg viewBox="-6 -6 132 132"><use href="#chat" width="120" height="120"/></svg></div><div class="fav"><svg width="32" height="32"><use href="#chat"/></svg><svg width="16" height="16"><use href="#chat"/></svg></div></div><span class="label">Ikona aplikacji · favicon 32 i 16 px</span></div>
+        <div class="tile light"><span class="tab"><svg width="16" height="16"><use href="#chat"/></svg>Korksy: korepetycje</span><span class="label">Karta przeglądarki</span></div>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>
