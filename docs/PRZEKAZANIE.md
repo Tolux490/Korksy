@@ -73,3 +73,15 @@ Przed prawdziwym startem:
   `SUPABASE_SERVICE_ROLE_KEY=sb_secret_proxyinjected` (atrapa), resztę daje `vercel env pull` z tokenem-atrapą.
   Skrypty Node uruchamiać z `NODE_USE_ENV_PROXY=1` (inaczej fetch nie przechodzi przez proxy).
   Projekt Vercel „korki” jest połączony z GitHubem (Tolux490/Korksy), produkcja = `master`.
+
+## Propozycja nowego cennika (16.12, NIEZATWIERDZONA, nic nie wdrażać)
+
+Od kolegi (doradca). Właściciel: „zapamiętaj, na razie nic nie zmieniaj”. Obowiązuje nadal SPEC (Free/Pro), a w fazie testów płatność bezpośrednio u korepetytora.
+- Uczeń z Korksy: rodzic płaci +5 zł „ochrony” za lekcję; korepetytor 5% (founding: 0% na start).
+- Własny uczeń: 0 zł od rodzica, 0% prowizji, koszt Stripe przerzucony na korepetytora, plus „Korksy Tools” wg liczby aktywnych własnych uczniów:
+  1–5: 0 zł, 6–10: 29 zł/mies., każdy powyżej 10: +2 zł, maks. 79 zł; pierwsze 3 miesiące 0 zł (z widoczną przyszłą opłatą).
+- Bez Pro, bez płatnego podbicia w wynikach.
+Uwagi Claude: skok 0→29 zł przy 6. uczniu (lepiej płynnie, np. 5 zł za ucznia powyżej 5); zdefiniować „aktywnego ucznia”
+(min. 1 lekcja w miesiącu); prognoza 35 zł średnio zawyżona (wielu będzie na 0 zł); +5 zł dla rodzica musi dawać widoczną ochronę.
+Porównanie z obecnym modelem: nowy tańszy dla korepetytorów we wszystkich scenariuszach, platforma zarabia mniej na
+korepetytorach z samymi własnymi uczniami, więcej na mieszanych; ryzyko omijania mniejsze. Wdrażać dopiero przy przejściu na płatne.
